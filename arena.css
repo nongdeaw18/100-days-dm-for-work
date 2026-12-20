@@ -1,0 +1,46 @@
+#fight{padding:5px;background:linear-gradient(#c84042,#78233a);border:1px solid #ffc968;color:#ffedb7;font-size:3.4cqw}
+#fight small{display:block;max-width:20cqw;font-size:2.4cqw}
+#ring:not([hidden]){position:fixed;inset:0;z-index:9000;background:linear-gradient(#09182e55,#06132688),url(assets/street.png) center/cover;display:grid;place-items:center;overflow:auto;color:white;isolation:isolate;text-align:center}
+#ring *{box-sizing:border-box}
+#ring .entry{width:min(420px,96vw);padding:18px;background:linear-gradient(150deg,#213f64f7,#0a162dfc);border:1px solid #83aaca;border-radius:22px;box-shadow:0 18px 55px #08152baa;display:grid;gap:10px;font-size:15px}
+.entry h2,.pin{color:#ffd880;margin:3px;font-size:26px}
+#ring .brand{background:linear-gradient(#cb4643,#781e2c);border:2px solid #ffd889;border-radius:14px;padding:9px;font-weight:bold;letter-spacing:2px;color:#ffefaf}
+.entry label,.duorow,.selects{display:flex;gap:7px;align-items:center;justify-content:space-between}
+#ring .entry [hidden],#help[hidden]{display:none}
+.entry .selects label{display:grid;flex:1;justify-content:stretch;color:#b6d7ff}
+#ring select,#ring input,#ring button{font:inherit;padding:9px;border-radius:12px;min-width:0;cursor:pointer}
+#ring select,#ring input{background:#10233b;border:1px solid #577999;color:white}
+#ring .duorow>*{width:49%}
+#ring small{color:#c6dffa;display:block;font-size:.81em}
+#warning{color:#ffbeac}
+#ring .pin{font:bold 44px monospace;letter-spacing:9px}
+#field{width:100vw;height:min(100dvh,65vw);background:url(assets/street.png) center/100% 100%;position:relative;touch-action:none;overflow:hidden;user-select:none;font-size:clamp(10px,1.65vw,22px);container-type:size;text-shadow:0 2px 3px #122138}
+@media(orientation:portrait){#field{width:100dvh;height:100vw;transform:rotate(90deg);position:absolute;font-size:1.65dvh}#ring:has(#field){overflow:clip!important}}
+#bars{display:grid;grid-template-columns:35% 35%;justify-content:space-between;padding:1.2%;gap:4px}
+#bars div,#timebox,#help,.pawn b{background:#0b2a4eee;border:1px solid #8cd6ff;border-radius:1.5cqw;padding:.4cqw 1cqw;font-weight:bold}
+#bars div:nth-child(even){background:#612237ed;border-color:#ff9c80}
+#bars i{display:block;height:1.45cqh;background:#65ee86;border-radius:12px;margin:3px 0;box-shadow:0 1px #051735}
+#bars div:nth-child(even) i:first-child{background:#ff795f}
+#bars i+i{background:#4ecfff!important;height:1cqh}
+#timebox,#help,#opts{position:absolute;left:50%;transform:translateX(-50%);z-index:6}
+#timebox{top:1%;border-color:#ffd584;color:#ffe086;min-width:16%}
+#timebox strong{font-size:3.5cqw}
+#help{top:32%;padding:2cqw 4cqw;line-height:1.65;color:#ffe9b5;border-color:#ffc64d;font-size:2.1cqw;pointer-events:none}
+.pawn{position:absolute;width:min(26cqw,43cqh);aspect-ratio:1;transform:translateX(-50%);transition:left .13s linear,bottom .13s linear;pointer-events:none}
+.pawn div{position:absolute;inset:0;background:url(assets/fighters.png) 0 0/300% 200%;filter:drop-shadow(0 6px 4px #16162c88)}
+.pawn:before{content:'';position:absolute;bottom:3%;left:20%;width:60%;height:7%;border-radius:100%;background:#22132655}
+.pawn b,.pawn em{position:absolute;left:50%;transform:translateX(-50%);top:-8%;white-space:nowrap;font-size:1.4cqw}
+.pawn em{top:20%;font:bold 3cqw sans-serif;color:#ffdf73;text-shadow:2px 2px #98161a}
+#ring #pad,#ring #atk,#ring #def{position:absolute;bottom:5%;border-radius:50%;border:.3cqw solid #ebfaffac;background:radial-gradient(#395e8d36,#112e559c);box-shadow:inset 0 0 1cqw #b5e5ff7a,0 2px 8px #13214244;display:grid;place-content:center;aspect-ratio:1;width:min(15cqw,30cqh);z-index:5;font-size:3.6cqw;touch-action:none}
+#pad{left:4%}#pad i{width:6cqw;height:6cqw;border-radius:50%;background:#ceecff88;border:2px solid #eefaffba}
+#pad span{position:absolute;top:0;left:43%;font-size:1.7cqw}
+#ring #atk{right:3%;width:12cqw;border-color:#ffda87;background:#bb55278c}
+#ring #def{right:16%;width:10cqw;bottom:4%;font-size:2.7cqw}
+#field button small{font-size:1.3cqw;color:white}
+#opts{bottom:2%;display:flex;gap:1cqw}#ring #opts button{padding:.5cqw 2cqw;background:#0d223cbc;font-size:1.55cqw}
+#lag{position:absolute;top:20%;width:100%}
+#field button:active,#pad:active{box-shadow:0 0 22px #ffedb0,inset 0 0 12px #fff9}
+#ring .entry select{max-width:100%}
+#ring .entry .selects label{min-width:0}
+#ring .entry input{width:100%}
+#ring #timebox strong{display:block;line-height:1}

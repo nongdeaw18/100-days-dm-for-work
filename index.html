@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="th">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1,viewport-fit=cover"
+  /><title>100 days Dm for Work</title>
+  <!-- GitHub Pages: วางไฟล์และโฟลเดอร์เหล่านี้ที่ root
+index.html + style.css
+data/seed-data.json
+js/firebase-config.js, engine.js, dashboard.js, crisis.js, ui.js
+assets/gifs/characters/idle_office.gif, alert_office.gif, crisis_office.gif, idle_sexy.gif, hurt.gif
+assets/backgrounds/bg_day.png, bg_night.png, bg_jail.png (ฉากหลัง + แสง + ตัวละคร)
+assets/audio/sfx/tap.mp3, coin.mp3, alert.mp3, lottery.mp3, siren.mp3
+assets/audio/bgm/bgm_day.mp3, bgm_crisis.mp3
+-->
+  <link rel="stylesheet" href="style.css" />
+  <body>
+    <section id="welcome">
+<h1 class="brand" aria-label="100 days Dm for Work"><span>100 days</span> <b>Dm</b> <em>for Work</em></h1>
+<form id="login">
+<canvas hidden id="cover" width="480" height="480"></canvas>
+<input id="user" required maxlength="22" pattern=".*\S.*" placeholder="ชื่อผู้เล่น" aria-label="ชื่อผู้เล่น" autocomplete="off">
+<input id="pass" required minlength="6" maxlength="128" type="password" placeholder="รหัสผ่าน" aria-label="รหัสผ่าน" autocomplete="off">
+<button aria-label="เข้าเล่น"></button></form>
+<div class="hint">ชื่อใหม่สร้างบัญชีทันที • รหัสอย่างน้อย 6 ตัว</div>
+<button type="button" id="admin" disabled aria-label="ตั้งค่าแอดมิน">⚙ แอดมิน</button><div id="board"></div>
+    </section>
+    <main hidden>
+<button id="cloudState" hidden onclick="syncNow()"></button>
+      <div class="top">
+        <div><div class="dateTools">วันที่<button id="soundToggle" onclick="audioToggle()" aria-label="เสียง">🔊</button><button id="demoMenu" hidden onclick="demoList()" aria-label="ฉากทดลอง">☰</button></div> <b id="day"></b><small id="clock"></small></div>
+        <div>
+          💰 เงินสด <b id="cash"></b>
+          <div id="risk"></div>
+        </div>
+        <button id="fight" onclick="duels.open()">⚔ PvP</button>
+
+      </div>
+      <div id="stats"></div>
+      <div id="workBar"></div>
+      <section id="scene">
+        <div id="room"></div>
+        <div id="light"></div>
+
+        <div id="actor">
+          <canvas width="480" height="480" id="face"></canvas
+          ><img hidden id="gif" /><img
+            id="walking"
+            src="assets/gifs/characters/walk_office.gif"
+            alt=""
+          />
+        </div>
+        <div id="dmList"></div><div id="dmAnswer" hidden></div><div id="seatInfo" hidden></div>
+        <div id="receipt" role="status" hidden></div>
+        <button id="resume" hidden onclick="resumeEvent()">✦ เปิดอีเวนต์ต่อ</button><section id="eventPop" hidden aria-labelledby="tag">
+          <button id="later" onclick="laterEvent()">พักไว้ ×</button>
+          <div id="bubble"></div>
+          <div class="episode"><strong id="tag"></strong><div id="story"></div>
+          <div id="cards"></div></div>
+        </section>
+      </section>
+      <section id="pageView" hidden></section><nav id="dock"></nav>
+    </main>
+    <dialog id="modal"><div id="panel"></div></dialog>
+    <script src="js/portraits.js"></script><script src="js/offline.js"></script>
+    <script src="js/firebase-config.js"></script><script src="js/cloud.js"></script>
+    <script src="js/crisis.js"></script>
+    <script src="js/engine.js"></script>
+    <script src="js/dashboard.js"></script>
+    <script src="js/clients.js"></script>
+    <link rel="stylesheet" href="arena.css"><section id="ring" hidden></section><script src="js/duel.js"></script><script src="js/pvp.js"></script>
+    <script src="js/venues.js"></script><script src="js/avatar.js"></script><script src="js/relationships.js"></script><script src="js/consequences.js"></script><script src="js/life.js"></script><script src="js/ui.js"></script>
+  <link rel="stylesheet" href="glam.css"><script src="js/glam.js"></script></body>
+</html>

@@ -1,0 +1,133 @@
+// Save JSON as a string to preserve sparse event arrays, literal nulls and custom keys in RTDB.
+const cloudEnabled=!!(FIREBASE.apiKey || FIREBASE.databaseURL || FIREBASE.accountsURL);
+let online=false, account=null,etag='', pendingSave='',lastSave='',saving=false,conflict=false, retryTimer;
+const endpoint=()=> {
+ const u=new URL(FIREBASE.databaseURL);
+ if(u.protocol!=='https:'||!/(\.firebaseio\.com|\.firebasedatabase\.app)$/.test(u.hostname)||u.pathname!=='/'||u.search||u.hash)throw Error('databaseURL');
+ return u.origin;
+};
+async function request(url,opts={}){
+ const res=await fetch(url,{signal:AbortSignal.timeout(12000),...opts});
+ if(!res.ok)throw Error(res.status===412?'conflict':(await res.json().catch(()=>({}))).error?.message||String(res.status));
+ return res;
+}
+async function api(data){
+ const u=new URL(FIREBASE.accountsURL);
+ if(u.protocol!=='https:'||!/(\.cloudfunctions\.net|\.run\.app)$/.test(u.hostname))throw Error("URL");
+ const headers={'Content-Type':'application/json'};
+ if(data.action!=='login')headers.Authorization='Bearer '+decodeURIComponent(await idToken());
+ return (await request(u.href,{method:'POST',headers,body:JSON.stringify(data),signal:AbortSignal.timeout(35000)})).json();
+}
+async function identify(name,password,pin=null){
+ const result=await api({action:'login',name,password,reauth:pin!==null,pin});
+ const response=await request('https://identitytoolkit.googleapis.com/v1/accounts:signInWithCustomToken?key='+encodeURIComponent(FIREBASE.apiKey),{
+  method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token:result.token,returnSecureToken:true})
+ });
+ const a=await response.json();
+ if(!a.idToken)throw Error('Auth');
+ const part=a.idToken.split('.')[1].replaceAll('-','+').replaceAll('_','/');
+ const uid=JSON.parse(atob(part)).sub;
+ if(!uid||!/^[a-zA-Z0-9_-]+$/.test(uid))throw Error('Auth');
+ return {uid,name:result.name,admin:result.admin,id:a.idToken,refresh:a.refreshToken,until:Date.now()+Number(a.expiresIn)*1000};
+}
+async function idToken(){
+ if(Date.now()>account.until-90000){
+  const r=await request('https://securetoken.googleapis.com/v1/token?key='+encodeURIComponent(FIREBASE.apiKey),{
+   method:'POST',body:new URLSearchParams({grant_type:'refresh_token',refresh_token:account.refresh})
+  });
+  const t=await r.json();
+  if(t.user_id!==account.uid||!t.id_token)throw Error('Auth');
+  Object.assign(account,{id:t.id_token,refresh:t.refresh_token,until:Date.now()+Number(t.expires_in)*1000});
+ }
+ return encodeURIComponent(account.id);
+}
+async function remote(data){
+ if(!cloudEnabled)return;
+ const base=endpoint()+'/gameConfig.json';
+ const r=data?await request(base+'?auth='+await idToken(),{method:'PUT',body:JSON.stringify(JSON.stringify(data))}):await request(base,{cache:'no-store'});
+ online=true;
+ const value=await r.json();
+ return typeof value==='string'?JSON.parse(value):value;
+}
+function prepareLogin(){
+ $('user').autocomplete='username';
+ $('pass').autocomplete='current-password';
+ if(!cloudEnabled)document.querySelector('.hint').textContent='เล่นในเครื่อง • ชื่อใหม่สร้างทันที • รหัส 6 ตัวขึ้นไป';
+}
+async function localLogin(n,pass){
+ const id='DmLocal:'+n.normalize('NFC').toLowerCase(),salt=localStorage.getItem(id+':salt')||crypto.randomUUID();
+ const k=await crypto.subtle.importKey('raw',new TextEncoder().encode(pass),'PBKDF2',false,['deriveBits']);
+ const hash=Array.from(new Uint8Array(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:new TextEncoder().encode(salt),iterations:600000},k,256))).join('.');
+ const prev=localStorage.getItem(id+':hash');
+ if(prev&&prev!==hash)return false;
+ localStorage.setItem(id+':salt',salt);localStorage.setItem(id+':hash',hash);key=id+':save';return true;
+}
+async function playerURL(){return endpoint()+'/players/'+encodeURIComponent(account.uid)+'.json?auth='+await idToken()}
+async function enterCloud(name,password){
+ endpoint();
+ if(!FIREBASE.apiKey)throw Error('apiKey');
+ account=await identify(name,password);
+ const r=await request(await playerURL(),{cache:'no-store',headers:{'X-Firebase-ETag':'true'}});
+ etag=r.headers.get('ETag');
+ if(!etag)throw Error('ETag');
+ const raw=await r.json();
+ const saved=raw===null?null:JSON.parse(raw);
+ if(raw!==null&&(!saved||typeof saved.name!=='string'||!Number.isInteger(saved.day)||!Array.isArray(saved.lovers)))throw Error('save');
+ key='DmWork17:'+account.uid;
+ lastSave=raw||'';
+ const backup=JSON.parse(localStorage.getItem(key+':pending')||'null');
+ if(backup&&backup.etag===etag&&backup.data!==raw&&await gameConfirm('พบเซฟในเครื่องที่ยังส่งไม่สำเร็จ ใช้เซฟนี้แทนเซฟบนคลาวด์ไหม?'))return JSON.parse(backup.data);
+ if(backup&&backup.data!==raw)localStorage.setItem(key+':archive',JSON.stringify(backup));
+ localStorage.removeItem(key+':pending');
+ return saved;
+}
+function statusCloud(text){
+ const b=$('cloudState');b.hidden=!text;b.textContent=text;
+}
+function queueCloud(data){
+ if(!account||key!=='DmWork17:'+account.uid||!etag)return;
+ if(data===lastSave&&!pendingSave&&!saving)return;
+ pendingSave=data;
+ localStorage.setItem(key+':pending',JSON.stringify({etag,data}));
+ if(!conflict){statusCloud('☁ กำลังบันทึก');clearTimeout(retryTimer);retryTimer=setTimeout(syncNow,350)}
+}
+async function syncNow(){
+ if(saving||!pendingSave)return;
+ if(conflict)return gameNotice('เซฟถูกเปลี่ยนจากอีกหน้าต่าง กรุณาเปิดใหม่เพื่อโหลดเซฟหลัก สำเนาล่าสุดอยู่ในเครื่อง');
+ saving=true;
+ try{
+  while(pendingSave){
+   const sent=pendingSave;
+   const r=await request(await playerURL(),{method:'PUT',headers:{'if-match':etag,'X-Firebase-ETag':'true'},body:JSON.stringify(sent)});
+   const next=r.headers.get('ETag');
+   if(!next)throw Error('ETag');
+   etag=next;lastSave=sent;
+   if(pendingSave===sent){pendingSave='';localStorage.removeItem(key+':pending')}
+   else localStorage.setItem(key+':pending',JSON.stringify({etag,data:pendingSave}));
+  }
+  statusCloud('');
+ }catch(e){
+  conflict=e.message==='conflict';
+  statusCloud(conflict?'เซฟชนกัน • ดูรายละเอียด':'☁ บันทึกไม่สำเร็จ • แตะลองใหม่');
+ }finally{saving=false}
+}
+async function leaveGame(){
+ await syncNow();
+ if(!pendingSave||await gameConfirm('ยังไม่ได้บันทึกขึ้นคลาวด์ ต้องการออกโดยเก็บสำเนาในเครื่องหรือไม่?'))location.reload();
+}
+window.addEventListener('online',syncNow);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)syncNow()});
+window.addEventListener('beforeunload',e=>{if(pendingSave){e.preventDefault();e.returnValue=''}});
+
+async function access(pin,name,password){
+ if(cloudEnabled){
+  const result=await identify(name,password,pin);
+  if(!result.admin)return false;
+  account=result;
+  return true;
+ }
+ const enc=new TextEncoder();
+ const k=await crypto.subtle.importKey('raw',enc.encode(pin),'PBKDF2',false,['deriveBits']);
+ const bytes=await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:enc.encode('DmWork-local-admin-v172'),iterations:600000},k,256);
+ return Array.from(new Uint8Array(bytes),x=>x.toString(16).padStart(2,'0')).join('')==='221c16fffd2ddc855e08c4344df124c5317a90a5ef45c7e198772c21fd9bb8f2';
+}

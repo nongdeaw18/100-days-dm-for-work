@@ -1,0 +1,91 @@
+// Index 0 is manual work at the beach. Higher unlocks are permanent per save.
+const venueLabels=['ใต้ต้นมะพร้าว','ร้านคาราโอเกะ','ร้านเหล้าต่างจังหวัด','ร้านกินดื่มในเมือง','สปา','เลานจ์ไฮโซ','โรงแรม VVIP'];
+const dailyPay=[0,900,1500,2300,3400,4600,6500];
+function seatIncome(i){return Math.round(dailyPay[i]*(1+hasPair(6)/100))}
+function venueName(i){
+ const old=['ชายหาด','คาราโอเกะ','ร้านเหล้า','ร้านกินดื่ม','สปา','เลานจ์','โรงแรม VVIP']
+ const name=cfg.places?.[i]
+ return !name||name===old[i]?venueLabels[i]:name
+}
+function venueRules(){
+ const jobs=p.clients?.paid?.length||0
+ return [
+ [true,'เลือกงานจาก DM'],
+ [jobs>=3||p.tier>=2,'รับงาน '+Math.min(jobs,3)+'/3 ครั้ง หรือคลาส 2'],
+ [p.beauty>=45&&p.tier>=2,'สวย 45 • คลาส 2'],
+ [p.beauty>=55&&p.iq>=35&&[0,1].includes(p.dress),'สวย 55 • ฉลาด 35 • สูทชมพูหรือชุดปาร์ตี้'],
+ [p.beauty>=65&&p.energy>=50&&p.cash>=5000,'สวย 65 • อดทน 50 • มีเงิน 5,000 ฿'],
+ [p.beauty>=75&&p.iq>=55&&p.dress===2,'สวย 75 • ฉลาด 55 • ชุดเจ้าหญิง'],
+ [p.beauty>=85&&p.iq>=70&&[2,4].includes(p.dress)&&p.acc===8,'สวย 85 • ฉลาด 70 • ชุดผู้บริหารหรือเจ้าหญิง • สร้อยไข่มุก']
+ ]
+}
+function unlockVenues(){
+ p.venue??=0;p.unlockedVenue??=0
+ const tests=venueRules();if(p.lovers.some(j=>lv(j)>=6)&&p.unlockedVenue<1)p.unlockedVenue=1
+ while(p.unlockedVenue<6&&tests[p.unlockedVenue+1][0])p.unlockedVenue++
+}
+function hasDMIncome(){return !!p.clients?.paid.some(v=>v.day===p.day)}
+function seatStatus(){
+ if(noWork())return "พักรักษาตัว • งดค่าประจำร้าน"
+ if(hasDMIncome())return p.day===100?'วันนี้รับเงิน DM แล้ว':'เริ่มรับเงินร้านวันพรุ่งนี้'
+ if(p.fainted)return 'พักฟื้น • งดรายได้ร้านวันนี้'
+ return 'เมื่อเปลี่ยนวัน +'+num(seatIncome(p.venue))+' ฿'
+}
+function settleSeat(locked){
+ if(noWork()||locked||!p.venue||p.ev==='jail'||p.fainted||p.energy<=0||hasDMIncome()||p.seatPaidDay===p.day)return 0
+ const amount=seatIncome(p.venue)
+ p.seatPaidDay=p.day;p.cash+=amount;p.seatTotal=(p.seatTotal||0)+amount
+ return amount
+}
+function chooseSeat(i){
+ if(catchUp())return render()
+ unlockVenues()
+ if(p.ev==='jail'||p.done||!Number.isInteger(i)||i<0||i>p.unlockedVenue)return
+ if(p.venue!==i){p.streak=0;if(p.rolls)p.rolls.cards={}}
+ p.venue=i
+ p.note=i?'นั่งประจำ'+venueName(i)+' • '+seatStatus():'เลือกงานจาก DM ได้แล้ว'
+ render()
+}
+function workBar(){
+ const closed=p.done||p.ev==='jail'
+ const ready=p.unlockedVenue>=1
+ const count=currentOffers().length
+ html('workBar',button(typeof previewMode!=='undefined'&&previewMode?'☰ ฉากทดลอง':'☰ เมนู','menu(4)',closed)+button('📍 '+esc(venueName(p.venue))+' ▾','venues()',closed)+
+ (p.venue?button('💬 กลับไปรับ DM','chooseSeat(0)',closed):
+ button(ready?'รับทั้งหมดตามคิว ('+count+')':'🔒 รับทั้งหมดตามคิว',ready?'queuePreview()':'venues()',closed||(ready&&!count),ready?'queueOn':'')))
+}
+function queuePlan(){
+ const jobs=[]
+ let sum=0,risk=0
+ for(const o of currentOffers()){
+  if(p.energy-10*jobs.length<=10||p.risk+risk>=100)break
+  jobs.push(o);sum+=workPay(o);risk+=o.risk
+ }
+ return {jobs,sum,risk}
+}
+function queuePreview(){
+ if(catchUp())return render()
+ if(!p.unlockedVenue||p.venue||!currentOffers().length)return
+ focusedDM=null;drawDM()
+ const {jobs,sum,risk}=queuePlan()
+ const invite=jobs.map(privateInvite).filter(Boolean)
+ $("scene").dataset.invite=invite.join(" • ")
+ drawGauge(risk)
+ $('dmAnswer').hidden=false
+ $('dmAnswer').dataset.kind=jobs.some(o=>o.kind==='danger')?'danger':'normal'
+ html('dmAnswer','<div class="dm-title">'+(invite.length?'✦ '+esc([...new Set(invite)].join(' • '))+'<br>':'')+'ตามคิว '+jobs.length+'/'+currentOffers().length+' งาน • +'+num(sum)+' ฿ • อดทน −'+jobs.length*10+'</div><small>'+
+ (!jobs.length?'ความอดทนไม่พอหรือความเสี่ยงเต็ม':p.risk+risk>=100?'⚠ ความเสี่ยงจะเต็ม • หยุดคิวทันทีที่เต็ม':jobs.length<currentOffers().length?'หยุดเมื่อความอดทนไม่พอ':jobs.some(o=>o.kind==='danger')?'⚠ รวมงานขอบแดงด้วย • ดูเงาบนเกจ':'ตรวจเงาความเสี่ยงบนเกจก่อนยืนยัน')+
+ '</small><div>'+button('ยกเลิก','clientNotice()')+button('ยืนยันรับงาน','takeQueue('+p.day+')',!jobs.length)+'</div>')
+}
+function takeQueue(day){
+ if(catchUp()||day!==p.day)return render()
+ if(!p.unlockedVenue||p.venue||p.done||p.ev==='jail')return
+ const {jobs}=queuePlan()
+ let total=0,count=0
+ for(const offer of jobs){
+  if(p.done||p.ev==='jail'||p.energy<=10||book().answers[offer.id])break
+  decideDM(offer,true);total+=workPay(offer);count++
+ }
+ if(count&&!p.done){p.note='รับตามคิว '+count+' งาน • +'+num(total)+' ฿'+(book().referral!=null?' • ได้งานแนะนำพรุ่งนี้':'');sound('coin')}
+ render()
+}

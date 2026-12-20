@@ -1,0 +1,181 @@
+// IDs 0–99 are reserved for previous saves. The new IDs use the original art brief numbers +100.
+function career(j){return cfg.careers?.find(c=>c.id+100===j%1000)}
+const nicknames="นัท วิน ซัน บาส นนท์ ต้น เจมส์ คิว มิกซ์ ธีร์ โอม เป้ ฟิวส์ ปาล์ม ไนท์ บอย อาร์ม ภพ ท็อป เจ".split(" ");
+const circles=["สายลุย","ท้องถิ่นและอิทธิพล","ธุรกิจและบันเทิง","วิชาการ","มูและความเชื่อ"];
+function careerIcon(c,variant=0){
+ const base=seed.careers.find(a=>a.id===c.id)
+
+ const src=(/^data:image\/(png|jpeg|webp);base64,[a-zA-Z0-9+/=]+$/.test(c.photo)?c.photo:null)||(variant%2&&base?.alternate)||base?.portrait
+ return src?'<div class="head artNPC" style="background-image:url('+(typeof portraitURL==='function'?portraitURL(src):src)+')"></div>':'<div class="head markNPC">'+(['🛵','🏙️','🎤','📚','🔮'][circles.indexOf(c.track)]||'✦')+'</div>'
+}
+function personIcon(j){return career(j)?careerIcon(career(j),Math.floor(j/1000)):npc(j%14)}
+function syncPartners(){
+ p.links??={}
+ for(const j of Object.keys(p.links))if(!p.lovers.includes(+j)){delete p.links[j];if(p.levels)delete p.levels[j]}
+ for(const j of p.lovers)if(!p.links[j]){
+  const used=Object.values(p.links).map(v=>v.slot)
+  p.links[j]={name:cfg.names?.[j]||clientNames[j]||"คนคุ้นเคย",kind:"lover",slot:[0,1,2,3,4].find(i=>!used.includes(i))}
+ }
+}
+function legalFee(cost){return Math.round(cost*(1-hasPair(2)/100))}
+const B=()=>cfg.bond, lv=j=>p.levels?.[j]||0
+function partnerIncome(j){
+ const l=p.links[j]
+ return l.away?0:Math.floor(career(j).income[l.kind]*(1+B().plus[lv(j)]/100))
+}
+function matchRow(rows,a,b){return rows.find(([x,y])=>x===a&&y===b||x===b&&y===a)}
+function duo(j,k,kind=p.links[k]?.kind){
+ const a=career(j),b=career(k)
+ if(!a||!b)return {risk:0}
+ const e=matchRow(B().enemies,a.id,b.id),combo=matchRow(B().combos,a.id,b.id)
+ const both=p.links[j]?.kind==='lover'&&kind==='lover'
+ return {combo,blocked:both&&e?.[2],risk:e?e[both?3:4]:a.id===b.id?B().same:0}
+}
+function hasPair(n){
+ const [x,y,,,]=B().combos[n]
+ return [x,y].every(id=>p.lovers.some(j=>career(j)?.id===id&&!p.links?.[j]?.away))?B().combos[n][3]:0
+}
+function bonds(){
+ let score=B().base[p.lovers.length],worst=-1,pair=[],notes=[]
+ if(p.lovers.length<2)return {chance:0,pair,notes}
+ const tracks=new Set(p.lovers.map(j=>career(j)?.track))
+ score+=(tracks.size-1)*B().cross+Math.floor(p.lovers.reduce((s,j)=>s+lv(j),0)/2)-Math.floor(p.iq/40)
+ for(let i=0;i<p.lovers.length;i++)for(let k of p.lovers.slice(i+1)){
+  const j=p.lovers[i],d=duo(j,k),a=p.links[j],b=p.links[k]
+  const extra=d.risk+(a.place!=null&&a.place===b.place?B().place:0)
+  score+=extra
+  if(extra>worst){worst=extra;pair=[j,k]}
+  if(d.risk)notes.push("⚠ "+a.name+" × "+b.name+" +"+d.risk+"%")
+  if(d.combo)notes.push("✦ "+d.combo[2]+(a.away||b.away?" (พัก)":""))
+ }
+ return {chance:cfg.events.collision[0]?Math.min(B().cap,Math.max(1,score)):0,pair,notes}
+}
+function influence(j){
+ const l=p.links[j]
+ if(!career(j)?.grey)return 0
+ const days=p.day-(l.start??p.day)+1
+ return clamp(B().control[[3,7,14,21,30,Infinity].findIndex(n=>days<=n)]+lv(j)*2)
+}
+function buffs(j,kind){
+ const c=career(j)
+ if(!c)return [0,0,0,0]
+ const t=circles.indexOf(c.track)
+ const arr=[...B().buffs[t][kind==='lover'?0:1]]
+ if(t===4)arr[2]=Math.round(arr[2]*({70:2,71:2,53:3,72:3,73:4,74:4,75:5,76:5,54:6,77:7,78:8,79:10}[c.id]||5)/5)
+ return arr.map(x=>lv(j)>=4?Math.round(x*1.5):x)
+}
+function effect(j,k){return buffs(j,k).map((v,i)=>v?['อดทน','ฉลาด','ดวง','สวย'][i]+(v>0?' +':' ')+v:'').filter(Boolean).join(' · ')}
+function partnerDay(){
+ syncPartners()
+ const delta=[hasPair(0),hasPair(3),hasPair(1),0]
+ for(const j of p.lovers){
+  const l=p.links[j],c=career(j)
+  if(!c)continue
+  l.start??=p.day-1
+  l.away=l.kind==='fling'&&rand(100)<40
+  if(l.away)continue
+  buffs(j,l.kind).forEach((v,i)=>delta[i]+=v)
+  if(rand(100)<(l.kind==='lover'?55:25)+(lv(j)>=2?10:0))p.contacts=(p.contacts||0)+c.tier
+  if(lv(j)&&rand(100)<15){p.cash+=100*lv(j);if(lv(j)>=7)p.charges=(p.charges||0)+1}
+  if(lv(j)>=5&&rand(100)<12)book().referral=rand(3)
+ }
+ ;['energy','iq','luck','beauty'].forEach((k,i)=>p[k]=clamp(p[k]+delta[i]))
+ p.lastBuff=delta
+}
+function rollState(){
+ if(p.rolls?.day!==p.day)p.rolls={day:p.day,used:0,cards:{}}
+ return p.rolls
+}
+function meetPool(){
+ const tier=p.venue+1
+ return cfg.careers.filter(c=>c.enabled&&(c.id!==1||tier===1)&&(c.tier===tier||c.tier===tier-1||c.tier===tier+1&&c.tier<7))
+}
+function rollNPC(slot){
+ if(catchUp())return render()
+ const r=rollState()
+ if(p.done||p.ev==='jail'||slot>=slots()||p.lovers.some(j=>p.links[j].slot===slot)||r.used>=B().limit)return
+ const pool=meetPool(),weights=B().tiers[p.venue?(p.streak>=3?2:1):0]
+ const groups=[p.venue+1,p.venue,p.venue+2].map((tier,i)=>({list:pool.filter(c=>c.tier===tier),w:weights[i]})).filter(g=>g.list.length&&g.w)
+ if(!groups.length)return gameNotice("ไม่มีอาชีพที่เปิดใช้ในสถานที่นี้")
+ let x=rand(groups.reduce((s,g)=>s+g.w,0)),list=groups.find(g=>(x-=g.w)<0).list
+ const old=r.cards[slot]
+ if(list.length>1)list=list.filter(c=>c.id!==old?.id)
+ const c=list[rand(list.length)]
+ let id=c.id+100
+ while(p.lovers.includes(id))id+=1000
+ const names=nicknames.filter(n=>n!==old?.name&&!p.lovers.some(j=>p.links[j].name===n))
+ r.cards[slot]={id:c.id,j:id,name:names[rand(names.length)],place:p.venue}
+ r.used++;save();relationships(slot,true)
+}
+function relationships(slot=0,animate=false){
+ syncPartners()
+ if(p.done||p.ev==='jail')return
+ const r=rollState(),b=bonds(),j=p.lovers.find(v=>p.links[v].slot===slot)
+ const tab=Array.from({length:slots()},(_,i)=>{
+ const n=p.lovers.find(v=>p.links[v].slot===i)
+ return button(n===undefined?"＋ "+(i+1):personIcon(n),"relationships("+i+")",false,i===slot?"selected":"")
+ }).join("")
+ show("แฟน / กิ๊ก　"+p.lovers.length+" / "+slots(),'<div class="matchTabs">'+tab+'</div><div class="where">📍 '+esc(venueName(p.venue))+' · 🎲 เหลือ '+Math.max(0,B().limit-r.used)+'/'+B().limit+'</div><details class="loveBar"><summary>💔 รถไฟชนกัน '+b.chance+'% ต่อวัน ▾</summary><progress max="100" value="'+b.chance+'"></progress><br>'+esc(b.notes.join(" • ")||"ไม่มีคู่ขัดแย้ง")+'<br>คอนเนคชั่น '+(p.contacts||0)+' · นั่งประจำ '+(p.streak||0)+' วัน<br>ยิ่งคบหลายสาย ยิ่งเสี่ยงถูกจับได้</details><div id="matchBody"></div>')
+ if(j!==undefined)return showLink(j)
+ const a=r.cards[slot],c=a&&career(a.j),left=B().limit-r.used
+ let content='<div class="meet emptyMatch"><strong>✦ ช่องที่ '+(slot+1)+'</strong><p>กดสุ่มเพื่อพบคนใหม่</p><small>ใช้สิทธิ์ร่วมกันทุกช่องและทุกสถานที่<br>สิทธิ์จะกลับมาเมื่อเริ่มวันใหม่</small></div>'
+ if(c?.enabled&&a.place===p.venue){
+  const options=['lover','fling'].map(kind=>{
+   const ds=p.lovers.map(v=>({...duo(v,a.j,kind),v}))
+   const block=ds.find(d=>d.blocked),risk=ds.reduce((s,d)=>s+d.risk,0)
+   const info=block?'🔒 ขัดแย้งกับช่อง '+(p.links[block.v].slot+1):effect(a.j,kind)+(risk?' • คู่เสี่ยง +'+risk+'%':'')+ds.map(d=>d.combo?' ✦ '+esc(d.combo[2]):'').join('')
+   return button((kind==='lover'?'❤️ แฟน ':'💕 กิ๊ก ')+num(c.income[kind])+(kind==='lover'?' ฿/วัน':' ฿/ครั้ง')+'<small>'+info+'</small>',"bindNPC("+slot+",'"+kind+"')",!!block||p.date,kind==='lover'?'gold':'')
+  }).join('')
+  content='<div class="meet '+(animate?'spinIn':'')+'">'+personIcon(a.j)+'<h3>'+a.name+' · '+c.age+' ปี</h3><b>'+esc(c.name)+'</b><small>'+esc(c.track)+(c.grey?' • ⚠ เสี่ยงถูกกดดัน':'')+'</small></div><div class="matchActions">'+options+'</div><small>'+(p.date?'วันนี้คบคนใหม่แล้ว':'กิ๊กมีโอกาสมา 60% ต่อวัน')+'</small>'
+ }
+ html('matchBody',content+button(left?'🎲 สุ่มคนใหม่ · ใช้ 1 สิทธิ์':'สิทธิ์หมดแล้ววันนี้','rollNPC('+slot+')',!left,'nextNPC'))
+}
+function bindNPC(slot,kind){
+ if(catchUp())return render()
+ const a=rollState().cards[slot]
+ if(!a||a.place!==p.venue||p.date||p.done||slot>=slots()||!career(a.j)?.enabled||p.lovers.some(j=>p.links[j].slot===slot||duo(j,a.j,kind).blocked))return
+ p.lovers.push(a.j);p.links[a.j]={slot,kind,name:a.name,start:p.day,place:p.venue}
+ p.date=true;p.rolls.cards={};save();relationships(slot)
+}
+function showLink(j){
+ const c=career(j),l=p.links[j],level=p.levels?.[j]||0
+ html("matchBody",'<div class="meet">'+personIcon(j)+'<h3>'+esc(l.name)+' · '+(l.kind==="lover"?"แฟน":"กิ๊ก")+' +'+level+'</h3><b>'+esc(c?.name||cfg.jobs[j])+'</b><small>'+(l.away?"ไม่มาวันนี้":num(incomeDM(j))+" ฿/วัน")+'<br>'+effect(j,l.kind)+(influence(j)?'<br>⚠ อิทธิพล '+influence(j)+'%':'')+'</small></div><div class="matchActions">'+
+ (c?button(l.talk===p.day?"คุยแล้ววันนี้":"💌 เปิดข้อความ","linkStory("+j+")",l.talk===p.day||l.away,"gold"):"")+
+ button("ตีบวก · "+rule("plusPrice")+" ฿","sideAction("+j+")",level>=8||p.cash<rule("plusPrice"))+
+ button("เลิกคุย","unlinkNPC("+j+")")+"</div>")
+}
+async function unlinkNPC(j){
+ if(!await gameConfirm("เลิกคุยกับ"+p.links[j].name+" และคืนช่องนี้ให้ว่าง?")||!p.lovers.includes(j))return
+ const slot=p.links[j].slot
+ p.lovers=p.lovers.filter(x=>x!==j);syncPartners();render();relationships(slot)
+}
+function linkStory(j){
+ const c=career(j),l=p.links[j]
+ const ask=["ช่วยจัดงานแข่งรถการกุศลไหม?","ไปช่วยงานชุมชนด้วยกันไหม?","มีงานเปิดตัวคืนนี้ สนใจมาช่วยไหม?","ไปเวิร์กช็อปด้วยกันไหม?"][circles.indexOf(c.track)]
+ const msg=({80:"วันนี้ไปช่วยคลินิกชุมชนด้วยกันไหม?",81:"ช่วยเตรียมของเยี่ยมคนไข้ไหม?",1:"คืนนี้ไปเจอเพื่อนที่สนามแข่งไหม?",2:"ร้านจัดงานเลี้ยง ช่วยดูแลแขกได้ไหม?",3:"ร้านล้างรถจัดโปร ช่วยดูคิวหน่อยไหม?",4:"ช่วยจัดเส้นทางส่งของหน่อยไหม?",13:"ไปเจอทีมโครงการใหม่ด้วยกันไหม?"})[c.id]||ask||"ไปงานพยากรณ์กันไหม?"
+ show("ข้อความจาก"+l.name,'<div class="meet">'+personIcon(j)+'<h3>'+esc(c.name)+'</h3>'+esc(msg)+'</div>'+
+ button("ไปด้วย · ลุ้นรายได้และคอนเนคชั่น<br><small>โอกาสเสียเงินและเพิ่มความเสี่ยง "+linkOdds(j)+"%</small>","linkPick("+j+",0)",false,"gold")+
+ button("ช่วยวางแผน · ฉลาด +"+(2+hasPair(4))+" อดทน −3","linkPick("+j+",1)",p.energy<=3)+
+ button("ขอพัก · เสี่ยง −2","linkPick("+j+",2)"))
+}
+function linkOdds(j){
+ const c=career(j)
+ return Math.min(90,Math.max(5,10+c.danger*10+Math.floor(p.risk/5)-(p.levels?.[j]||0)*2))
+}
+function linkPick(j,i){
+ if(catchUp())return render()
+ const l=p.links[j],c=career(j)
+ if(!l||l.talk===p.day||l.away||p.done||p.ev==="jail")return
+ l.talk=p.day
+ if(i===0){
+  if(rand(100)<linkOdds(j)){
+   const cost=Math.min(p.cash,150*c.tier)
+   p.cash-=cost;p.risk=clamp(p.risk+4+c.danger);p.note="งานมีปัญหา เสีย "+num(cost)+" ฿ • เสี่ยง +"+(4+c.danger)
+  }else{
+   const n=c.tier*(l.kind==="lover"?2:1)
+   p.contacts=(p.contacts||0)+n;p.cash+=c.income[l.kind]*2;p.note="งานสำเร็จ +"+num(c.income[l.kind]*2)+" ฿ • คอนเนคชั่น +"+n
+  }
+ }else if(i===1){p.iq=clamp(p.iq+2+hasPair(4));p.energy=clamp(p.energy-3);p.note="ช่วยวางแผน • ฉลาด +"+(2+hasPair(4))+" อดทน −3"}
+ else{p.risk=clamp(p.risk-2);p.note="พักหนึ่งวัน • เสี่ยง −2"}
+ check();render()
+}

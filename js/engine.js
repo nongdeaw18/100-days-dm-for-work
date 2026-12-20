@@ -1,0 +1,223 @@
+const $ = (id) => document.getElementById(id),
+  num = (n) => n.toLocaleString("en-US"),
+  esc = (s) =>
+    String(s)
+      .replaceAll("&", "&amp;")
+      .replaceAll("<", "&lt;")
+      .replaceAll('"', "&quot;"),
+  rand = (n) => Math.floor(Math.random() * n),
+  clamp = (n) => Math.max(0, Math.min(100, n));
+let cfg,
+  seed,
+  p,
+  key,
+  upgrade = false;
+const period = () => cfg.minutes * 60000,
+  slots = () => Math.min(5, p.tier + 2),
+  score = () =>
+    Math.floor(
+      (p.day * 8 + (p.life?.karma||0)*3 + (p.life?.degree?150:0) + (p.life?.love?70:0) + (p.life?.house?100:0) +
+        p.cash / 300 +
+        p.energy +
+        p.iq +
+        p.luck +
+        p.beauty +
+        p.lovers.length * 60 -
+        p.risk * 2) *
+        p.penalty,
+    );
+function rank() {
+  let n = score(),
+    i = [1800, 1350, 950, 550, -Infinity].findIndex((x) => n >= x);
+  return "SABCD"[i] + " · " + cfg.titles[i][Math.abs(n) % 5];
+}
+function save() {
+  if(typeof previewMode!=="undefined"&&previewMode)return;
+  localStorage.setItem(key, JSON.stringify(p));
+  if(typeof queueCloud==="function")queueCloud(JSON.stringify(p));
+  let list = JSON.parse(localStorage.dmBoard || "[]").filter(
+    (x) => x.name !== p.name,
+  );
+  list.push({ name: p.name, points: score(), rank: rank() });
+  localStorage.dmBoard = JSON.stringify(
+    list.sort((a, b) => b.points - a.points).slice(0, 50),
+  );
+}
+function fresh(name) {
+  return {
+    name,
+    day: 1,
+    next: Date.now() + period(),
+    rate: period(),
+    energy: 85,
+    iq: 42,
+    luck: 35,
+    beauty: 78,
+    risk: 15,
+    cash: cfg.startCash,
+    ev: "dm",
+    played: false,
+    note: "",
+    tier: 1,
+    lovers: [],
+    owned: [0],
+    dress: 0,
+    acc: -1,
+    charges: 0,
+    armor: false,
+    strikes: 0,
+    last: -1,
+    penalty: 1,
+    hair: 0,
+    eye: 0,
+    eyeStyle: 1,
+    skin: 0,
+    done: 0,
+  };
+}
+function eventOptions(){
+ const choices=cfg.events[p.ev][6];
+ if(p.ev!=="audit"||!p.accountant)return choices;
+ const [icon,label,,...effects]=choices[0];
+ return [[icon,label+" (จ้างแล้ว)",0,...effects],...choices.slice(1)]
+}
+function chooseEvent() {
+  const special=nextStory() || (typeof pickLife==="function"?pickLife():"")
+  let pool = Object.keys(cfg.events).filter((k) => {
+    let [on, , , , bad] = cfg.events[k];
+    return (
+      on && !cfg.paths?.[k] && !["pressure","milestone","faith","collision","exposure"].includes(k) &&
+      (k !== "audit" || p.cash >= 20000) &&
+      k !== "jail" &&
+      (!bad || p.day - p.last > 1 || p.risk >= cfg.stormRisk) &&
+      (!bad || !p.armor || rand(100) >= cfg.armor) &&
+      (k !== "collision" || p.lovers.length >= 2) &&
+      (k !== "cross" || new Set(p.lovers.map((j) => career(j)?.track??j%4)).size > 1) &&
+      (k !== "scam" || p.cash >= cfg.scamMin)
+    );
+  });
+  const specials=pool.filter(k=>k!=="dm");
+  p.ev = special || (!p.played && specials.length && rand(100)<25 ? specials[rand(specials.length)] : "dm");
+  if(!special&&cfg.events[p.ev][4]&&strongMystic()&&rand(100)<30){p.note+=" • มีคนเตือนล่วงหน้า";p.ev="dm"}
+  delete p.deferredEvent;
+  if (cfg.events[p.ev][4]) p.last = p.day;
+}
+const restedRisk = () => clamp(p.risk - 10);
+function advance(awake = false, locked = false) {
+  if (p.done) return;
+  const salary=settleSeat(locked);
+  if (p.day >= 100) {
+    finish(p.ev === "jail" && cfg.enabled[4] ? 5 : 0);
+    return;
+  }
+  const beforeRest = p.risk;
+  if (!awake && !locked && p.ev !== "jail") p.risk = restedRisk();
+  p.streak=p.venue&&!locked?(p.streak||0)+1:0;
+  p.day++;
+  p.next += period();
+  p.played = false;
+
+  p.trained=false;p.date = false;
+  p.ticket = false;
+  p.care = false;
+  p.fainted=false;
+  p.note = salary ? "รับค่าประจำร้าน +"+num(salary)+" ฿" : "";
+  if (beforeRest > p.risk) p.note += (p.note ? " · " : "") + "พักผ่อน ลดความเสี่ยง " + beforeRest + "% → " + p.risk + "%";
+  p.beauty = clamp(p.beauty - 3 - rand(3) - (awake ? 8 + rand(5) : 0));
+  p.energy = clamp(p.energy + (awake ? -8 - rand(5) : 12));
+  if (awake && rand(100) < 30) {
+    p.fainted=true;
+    p.energy = clamp(p.energy - 20);
+    p.played = true;
+    p.note = "อดนอนจนสลบ พลาดอีเวนต์วันนี้";
+  }
+  healthDay();
+  if(p.rose){roseTick();if(p.done)return}
+  if(typeof lifeMorning==="function")lifeMorning(locked);
+  if(p.lovers.length)partnerDay();
+  p.cash += Math.floor(
+    p.lovers.reduce((s, j) => s + incomeDM(j), 0) *
+      (1 + 0.075 * (p.tier - 1))*(1+hasPair(7)/100),
+  );
+  clientDay(locked);
+  if (!locked && p.ev !== "jail") chooseEvent();
+  if (!locked && p.day % Math.max(1,rule("days")) === 0 && p.tier < 5) {
+    p.tier++;
+    p.iq = clamp(p.iq + 5);
+    p.luck = clamp(p.luck + 3);
+    upgrade = true;
+  }
+  unlockVenues();
+  check();
+}
+function catchUp() {
+  if (p.rate !== period()) {
+    p.next = Date.now() + ((p.next - Date.now()) * period()) / p.rate;
+    p.rate = period();
+  }
+  const previous=p.seatTotal||0;
+  let n = 0;
+  while (!p.done && Date.now() >= p.next && n < 100) {
+    advance();
+    n++;
+  }
+  if (n && !p.done) p.note = "ผ่านไป " + n + " วัน · " + p.note;
+  if(n>1&&!p.done&&p.seatTotal>previous)p.note="ผ่านไป "+n+" วัน • ค่าประจำร้าน +"+num(p.seatTotal-previous)+" ฿";
+  return n;
+}
+function strike() {
+  if (p.acc === 6 && p.charges > 0) {
+    p.charges--;
+    p.note += " · กำไลกันเตือน";
+  } else {
+    p.strikes++;
+    p.note += " · ผิดชุด " + p.strikes + "/3";
+  }
+}
+function act(i) {
+  if (p.done || p.played || p.ev === "jail") return;
+  if (p.ev === "lotto") return draw(i);
+  if(cfg.paths?.[p.ev] && (p.cash+eventOptions()[i][2]<0||!eventVisible()))return;
+  if(staleStory()||p.ev==="exposure"&&(i===0&&!p.protection||i!==1&&noWork()))return;
+  let [, label, m, r, a = 0, b = 0, c = 0, d = 0, end] = eventOptions()[i];
+  if(p.ev==="audit"){
+    if(p.cash+m<0)return;
+    if(i===0)p.accountant=false;
+  }
+  p.played = true;
+  p.cash += m;
+  p.risk = clamp(p.risk + r);
+  p.note = label + " · " + (m >= 0 ? "+" : "") + num(m) + " บาท";
+  [a, b, c, d].forEach((v, j) => {
+    let k = ["energy", "iq", "luck", "beauty"][j];
+    p[k] = clamp(p[k] + v);
+  });
+  if(cfg.paths?.[p.ev])lifeAct(chapter(),i);
+  storyEffects(i);
+  if (p.ev === "collision") clash(i);
+  if (p.ev === "danger" && ![1, 2].includes(p.dress)) strike();
+  if (end) finish(end);
+  check();
+  render();
+  sound(m > 0 ? "coin" : "alert");
+}
+function draw(i) {
+  let cost = cfg.tickets[i];
+  if (p.ticket || p.cash < cost || p.done || p.ev === "jail") return;
+  let x = Math.random() * (hasMystic()?98:100),
+    win = cfg.lottery.find(([w]) => (x -= w) < 0)?.[1] || 0;
+  p.ticket = true;
+  p.cash += cost * (win - 1);
+  p.luck = clamp(p.luck + 2);
+  if (p.ev === "lotto") p.played = true;
+  p.note =
+    "🎟️ " +
+    (win
+      ? "ถูกรางวัล ×" + win + " รับ " + num(cost * win) + " บาท"
+      : "ไม่ถูกรางวัล") +
+    " · ค่าสลาก " +
+    cost;
+  render();
+  sound("lottery");
+  show("🎟️ ผลรางวัล", "<h2>" + p.note + "</h2>");
+}

@@ -1,0 +1,564 @@
+const main = document.querySelector("main"),
+  modal = $("modal"),
+  panel = $("panel"),
+  html = (id, v) => ($(id).innerHTML = v);
+const button = (label, action, disabled = false, cls = "") =>
+  '<button class="' +
+  cls +
+  '" onclick="' +
+  action +
+  '" ' +
+  (disabled ? "disabled" : "") +
+  ">" +
+  label +
+  "</button>";
+const originalIcon = (j) =>
+  '<div class="head" style="background-position:' +
+  ((j % 4) * 100) / 3 +
+  "% " +
+  (Math.floor(j / 4) * 100) / 3 +
+  '%"></div>';
+function npc(j){
+ const id=[16,51,80,26,0,55,21,4,12,8,11,50,35,36,13,26][j]
+ const c=id&&career(100+id)
+ return c?careerIcon(c):originalIcon(j)
+}
+function gameNotice(message, ask=false){
+  const dialog=document.createElement("dialog");
+  dialog.className="notice";
+  dialog.innerHTML='<h2>'+(ask?"ยืนยันการเลือก":"แจ้งเตือน")+'</h2><p></p><form method="dialog">'+
+    (ask?'<button value="cancel" autofocus>ยกเลิก</button>':'')+
+    '<button class="gold" value="yes">'+(ask?"ยืนยัน":"ตกลง")+'</button></form>';
+  dialog.querySelector("p").textContent=message;
+  document.body.append(dialog);
+  return new Promise(resolve=>{
+    dialog.onclose=()=>{dialog.remove();resolve(dialog.returnValue==="yes")};
+    dialog.showModal();
+  });
+}
+const gameConfirm=message=>gameNotice(message,true);
+function show(title, body, wide = false) {
+  modal.className = wide ? "wide" : "";
+  panel.innerHTML =
+    button("×", "modal.close()", false, "close") +
+    "<h2>" +
+    esc(title) +
+    "</h2>" +
+    body;
+  if (!modal.open) modal.showModal();
+  modal.scrollTop = 0;
+}
+const music = new Audio();
+music.loop = true;
+music.volume = 0.18;
+function sound(name) {
+  if (localStorage.quiet !== "1") {
+    let a = new Audio("assets/audio/sfx/" + name + ".mp3");
+    a.volume = 0.28;
+    a.play().catch(() => {});
+  }
+}
+document.addEventListener("click", (e) => {
+  if (e.target.closest("button")) sound("tap");
+});
+function bgm() {
+  let file =
+    "assets/audio/bgm/bgm_" + (eventVisible() && cfg.events[p.ev][4] ? "crisis" : "day") + ".mp3";
+  if (!music.src.endsWith(file)) music.src = file;
+  if (localStorage.quiet === "1") music.pause();
+  else music.play().catch(() => {});
+}
+function blink() {
+  if (
+    p &&
+    !matchMedia("(prefers-reduced-motion: reduce)").matches &&
+    !document.hidden &&
+    !modal.open &&
+    $("gif").hidden
+  ) {
+    let c = $("face");
+    paint(c, +c.dataset.pose, true);
+    setTimeout(() => paint(c, +c.dataset.pose), 115);
+  }
+  setTimeout(blink, 2400 + rand(3800));
+}
+function art() {
+  main.dataset.mode=eventVisible()?p.ev:p.venue===1?"karaoke":p.venue?"venue":"beach";
+  let k = eventVisible() ? p.ev : "dm",
+    e = cfg.events[k],
+    bad = e[4],
+    happy =
+      (chapter()&&!bad)||k === "gift" || upgrade || (p.played && p.note.includes("+") && !bad);
+  let pose = p.rose&&roseDay()>=4?6:happy ? 7 : bad ? 6 : 8,
+    area = p.venue&&k==="dm"?1:e[5],
+    file = ["day", "night", "jail", "closet"][area];
+  $("room").style.backgroundPosition =
+    (area % 2) * 100 + "% " + Math.floor(area / 2) * 100 + "%";
+  $("room").style.backgroundImage = "url(assets/backgrounds/rooms.webp)";
+  $("room").style.backgroundSize = "200% 200%";
+  let bg = new Image();
+  bg.onload = () => {
+    if ((eventVisible()?p.ev:"dm") === k) {
+      $("room").style.backgroundImage = "url(" + bg.src + ")";
+      $("room").style.backgroundSize = "cover";
+    }
+  };
+  if(window.useCustomBackgrounds) bg.src = "assets/backgrounds/bg_" + file + ".png";
+  $("gif").hidden=true;
+  paint($("face"),pose);
+  $("actor").style.animation =
+    "breathe 4s ease-in-out infinite, " +
+    (bad
+      ? "shake .13s 4"
+      : happy
+        ? "win .5s 2"
+        : "pace 14s ease-in-out infinite");
+  if (k === "jail") sound("siren");
+}
+let changingDay=false;
+function tick() {
+  if(changingDay)return;
+  if (!$("ring").hidden) return;
+  if (!p || p.done) return;
+  if (catchUp()) return render();
+  let t = Math.ceil((p.next - Date.now()) / 1000);
+  $("clock").textContent =
+    "อีก " +
+    [Math.floor(t / 3600), Math.floor(t / 60) % 60, t % 60]
+      .map((x) => ("0" + x).slice(-2))
+      .join(":");
+}
+function card(a, i, fn = "act", disabled = false) {
+  let [icon, label, m, r, en, iq, luck, beauty, end] = a;
+  let info =
+    typeof m === "string"
+      ? m
+      : [m, r, en, iq, luck, beauty]
+          .map((v, j) =>
+            v
+              ? ["฿ ", "เสี่ยง ", "อดทน ", "ฉลาด ", "ดวง ", "สวย "][j] +
+                (v > 0 ? "+" : "") +
+                num(v) +
+                (j === 1 ? "%" : "")
+              : "",
+          )
+          .filter(Boolean)
+          .join(" · ") || "ไม่มีค่าใช้จ่าย";
+  return button(
+    "<em>" +
+      icon +
+      "</em><strong>" +
+      esc(label) +
+      "</strong><small class='" + (end?"fatal":"") + "'>" +
+      esc(end ? "จบเกมทันที" : info) +
+      "</small>",
+    fn + "(" + i + ")",
+    disabled,
+  );
+}
+function pendingSpecial(){
+  return !p.done && (p.ev==="jail" || (!p.played && p.ev!=="dm" && cfg.events[p.ev]?.[0]));
+}
+function eventVisible(){
+  return pendingSpecial() && (p.ev==="jail" || p.deferredEvent!==p.day+":"+p.ev);
+}
+function laterEvent(){
+  if(["jail","pressure","collision"].includes(p.ev) || !eventVisible())return;
+  p.deferredEvent=p.day+":"+p.ev;
+  render();
+}
+function resumeEvent(){
+  delete p.deferredEvent;
+  render();
+}
+let receiptTimer,lastReceipt;
+function drawSpecial(){
+  const pop=$("eventPop"),jail=p.ev==="jail",visible=!!eventVisible();
+  pop.hidden=!visible;
+  $("scene").dataset.emotion="";
+  pop.classList.toggle("lifeStage",visible&&!jail);
+  pop.classList.toggle("purpleRoom",!!chapter()&&privateRoom(chapter()));
+  pop.querySelector(".episode").scrollTop=0;
+  $("resume").hidden=visible||!pendingSpecial();
+  $("receipt").hidden=true;
+  $("dmList").hidden=visible;
+  for(const id of ["workBar","dock","fight"])$(id).inert=visible;
+  $("seatInfo").hidden=!p.venue || visible || !!p.done;
+  $("seatInfo").textContent=p.venue?seatStatus():"";
+  for(const id of ["tag","story","bubble","cards"])html(id,"");
+  clearTimeout(receiptTimer);
+  const stamp=p.day+":"+p.note;
+  if(!visible){
+    if(!p.done && p.note && stamp!==lastReceipt){
+      $("receipt").textContent=p.note;
+      $("receipt").hidden=false;
+      receiptTimer=setTimeout(()=>$("receipt").hidden=true,3100);
+      lastReceipt=stamp;
+    }
+    return;
+  }
+  const e=cfg.events[p.ev];
+  pop.dataset.tone=e[4]?"bad":"good";
+  $("later").hidden=jail||["pressure","collision"].includes(p.ev);
+  $("tag").textContent=e[1];
+  html("bubble", p.ev==="audit"?esc(e[2]):(p.ev==="collision"?bonds().pair.map(personIcon).join(""):(jail||p.ev==="gift"||!p.lovers.length?npc(jail?15:p.ev==="gift"?14:p.day%14):personIcon(p.lovers[0])))+esc(e[2]));
+  $("story").textContent=storyText();
+  if(!jail)showCast();
+  const options=jail?[["⚖️","จ้างทนาย","เลือก 4 ระดับ"],["💸","ประกันตัว",num(legalFee(15000))+" ฿ · ฉลาด ≥40"],["🔒","รอปล่อยตัว","ข้าม 8 วัน"]]:
+    p.ev==="lotto"?cfg.tickets.map(n=>["🎟️","ซื้อสลาก",num(n)+" ฿"]):eventOptions();
+  html("cards",options.map((a,i)=>card(a,i,jail?"jailChoice":"act",
+     (chapter()&&p.cash+a[2]<0)||(p.ev==="exposure"&&i===0&&!p.protection)||(p.ev==="audit"&&p.cash+a[2]<0)||(jail&&i===1&&(p.iq<40||p.cash<legalFee(15000)))||(p.ev==="lotto"&&p.cash<cfg.tickets[i]))).join(""));
+}
+function render() {
+  modal.close();
+  $("pageView").hidden=true;
+  if(previewMode)$("demoMenu").hidden=false;
+  book();
+  unlockVenues();
+  save();
+  soundState();
+  workBar();
+  bgm();
+  let k = p.ev,
+    e = cfg.events[k],
+    jail = k === "jail";
+  if (!p.done && staleStory() && !p.played) {
+    p.ev = "dm";
+    return render();
+  }
+  html("day", p.day + " <small>/ 100</small>");
+  $("fight").hidden=previewMode||!rule("pvp")||!!p.done;$("fight").innerHTML="⚔ PvP"+(p.badge?"<small>"+esc(p.badge)+"</small>":"");
+  html("cash", num(p.cash) + " บาท");
+  drawGauge();
+  html(
+    "stats",
+    [
+      "❤️ อดทน " + p.energy,
+      "🧠 ฉลาด " + p.iq,
+      "🎲 ดวง " + p.luck,
+      "✨ สวย " + p.beauty,
+    ]
+      .map((s) => "<div>" + s + "</div>")
+      .join(""),
+  );
+  clientNotice();
+  drawSpecial();
+  html(
+    "dock",
+    [
+      p.rose?"🥀 สุขภาพ":p.health?"🩺 "+healthNames[p.health]:"💼 รับงาน",
+      "❤️ แฟน/กิ๊ก",
+      "👗 ร้านค้า",
+      "🌙 เข้านอน",
+
+    ]
+      .map((s, i) =>
+        button(
+          "<span>" + s.split(" ")[0] + "</span>" + s.slice(s.indexOf(" ") + 1),
+          "menu(" + i + ")",
+          jail && i < 4,
+        ),
+      )
+      .join(""),
+  );
+  art();
+  if (p.done) {
+    upgrade = false;
+    $("clock").textContent = "จบเกม";
+
+    return ending();
+  }
+  if (upgrade) {
+    upgrade = false;
+    show(
+      "👑 เลื่อนคลาส · Tier " + p.tier,
+      '<div class="fit"><canvas width="480" height="480" id="up"></canvas></div><h2>ปลดล็อก ' +
+        slots() +
+        " ช่อง</h2>ฉลาด +5 · ดวง +3 · รายได้เพิ่ม " +
+        (p.tier - 1) * 7.5 +
+        "%" +
+        button("เล่นต่อ", "modal.close()", false, "gold"),
+    );
+    paint($("up"), 7);
+  }
+  tick();
+}
+function ending() {
+  show(
+    "บทสรุป · วันที่ " + p.day,
+    "<h2>" +
+      esc(p.note) + " • "+moodPath() +
+      "</h2>"+(p.done===100&&p.future?"เส้นทางใหม่กับ"+esc(p.future)+"<br>":"") +
+      esc(rank()) +
+      " · " +
+      score() +
+      " คะแนน" +
+      button("กลับหน้าล็อกอิน", "leaveGame()", false, "gold") +
+      button("เริ่มรอบใหม่", "restart()"),
+  );
+}
+async function restart() {
+  if (await gameConfirm("เริ่มรอบใหม่แทนเซฟนี้?")) {
+    p = {...fresh(p.name),badge:p.badge};
+    render();creator();
+  }
+}
+function jailChoice(i) {
+  if (i === 2) return release(8, 0);
+  if (i === 1 && p.iq >= 40) return release(2, legalFee(15000));
+  show(
+    "⚖️ เลือกทนาย",
+    cfg.lawyers
+      .map(([c,n])=>[legalFee(c),n]).map(([cost, n], j) =>
+        button(
+          "ระดับ " +
+            (j + 1) +
+            " · " +
+            cost +
+            " ฿ · เหลือ " +
+            Math.max(0, 8 - n) +
+            " วัน",
+          "release(" + Math.max(0, 8 - n) + "," + cost + ")",
+          p.cash < cost,
+          "gold",
+        ),
+      )
+      .join("") +
+      "<p>ทางเลือกฉุกเฉินในเกม</p>" +
+      button(
+        "ใบมรณบัตรปลอม · 65,000 ฿ เสียคู่ 60%",
+        "escapeCase(true)",
+        p.cash < 65000,
+      ) +
+      button(
+        "หนีออกนอกประเทศ · 95,000 ฿ เสียคู่ทั้งหมด คะแนน −35%",
+        "escapeCase(false)",
+        p.cash < 95000,
+      ),
+  );
+}
+function restPreview() {
+  const after = restedRisk(), drop = p.risk - after;
+  return `<div class="restCard">
+    <div>🌙 ความเสี่ยงหลังพักผ่อน <b>${drop ? "ลด " + drop + " จุด" : "ต่ำสุดแล้ว"}</b></div>
+    <strong>${p.risk}%　→　<em>${after}%</em></strong>
+    <div class="restTrack"><div style="width:${after}%"></div><i style="width:${drop}%"></i></div>
+  </div>`;
+}
+function rest(i) {
+  if(changingDay || p.ev==="jail" || p.done)return;
+  if(catchUp())return render();
+  if (i === 1) {
+    if (p.care || p.cash < 500) return;
+    p.care = true;
+    p.cash -= 500;
+    p.beauty = clamp(p.beauty + 12);
+    p.note = "ดูแลตัวเองแล้ว";
+    render();
+    return menu(3);
+  }
+  return nightfall(i);
+}
+async function nightfall(i){
+  const before=p.risk;
+  changingDay=true;
+  modal.close();
+  main.inert=true;
+  const shade=document.createElement("div");
+  shade.id="nightfall";
+  shade.setAttribute("role","status");
+  document.body.append(shade);
+  const short=matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const fade=async(a,b,ms)=>{
+    shade.style.opacity=b;
+    if(shade.animate)await shade.animate([{opacity:a},{opacity:b}],{duration:short?70:ms,easing:"ease-in-out"}).finished.catch(()=>{});
+  };
+  try{
+    await fade(0,1,520);
+    advance(i===2);
+    p.next=Date.now()+period();
+    render();
+    if(modal.open){
+      modal.inert=true;
+      modal.append(shade);
+    }
+    shade.innerHTML='<div>✦<br><strong>'+(p.done?'สิ้นสุดการเดินทาง':'วันที่ '+p.day)+'</strong><br>'+(p.done?'':i===2?'ผ่านคืนที่ไม่ได้นอน':'เช้าวันใหม่')+'</div>';
+    await new Promise(resolve=>setTimeout(resolve,short?220:700));
+    await fade(1,0,650);
+  }finally{
+    shade.remove();
+    modal.inert=main.inert=changingDay=false;
+    tick();
+  }
+  if (i === 0 && before > p.risk && !p.done && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    $("risk").querySelector(".risk-now")?.animate(
+      [{width:before+"%"},{width:p.risk+"%"}],{duration:1150,easing:"ease-out"});
+    $("risk").querySelector("span")?.animate([{color:"#71ffcc"},{color:"#71ffcc"},{color:"#ffad94"}],2500);
+  }
+}
+function menu(i) {
+  $("pageView").hidden=true;
+  if (p.done) return ending();
+  if(previewMode&&i===4)return demoList();
+  if (i === 0) return p.health||p.rose?healthShop():dmInbox();
+  if(i===1)return relationships();
+  if (i === 2) return shop(0);
+  if (i === 3)
+    return show(
+      "🌙 เข้านอน",
+      (p.venue?esc(venueName(p.venue))+" • "+seatStatus()+"<br>":"")+"<div>เมื่อเปลี่ยนวัน อีเวนต์ที่ค้างอยู่จะถูกข้าม</div>" +
+        (p.lovers.length?"<p>💔 โอกาสรถไฟชนกัน "+bonds().chance+"% • เปลี่ยนวันแล้วสุ่มได้อีก "+B().limit+" ครั้ง</p>":"")+button("ดูแลตัวเอง · 500 ฿ สวย +12", "rest(1)", p.care || p.cash<500) +
+      restPreview() + button("เข้านอน · อดทน +12", "rest(0)", false, "gold") +
+        button("อดนอน · เสี่ยงสลบ 30% · ไม่ลดความเสี่ยง", "rest(2)"),
+    );
+  show(
+    "เมนูเกม",
+    button("📖 สมุดชีวิต • การเรียน","journal()",false,"gold")+'<div class="profile"><canvas width="480" height="480" id="profileArt"></canvas></div><h3>'+esc(p.name)+'</h3><p>' +
+      esc(rank()) +
+      " · " +
+      score() +
+      ' คะแนน</p><div class="grid">' +
+      button("ออกจากเกม", "leaveGame()",false,"gold") +
+      button("เริ่มรอบใหม่", "restart()") +
+      "</div>",
+  );
+  paint($("profileArt"),7);
+}
+function audioToggle() {
+  localStorage.quiet = localStorage.quiet === "1" ? "0" : "1";
+  bgm();
+  soundState();
+}
+function soundState(){
+ const on=localStorage.quiet!=="1",btn=$("soundToggle");
+ btn.textContent=on?"🔊":"🔇";
+ btn.title=on?"ปิดเสียง":"เปิดเสียง";
+ btn.setAttribute("aria-label",btn.title);
+}
+function lottoDetails() {
+  show(
+    "🎟️ ลุ้นโชคประจำวัน",
+    '<div class="lottery"><strong>แผงหวยป้าศรี</strong><div class="balls">' +
+      [(p.day * 7) % 10, (p.day + 2) % 10, (p.day * 3 + 1) % 10]
+        .map((n) => "<b>" + n + "</b>")
+        .join("") +
+      "</div><small>เลขประจำวัน · ใช้ตกแต่งเท่านั้น</small></div><p>เลือกสลาก 1 ใบ · โอกาสเท่ากันทุกใบ</p>" +
+      cfg.lottery
+        .map(([w, m]) => '<div class="row">×' + m + "<b>" + w + "%</b></div>")
+        .join("") +
+      cfg.tickets
+        .map((n, j) =>
+          button("🎫 " + num(n) + " ฿", "draw(" + j + ")", p.cash < n, "gold"),
+        )
+        .join(""),
+  );
+}
+function equip(j, tab) {
+  if (p.done) return;
+  if (!p.owned.includes(j) || (j === 6 && !p.charges)) {
+    if (p.cash < cfg.prices[j]) return;
+    p.cash -= cfg.prices[j];
+    if (!p.owned.includes(j)) p.owned.push(j);
+    if (j === 6) {
+      p.charges = 3;
+      p.acc = p.acc === 6 ? -1 : p.acc;
+    }
+    sound("coin");
+  }
+  if (j < 6) p.dress = j;
+  else if (j === 7) p.armor = !p.armor;
+  else {
+    if (p.acc === 8) p.beauty = clamp(p.beauty - p.bonus);
+    p.acc = p.acc === j ? -1 : j;
+    if (p.acc === 8) {
+      p.bonus = Math.min(10, 100 - p.beauty);
+      p.beauty += p.bonus;
+    }
+  }
+  render();
+  shop(tab,j>=6?1:0);
+}
+async function init() {
+  $("login").onsubmit = (e) => e.preventDefault();
+  prepareLogin();
+  const submit=document.querySelector('#login button');
+  submit.disabled=true;
+  seed = window.seedFallback;
+  if (location.protocol !== "file:") {
+    try {
+      seed = await (await fetch("data/seed-data.json")).json();
+    } catch {}
+  }
+  cfg = seed;
+  try {
+    let c = cloudEnabled?null:JSON.parse(localStorage.dmCfg || "null");
+    if (valid(c)) cfg = c;
+  } catch {}
+  try {
+    let c = previewMode?null:await remote();
+    if (valid(c)) {
+      for (let e of Object.values(c.events)) e[6] ??= [];
+      cfg = c;
+      if(!cloudEnabled)localStorage.dmCfg = JSON.stringify(c);
+    }
+  } catch {}
+  paint($("cover"), 7, false, { dress: 0 });
+  html(
+    "board",
+    JSON.parse(localStorage.dmBoard || "[]")
+      .slice(0, 3)
+      .map(
+        (x, i) =>
+          "<p><span>" +
+          (i + 1) +
+          "　" +
+          esc(x.name) +
+          "<small>" +
+          esc(x.rank) +
+          "</small></span><b>" +
+          x.points +
+          "</b></p>",
+      )
+      .join("") || "",
+  );
+  if(previewMode){$("welcome").hidden=true;main.hidden=false;scenario(0);demoList();setInterval(tick,1000);blink();return}
+  $('admin').disabled=false;submit.disabled=false;
+  $("login").onsubmit = async (e) => {
+    e.preventDefault();
+    if(submit.disabled)return;
+    let n = $("user").value.trim(),isNew;
+    if (!cfg) return gameNotice("กำลังโหลดข้อมูล");
+    const pass=$("pass").value;
+    if(!n||!/^[\p{L}\p{M}\p{N}_. -]{1,22}$/u.test(n)||pass.length<6)return gameNotice("ใช้ชื่อ 1–22 ตัวอักษรและรหัสผ่านอย่างน้อย 6 ตัว");
+    const hint=document.querySelector('.hint'),original=hint.textContent;
+    submit.disabled=true;hint.textContent='กำลังเข้าเกม…';
+    try{
+      if(cloudEnabled){
+        const saved=await enterCloud(n,pass);
+        isNew=!saved;
+        p=saved||fresh(account.name);
+
+      }else{
+        if(!await localLogin(n,pass))return gameNotice('ชื่อนี้มีผู้ใช้แล้วและรหัสผ่านไม่ตรงกัน');
+        isNew=!localStorage.getItem(key);
+        p=JSON.parse(localStorage.getItem(key)||'null')||fresh(n);
+      }
+    }catch(err){
+      return gameNotice(({DENIED:'ชื่อนี้มีผู้ใช้แล้วและรหัสผ่านไม่ตรงกัน หากลืมรหัสให้ใช้ชื่อใหม่',SLOW:'ลองใหม่อีกครั้งในหนึ่งนาที',RETRY:'กรุณาลองอีกครั้ง'})[err.message]||'เข้าเกมไม่ได้ โปรดตรวจการเชื่อมต่อและการตั้งค่า Firebase');
+    }finally{submit.disabled=false;hint.textContent=original}
+    delete p.look; delete p.stature; p.frame??=1; p.tint??=0;
+    if(![0,1,2].includes(p.eyeStyle))p.eyeStyle=1;
+    $("pass").value = "";
+    $("welcome").hidden = true;
+    main.hidden = false;
+    syncPartners();
+    if(!cfg.events[p.ev]?.[0])p.ev="dm";
+    catchUp();
+    render();
+    if(isNew)creator();
+    if(p.match)duels.open();
+    setInterval(tick, 1000);
+    blink();
+  };
+}
+init();

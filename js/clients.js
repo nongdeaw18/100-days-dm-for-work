@@ -1,0 +1,278 @@
+// One decision per adult client per game day. Keep existing installment ledgers.
+const clientNames = [
+  "ภพ",
+  "นัท",
+  "วิน",
+  "นนท์",
+  "ต้น",
+  "เจ",
+  "ก้อง",
+  "บาส",
+  "เอก",
+  "บอย",
+  "เคน",
+  "พีท",
+  "มิกซ์",
+  "ซัน",
+];
+const requests = [
+  ["ชั่วคราวไหม?", 1400, 4],
+  ["ค้างคืนได้ไหม?", 3200, 13],
+  ["ออกคู่ได้ไหม?", 2400, 8],
+  ["ออกเดี่ยวไหม?", 1200, 3],
+  ["มีแบบสวิงไหม?", 4100, 18],
+  ["มีแบบ SM ไหม?", 4500, 21],
+];
+let focusedDM = null;
+const riskyDM = [
+  ["เอ · ทรงเอ", "ไปงานดึกไหม?", 7000, 26, 8],
+  ["บิ๊ก · เด็กแว้น", "ไปซิ่งกันไหม?", 6200, 24, 7],
+  ["เสือ · นักเลง", "ไปคุมงานไหม?", 8500, 32, 10],
+  ["นักการเมืองระดับสูง", "งานเลี้ยงส่วนตัว", 9500, 28, 14],
+];
+const goldenDM = [
+  ["ริน · โปรดิวเซอร์", "ถ่ายโฆษณา", 5600, 2, 12],
+  ["ภพ · เจ้าของแบรนด์", "เปิดตัวสินค้า", 6000, 1, 0],
+  ["วิน · ผู้จัดงาน", "พิธีกรงาน VIP", 5200, 2, 2],
+];
+const referralsDM = [
+  ["ฟ้า · เอเจนซี", "ถ่ายแคมเปญ", 4800, 3, 13],
+  ["เก้า · ผู้จัดการ", "พรีเซนเตอร์", 5400, 3, 5],
+  ["ลิน · อีเวนต์", "พิธีกรงานใหม่", 4600, 2, 1],
+];
+function specialDM(ledger,kind,index,options) {
+  const [name,ask,rate,risk,portrait]=options[index];
+  const id=({danger:10000,gold:20000,referral:30000})[kind]+index;
+  const slot=rand(ledger.offers.length+1);
+  ledger.offers.splice(slot,0,{id,kind,index,name,ask,rate,risk,portrait});
+}
+function scheduleDM(ledger) {
+  // Roll once per day. Keep pre-update offers and all saved answers intact.
+  const playable=!p.done && p.ev!=="jail";
+  if(playable && (p.day===1 || rand(100)<60))
+    specialDM(ledger,"danger",rand(riskyDM.length),riskyDM);
+  if(playable && ledger.referral!=null) {
+    specialDM(ledger,"referral",ledger.referral,referralsDM);
+    delete ledger.referral;
+  } else if(playable && p.day-(ledger.lastGold??-99)>=4 && rand(100)<8+(p.lovers?.length?(hasMystic()?4:0)+hasPair(8):0)) {
+    specialDM(ledger,"gold",rand(goldenDM.length),goldenDM);
+    ledger.lastGold=p.day;
+  }
+}
+function kindLabel(o) {
+  return o.kind==="danger"?"⚠ งานเสี่ยงสูง":o.kind==="gold"?"✦ งานทอง • มีคนแนะนำงานต่อ":o.kind==="referral"?"◆ งานจากคนแนะนำ":"";
+}
+function book() {
+  if (!p.clients) p.clients = { jobs: [], paid: [] };
+  const ledger = p.clients;
+  if (ledger.date !== p.day) {
+    ledger.date = p.day;
+    ledger.answers = {};
+    ledger.offers = [];
+    scheduleDM(ledger);
+    const specialCount=ledger.offers.length;
+    const order = [4, 3, 2, 7, 0, 9, 12, 5, 1, 8, 13, 11, 10, 6,...cfg.jobs.slice(14).map((_,i)=>i+14)];
+    for (let i = 0; i < order.length && ledger.offers.length < 4; i++) {
+      const id = order[((p.day - 1) * 4 + i) % order.length];
+      if (ledger.jobs.some((j) => j.id === id && j.until >= p.day)) continue;
+      const [ask, rate, risk] =
+        id === 11
+          ? ["ช่วยติวไหม?", 850, 1]
+          : (cfg.requests||requests)[(p.day - 1 + i) % requests.length];
+      ledger.offers.push({ id, ask, rate, risk });
+    }
+    if(p.rose&&roseDay()>=7)ledger.offers=ledger.offers.slice(0,roseDay()>=15?0:roseDay()>=11?1:2)
+    if(specialCount){
+      for(let j=ledger.offers.length-1;j>0;j--){
+        const k=rand(j+1);
+        [ledger.offers[k],ledger.offers[j]]=[ledger.offers[j],ledger.offers[k]];
+      }
+    }
+  }
+  return ledger;
+}
+function clientDay(locked) {
+  const ledger = book();
+  ledger.jobs = ledger.jobs.filter((job) => job.until >= p.day);
+  if (noWork() || locked || p.played || p.energy <= 0 || p.ev === "jail") return;
+  for (const job of ledger.jobs) {
+    if (job.last >= p.day) continue;
+    job.last = p.day;
+    p.cash += job.rate;
+    ledger.paid.push({ day: p.day, id: job.id, amount: job.rate });
+  }
+}
+function todayPay() {
+  return book()
+    .paid.filter((r) => r.day === p.day)
+    .reduce((total, r) => total + r.amount, 0);
+}
+function clientIcon(o){
+ const id=({danger:[1101,101,124,120],gold:[142,147,131],referral:[139,140,131]})[o.kind]?.[o.index]
+ if(id)return personIcon(id)
+ return npc(o.portrait??(o.id%14))
+}
+function clientName(id) {
+  const special=p.clients.offers.find(o=>o.id===id)?.name;
+  if(special)return special;
+  return (
+    (cfg.names?.[id]||clientNames[id]||"ลูกค้า") +
+    " · " +
+    (id === 2 && cfg.jobs[id] === "หมอ" ? "หมอ" : cfg.jobs[id])
+  );
+}
+function workPay(o){return Math.floor(o.rate*(1+(p.lovers?.length?hasPair(5):0)/100))}
+function currentOffers() {
+  return noWork() || p.done || p.venue || p.ev === "jail"
+    ? []
+    : book().offers.filter((o) => !book().answers[o.id]);
+}
+function drawGauge(delta = 0) {
+  const gain = Math.min(100 - p.risk, delta);
+  html(
+    "risk",
+    "<span>⚠ ความเสี่ยง " +
+      p.risk +
+      '%</span><div class="track" role="meter" aria-label="ความเสี่ยง" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' +
+      p.risk +
+      '"><div class="risk-now" style="width:' +
+      p.risk +
+      '%"></div><div class="risk-ghost" style="left:' +
+      p.risk +
+      "%;width:" +
+      gain +
+      '%"></div></div>',
+  );
+}
+function privateInvite(o){
+  if(!o)return "";
+  const details=[o.name||cfg.jobs[o.id],o.ask].join(" ");
+  if(/นักการเมืองระดับสูง|รัฐมนตรี|นักการเมืองชั้นนำ/.test(details))return "งานรับรองนักการเมืองระดับสูง";
+  return /(?:^|[^a-z])s\s*(?:&|and)?\s*m(?![a-z])|เอสเอ็ม/i.test(details)?"คำเชิญงาน S&M":"";
+}
+function drawDM() {
+  const offers = currentOffers(),
+    selected = offers.find((o) => o.id === focusedDM);
+  const invite=privateInvite(selected);
+  $("scene").dataset.invite=invite;
+  drawGauge(selected?.risk || 0);
+  $("dmAnswer").dataset.kind=selected?.kind||"normal";
+  $("receipt").hidden = true;
+  $("dmAnswer").hidden = !selected;
+  $("dmList").classList?.toggle("picked",!!selected);
+  html(
+    "dmList",
+    offers
+      .map((o) => {
+        const pos = book().offers.indexOf(o),
+          active = selected === o;
+        return (
+          '<button class="msg slot' +
+          pos + " dm-"+(o.kind||"normal") +
+          (clientName(o.id).length > 14 ? " long-name" : "") +
+          (active ? " active" : "") +
+          '" aria-pressed="' +
+          active +
+          '" onclick="selectDM(' +
+          o.id +
+          ')">' +
+          clientIcon(o) +
+          "<span><strong>" +
+          esc(clientName(o.id)) +
+          "</strong><span>" +
+          esc(p.rose&&roseDay()>=4&&pos===0?"สุขภาพเป็นไงบ้าง?":o.ask) +
+          "</span><b>" +
+          (o.kind==="danger"?"⚠ ":o.kind==="gold"?"✦ ":o.kind==="referral"?"◆ ":"") + num(workPay(o)) +
+          " บาท</b></span></button>"
+        );
+      })
+      .join(""),
+  );
+  if (selected) {
+    html(
+      "dmAnswer",
+      (invite?'<div class="privateTitle">✦ อีเวนต์พิเศษ · '+esc(invite)+'</div>':'') +
+      '<div class="dm-title">' +
+        esc(clientName(selected.id)) +
+        " · " +
+        esc(selected.ask) +
+        " <b>+" +
+        num(workPay(selected)) +
+        " ฿</b></div><small>" +
+        (p.energy <= 10
+          ? "ความอดทนไม่พอ"
+          : p.risk + selected.risk >= 100
+            ? "⚠ รับแล้วความเสี่ยงเต็มเกจ"
+            : (selected.kind==="gold"&&p.day===100?"✦ งานทอง • คอนเนคชั่น +2":kindLabel(selected))||"เงาบนเกจคือความเสี่ยงที่จะเพิ่ม") +
+        " · อดทน −10</small><div>" +
+        (invite?button("พักไว้","clientNotice()"):"")+
+        button("ไม่รับ", "answerDM(" + selected.id + "," + p.day + ",false)") +
+        button(
+          "✓ รับงาน",
+          "answerDM(" + selected.id + "," + p.day + ",true)",
+          p.energy <= 10,
+        ) +
+        "</div>",
+    );
+  } else html("dmAnswer", "");
+  const dock = $("dock").firstElementChild;
+  if(dock&&p.venue&&!p.done)dock.innerHTML="<span>📍</span>ร้าน";
+  else if (dock && !p.done) dock.innerHTML = "<span>💼</span>รับงาน";
+}
+function clientNotice() {
+  focusedDM = null;
+  drawDM();
+}
+function selectDM(id) {
+  if (catchUp()) return render();
+  focusedDM = focusedDM === id ? null : id;
+  drawDM();
+}
+function answerDM(id, day, accept) {
+  if (catchUp() || day !== p.day) return render();
+  const offer = currentOffers().find((o) => o.id === id);
+  if (!offer || focusedDM !== id || (accept && p.energy <= 10)) return;
+  decideDM(offer,accept);
+  if(accept)sound("coin");
+  render();
+}
+function decideDM(offer,accept) {
+  const id=offer.id;
+  const ledger = book();
+  ledger.answers[id] = accept ? "accepted" : "declined";
+  if (accept) {
+    if(typeof workStory==="function")workStory(offer);
+    p.contacts=(p.contacts||0)+rule("connect");p.cash += workPay(offer);
+    p.energy -= 10;
+    p.risk = clamp(p.risk + offer.risk);
+    ledger.paid.push({ day: p.day, id, amount: workPay(offer) });
+    if(offer.kind==="gold" && p.day<100)ledger.referral=offer.index;
+    if(offer.kind==="gold" || offer.kind==="referral")p.contacts+=2;
+    p.note =
+      clientName(id) +
+      " จ่ายแล้ว +" +
+      num(workPay(offer)) +
+      " ฿ · งานวันนี้ " +
+      num(todayPay()) +
+      " ฿" + (offer.kind==="gold" ? (p.day<100?" • ได้งานแนะนำวันถัดไป":" • คอนเนคชั่น +2"):"");
+    check();
+  } else p.note = "ปฏิเสธงานของ" + clientName(id) + " แล้ว";
+}
+function dmInbox() {
+  if(p.venue)return venues();
+  const offers = currentOffers();
+  if (offers.length) {
+    const i = offers.findIndex((o) => o.id === focusedDM);
+    focusedDM = offers[(i + 1) % offers.length].id;
+    drawDM();
+  } else {
+    p.note = "ตอบครบแล้ว · รายได้จากงานวันนี้ " + num(todayPay()) + " บาท";
+    render();
+  }
+}
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && focusedDM !== null && !modal.open) {
+    focusedDM = null;
+    drawDM();
+  }
+});
