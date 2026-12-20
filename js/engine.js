@@ -35,13 +35,32 @@ function save() {
   if(typeof previewMode!=="undefined"&&previewMode)return;
   localStorage.setItem(key, JSON.stringify(p));
   if(typeof queueCloud==="function")queueCloud(JSON.stringify(p));
+  const entry = { name: p.name, points: score(), rank: rank(), updatedAt: Date.now() };
   let list = JSON.parse(localStorage.dmBoard || "[]").filter(
     (x) => x.name !== p.name,
   );
-  list.push({ name: p.name, points: score(), rank: rank() });
+  list.push(entry);
   localStorage.dmBoard = JSON.stringify(
     list.sort((a, b) => b.points - a.points).slice(0, 50),
   );
+  if(typeof syncLeaderboard==="function")syncLeaderboard(entry);
+}
+let _lbTimer, _lbLast = 0;
+function syncLeaderboard(entry) {
+  const base = typeof rtdbOrigin === "function" ? rtdbOrigin() : "";
+  if (!base || !entry?.name) return;
+  const sendEntry = () => {
+    _lbLast = Date.now();
+    const k = encodeURIComponent(entry.name.normalize("NFC").toLowerCase().replace(/[.#$\[\]/]/g, "_"));
+    fetch(base + "/leaderboard/" + k + ".json", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(entry),
+    }).catch(() => {});
+  };
+  clearTimeout(_lbTimer);
+  if (p.done || Date.now() - _lbLast > 4000) sendEntry();
+  else _lbTimer = setTimeout(sendEntry, 2500);
 }
 function fresh(name) {
   return {

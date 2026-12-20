@@ -503,24 +503,39 @@ async function init() {
     }
   } catch {}
   paint($("cover"), 7, false, { dress: 0 });
-  html(
-    "board",
-    JSON.parse(localStorage.dmBoard || "[]")
-      .slice(0, 3)
-      .map(
-        (x, i) =>
-          "<p><span>" +
-          (i + 1) +
-          "　" +
-          esc(x.name) +
-          "<small>" +
-          esc(x.rank) +
-          "</small></span><b>" +
-          x.points +
-          "</b></p>",
-      )
-      .join("") || "",
-  );
+  const renderBoard = (rows) =>
+    html(
+      "board",
+      (rows || [])
+        .slice(0, 5)
+        .map(
+          (x, i) =>
+            "<p><span>" +
+            (i + 1) +
+            "　" +
+            esc(x.name) +
+            "<small>" +
+            esc(x.rank) +
+            "</small></span><b>" +
+            x.points +
+            "</b></p>",
+        )
+        .join("") || "",
+    );
+  renderBoard(JSON.parse(localStorage.dmBoard || "[]"));
+  const lbBase = typeof rtdbOrigin === "function" ? rtdbOrigin() : "";
+  if (lbBase && !previewMode) {
+    fetch(lbBase + '/leaderboard.json?orderBy="points"&limitToLast=5', { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (!data || typeof data !== "object") return;
+        const rows = Object.values(data)
+          .filter((x) => x && typeof x.name === "string" && typeof x.points === "number")
+          .sort((a, b) => b.points - a.points);
+        if (rows.length) renderBoard(rows);
+      })
+      .catch(() => {});
+  }
   if(previewMode){$("welcome").hidden=true;main.hidden=false;scenario(0);demoList();setInterval(tick,1000);blink();return}
   $('admin').disabled=false;submit.disabled=false;
   $("login").onsubmit = async (e) => {

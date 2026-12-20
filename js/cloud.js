@@ -1,6 +1,14 @@
 // Save JSON as a string to preserve sparse event arrays, literal nulls and custom keys in RTDB.
-const cloudEnabled=!!(FIREBASE.apiKey || FIREBASE.databaseURL || FIREBASE.accountsURL);
+const cloudEnabled=!!(FIREBASE.apiKey && FIREBASE.databaseURL && FIREBASE.accountsURL);
 let online=false, account=null,etag='', pendingSave='',lastSave='',saving=false,conflict=false, retryTimer;
+const rtdbOrigin=()=>{
+ if(!FIREBASE.databaseURL)return '';
+ try{
+  const u=new URL(FIREBASE.databaseURL);
+  if(u.protocol!=='https:'||!/(\.firebaseio\.com|\.firebasedatabase\.app)$/.test(u.hostname))return '';
+  return u.origin;
+ }catch{return ''}
+};
 const endpoint=()=> {
  const u=new URL(FIREBASE.databaseURL);
  if(u.protocol!=='https:'||!/(\.firebaseio\.com|\.firebasedatabase\.app)$/.test(u.hostname)||u.pathname!=='/'||u.search||u.hash)throw Error('databaseURL');

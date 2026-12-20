@@ -32,10 +32,79 @@ function lobby(){
 function close(){
  gen++;clearTimeout(timer);el.hidden=true;el.innerHTML='';practice=false;stage='';catchUp();render()
 }
+async function rtdbReq(path,method='GET',body=null){
+ const base=typeof rtdbOrigin==='function'?rtdbOrigin():'';
+ if(!base)return null;
+ const opts={method,cache:'no-store',signal:AbortSignal.timeout(6000)};
+ if(body!==null){opts.headers={'Content-Type':'application/json'};opts.body=JSON.stringify(body)}
+ const res=await fetch(base+path,opts);
+ if(!res.ok)throw Error('เชื่อมต่อห้องไม่สำเร็จ ('+res.status+')');
+ return res.json();
+}
 async function send(b){
+ const base=typeof rtdbOrigin==='function'?rtdbOrigin():'';
+ if(base)return sendRTDB(b);
  let res=await fetch('/api/duel',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b),signal:AbortSignal.timeout(6000)})
  if(!res.headers.get('content-type')?.includes('json'))throw Error('ออนไลน์ต้องใช้เซิร์ฟเวอร์เกม')
  let j=await res.json();if(j.error&&!j.gone)throw Error(j.error);return j
+}
+async function sendRTDB(b){
+ const expired=d=>!d||(Date.now()-(d.createdAt||0)>180000&&!d.start)||d.end!=null;
+ if(b.op==='look'){
+  const d=await rtdbReq('/duels/'+b.code+'.json');
+  if(!d||(!d.start&&Date.now()-(d.createdAt||0)>180000)||d.end!=null)return {gone:true};
+  if(!Array.isArray(d.players)||d.players.length>=d.size||d.start)return {closed:true};
+  return {stake:d.stake,size:d.size,seconds:d.seconds};
+ }
+ if(b.op==='create'){
+  let code='';
+  for(let i=0;i<6;i++){
+   const c=String(Math.floor(1000+Math.random()*9000));
+   const cur=await rtdbReq('/duels/'+c+'.json');
+   if(expired(cur)){code=c;break}
+  }
+  if(!code)throw Error('สร้างห้องไม่สำเร็จ ลองใหม่อีกครั้ง');
+  const room={code,size:b.size,seconds:b.seconds,stake:b.stake,createdAt:Date.now(),start:0,next:0,end:null,players:[{...fighter(b.name,0,b.auto,b.title),token:b.token,item:b.item}]};
+  await rtdbReq('/duels/'+code+'.json','PUT',room);
+  return {...room,me:0,now:Date.now()};
+ }
+ if(b.op==='join'){
+  const d=await rtdbReq('/duels/'+b.code+'.json');
+  if(!d||(!d.start&&Date.now()-(d.createdAt||0)>180000)||d.end!=null)return {gone:true};
+  if(!Array.isArray(d.players)||d.players.length>=d.size||d.start)throw Error('ห้องไม่ว่าง');
+  const idx=d.players.length;
+  d.players.push({...fighter(b.name,idx,b.auto,b.title),token:b.token,item:b.item});
+  if(d.players.length===d.size){d.start=Date.now()+2500;d.next=d.start}
+  await rtdbReq('/duels/'+b.code+'.json','PUT',d);
+  return {...d,me:idx,now:Date.now()};
+ }
+ const d=await rtdbReq('/duels/'+b.code+'.json');
+ if(!d||!Array.isArray(d.players))return {gone:true};
+ const meIdx=d.players.findIndex(x=>x.token===b.token);
+ if(meIdx<0)return {gone:true};
+ if(b.op==='leave'){
+  if(!d.start)d.end=-1;
+  else if(d.end==null)d.end=(meIdx%2)?0:1;
+  await rtdbReq('/duels/'+b.code+'.json','PATCH',{end:d.end});
+  return {...d,me:meIdx,now:Date.now()};
+ }
+ if(meIdx===0){
+  if(!d.start&&Date.now()-(d.createdAt||0)>180000){
+   d.end=-1;await rtdbReq('/duels/'+b.code+'.json','PATCH',{end:-1});
+   return {...d,me:0,now:Date.now()};
+  }
+  inputFight(d.players[0],b);
+  if(d.inputs){
+   for(const [k,inp] of Object.entries(d.inputs)){
+    const idx=+k;if(idx>0&&inp&&d.players[idx])inputFight(d.players[idx],inp);
+   }
+  }
+  if(d.start&&d.end==null)advanceFight(d,Date.now());
+  await rtdbReq('/duels/'+b.code+'.json','PATCH',{players:d.players,next:d.next||0,end:d.end??null});
+  return {...d,me:0,now:Date.now()};
+ }
+ await rtdbReq('/duels/'+b.code+'/inputs/'+meIdx+'.json','PUT',{move:b.move||0,jump:!!b.jump,act:b.act||'',auto:!!b.auto,ts:Date.now()});
+ return {...d,me:meIdx,now:Date.now()};
 }
 async function start(op){
  if(busy)return; $("back").disabled=true
