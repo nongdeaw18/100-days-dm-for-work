@@ -14,15 +14,17 @@ assets/audio/sfx/tap.mp3, coin.mp3, alert.mp3, lottery.mp3, siren.mp3
 assets/audio/bgm/bgm_day.mp3, bgm_crisis.mp3
 -->
   <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="glam.css" />
   <body>
-    <section id="welcome">
+    <section id="welcome" class="loading">
 <h1 class="brand" aria-label="100 days Dm for Work"><span>100 days</span> <b>Dm</b> <em>for Work</em></h1>
+<div class="skel-card" aria-hidden="true"><div class="skel-line lg"></div><div class="skel-line"></div><div class="skel-line sm"></div><div class="skel-btn"></div></div>
 <form id="login">
 <canvas hidden id="cover" width="480" height="480"></canvas>
 <input id="user" required maxlength="22" pattern=".*\S.*" placeholder="ชื่อผู้เล่น" aria-label="ชื่อผู้เล่น" autocomplete="off">
-<input id="pass" required minlength="6" maxlength="128" type="password" placeholder="รหัสผ่าน" aria-label="รหัสผ่าน" autocomplete="off">
+<input id="pass" hidden minlength="6" maxlength="128" type="password" placeholder="รหัสผ่าน" aria-label="รหัสผ่าน" autocomplete="off">
 <button aria-label="เข้าเล่น"></button></form>
-<div class="hint">ชื่อใหม่สร้างบัญชีทันที • รหัสอย่างน้อย 6 ตัว</div>
+<div class="hint">กำลังเตรียมข้อมูลเกม…</div>
 <button type="button" id="admin" hidden disabled aria-label="ตั้งค่าแอดมิน">⚙ แอดมิน</button><div id="board"></div>
     </section>
     <main hidden>
@@ -70,5 +72,5 @@ assets/audio/bgm/bgm_day.mp3, bgm_crisis.mp3
     <script src="js/clients.js"></script>
     <link rel="stylesheet" href="arena.css"><section id="ring" hidden></section><script src="js/duel.js"></script><script src="js/pvp.js"></script>
     <script src="js/venues.js"></script><script src="js/avatar.js"></script><script src="js/relationships.js"></script><script src="js/consequences.js"></script><script src="js/life.js"></script><script src="js/ui.js"></script>
-  <link rel="stylesheet" href="glam.css"><script src="js/glam.js"></script></body>
+  <script src="js/glam.js"></script></body>
 </html>

@@ -536,8 +536,9 @@ async function init() {
       })
       .catch(() => {});
   }
-  if(previewMode){$("welcome").hidden=true;main.hidden=false;scenario(0);demoList();setInterval(tick,1000);blink();return}
+  if(previewMode){$("welcome").classList.remove("loading");$("welcome").hidden=true;main.hidden=false;scenario(0);demoList();setInterval(tick,1000);blink();return}
   $('admin').disabled=false;submit.disabled=false;
+  $("welcome").classList.remove("loading");
   $("login").onsubmit = async (e) => {
     e.preventDefault();
     if(submit.disabled)return;

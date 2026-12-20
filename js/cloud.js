@@ -64,7 +64,10 @@ function randomGuestName(){
 function prepareLogin(){
  $('user').autocomplete='username';
  $('pass').autocomplete='current-password';
- if(!cloudEnabled){
+ if(cloudEnabled){
+  $('pass').hidden=false;
+  $('pass').required=true;
+ }else{
   $('pass').hidden=true;
   $('pass').required=false;
   if(!$('user').value.trim())$('user').value=randomGuestName();
