@@ -165,14 +165,15 @@ async function paint(canvas,pose,blink=false,model=p){
 // Local coordinates point outwards from the nose. Both irises have a common gaze.
 function drawEyes(g,m,closed,ex,ey,fx,fy){
  const shape=[0,1,2].includes(m.eyeStyle)?m.eyeStyle:1;
- const [w,top,bottom,corner,r,lash]=[[21,6,3.8,-2,8.6,2.8],[20,10.8,8.2,-1,10.4,3.2],[21,15,13.5,0,13.8,3.1]][shape];
+ const [w,top,bottom,corner,r,lash]=[[18.5,5.8,3.6,-1.5,7.8,2.5],[18,9.5,7.2,-1,9.2,2.8],[19,12.8,11,0,11.4,2.8]][shape];
  for(const [u,v,side] of [[ex,ey,-1],[fx,fy,1]]){
-  g.save();g.translate(u,v);g.rotate(.125);g.scale(side*(side===1?.795:1),1);
+  g.save();g.translate(u-(side===1?2.5:0),v+(side===1?.3:0));g.rotate(.125);g.scale(side*(side===1?.68:1),side===1?.94:1);
   const base=complexions[m.skin||0];
   g.save();g.scale(1,.69);
-  const mask=g.createRadialGradient(0,0,15,0,0,31);
-  mask.addColorStop(0,'#'+base);mask.addColorStop(.77,'#'+base);mask.addColorStop(1,'#'+base+'00');
-  g.fillStyle=mask;g.fillRect(-31,-31,62,62);g.restore();
+  const mr=side===1?22:27,mx=side===1?-3:0;
+  const mask=g.createRadialGradient(mx,0,mr*.48,mx,0,mr);
+  mask.addColorStop(0,'#'+base);mask.addColorStop(.75,'#'+base);mask.addColorStop(1,'#'+base+'00');
+  g.fillStyle=mask;g.fillRect(mx-mr,-mr,mr*2-(side===1?4:0),mr*2);g.restore();
   function line(path,color,width){
    g.strokeStyle=color;g.lineWidth=width;g.stroke(path);
   }
@@ -207,7 +208,8 @@ function drawEyes(g,m,closed,ex,ey,fx,fy){
   dot(cx+side*r*.46,cy+r*.32,r*.115,'#fff6db');
   g.restore();
   line(arch,'#412027',lash);
-  g.fillStyle='#42212a';g.beginPath();g.moveTo(w-7,corner-top*.51);g.quadraticCurveTo(w+1,corner,w+7,corner-5);g.quadraticCurveTo(w+2,corner+1,w-1,corner+2);g.fill();
+  const wing=side===1?3.5:5.5;
+  g.fillStyle='#42212a';g.beginPath();g.moveTo(w-7,corner-top*.51);g.quadraticCurveTo(w+1,corner,w+wing,corner-4.5);g.quadraticCurveTo(w+1.5,corner+1,w-1,corner+2);g.fill();
   for(let i=0;i<shape+1;i++){
    const t=.88-i*.105,s=1-t;
    const x=-w*s*s*s-3*w*.47*s*s*t+3*w*.49*s*t*t+w*t*t*t;
