@@ -49,10 +49,19 @@ async function remote(data){
  const value=await r.json();
  return typeof value==='string'?JSON.parse(value):value;
 }
+function randomGuestName(){
+ const prefixes=['น้องเดียร์','พิมพา','มินนี่','ข้าวปั้น','ใบเฟิร์น','น้ำหวาน','แอลลี่','ไอริน','โมจิ','ยูริ'];
+ return prefixes[Math.floor(Math.random()*prefixes.length)]+String(Math.floor(10+Math.random()*90));
+}
 function prepareLogin(){
  $('user').autocomplete='username';
  $('pass').autocomplete='current-password';
- if(!cloudEnabled)document.querySelector('.hint').textContent='เล่นในเครื่อง • ชื่อใหม่สร้างทันที • รหัส 6 ตัวขึ้นไป';
+ if(!cloudEnabled){
+  $('pass').hidden=true;
+  $('pass').required=false;
+  if(!$('user').value.trim())$('user').value=randomGuestName();
+  document.querySelector('.hint').textContent='เล่นในเครื่อง • สุ่มชื่อให้อัตโนมัติ (แก้ชื่อได้) • ไม่ต้องใส่รหัสผ่าน';
+ }
 }
 async function localLogin(n,pass){
  const id='DmLocal:'+n.normalize('NFC').toLowerCase(),salt=localStorage.getItem(id+':salt')||crypto.randomUUID();

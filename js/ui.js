@@ -529,7 +529,7 @@ async function init() {
     let n = $("user").value.trim(),isNew;
     if (!cfg) return gameNotice("กำลังโหลดข้อมูล");
     const pass=$("pass").value;
-    if(!n||!/^[\p{L}\p{M}\p{N}_. -]{1,22}$/u.test(n)||pass.length<6)return gameNotice("ใช้ชื่อ 1–22 ตัวอักษรและรหัสผ่านอย่างน้อย 6 ตัว");
+    if(!n||!/^[\p{L}\p{M}\p{N}_. -]{1,22}$/u.test(n)||(cloudEnabled&&pass.length<6))return gameNotice(cloudEnabled?"ใช้ชื่อ 1–22 ตัวอักษรและรหัสผ่านอย่างน้อย 6 ตัว":"ใช้ชื่อ 1–22 ตัวอักษร");
     const hint=document.querySelector('.hint'),original=hint.textContent;
     submit.disabled=true;hint.textContent='กำลังเข้าเกม…';
     try{
@@ -539,7 +539,8 @@ async function init() {
         p=saved||fresh(account.name);
 
       }else{
-        if(!await localLogin(n,pass))return gameNotice('ชื่อนี้มีผู้ใช้แล้วและรหัสผ่านไม่ตรงกัน');
+        if(pass&&!await localLogin(n,pass))return gameNotice('ชื่อนี้มีผู้ใช้แล้วและรหัสผ่านไม่ตรงกัน');
+        if(!pass)key='DmLocal:'+n.normalize('NFC').toLowerCase()+':save';
         isNew=!localStorage.getItem(key);
         p=JSON.parse(localStorage.getItem(key)||'null')||fresh(n);
       }
