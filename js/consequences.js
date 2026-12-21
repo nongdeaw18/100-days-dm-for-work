@@ -48,12 +48,10 @@ function nextStory(){
   p.threat=Math.min(5,Math.max(index===2||index===3?2+rand(2):index, roughPressure?1+rand(3):0))
   return 'pressure'
  }
- for(const reqLv of [4,6,8]){
-  const hero=p.lovers.find(k=>lv(k)>=reqLv&&!(p.links[k].milestones||[]).includes(reqLv)&&!(reqLv===8&&p.links[k].rewarded))
-  if(hero!=null&&e.milestone[0]){p.source=hero;p.milestoneLv=reqLv;return 'milestone'}
- }
+ const hero=p.lovers.find(k=>lv(k)===8&&!p.links[k].rewarded)
+ if(hero!=null&&e.milestone[0]){p.source=hero;return 'milestone'}
  if(e.exposure[0]&&!p.health&&rand(100)<B().healthChance+Math.floor(roughBoost/2))return 'exposure'
- if(!p.rose&&p.day>=5&&(hasRoughPartner()||(p.roughJobs||0)>=2)&&rand(100)<12+roughPartnerCount()*8+Math.min(15,(p.roughJobs||0)*3)){
+ if(!p.rose&&(p.day>=45||p.unlockedVenue>=4)&&(hasRoughPartner()||(p.roughJobs||0)>=2)&&rand(100)<12+roughPartnerCount()*8+Math.min(15,(p.roughJobs||0)*3)){
   p.rose=p.day;p.note=(p.note?p.note+' · ':'')+'🥀 กุหลาบดำ (จากความเสี่ยงสายลุย/อิทธิพล) • ดูเมนูสุขภาพภายใน 19 วัน'
  }
  if(e.faith[0]&&hasMystic()&&rand(100)<6)return 'faith'
@@ -67,12 +65,7 @@ function storyText(){
  const j=p.source
  if(p.ev==='collision')return bonds().pair.map(k=>p.links[k].name+' ('+(career(k)?.name||cfg.jobs[k])+')').join(' กับ ')+' เจอกันแล้ว! ทางเลือกสุดท้ายอาจจบเกม'
  if(p.ev==='pressure')return p.links[j].name+' • '+pressureText[p.threat]+' • อิทธิพล '+influence(j)+'%'+(p.threat>=4?' ยอมทำตามอาจจบเกม':'')
- if(p.ev==='milestone'){
-  const mlv=p.milestoneLv||8
-  if(mlv===4)return p.links[j].name+' (เลเวล +4) • ชวนออกงานพิเศษและมอบโอกาสใหม่ให้คุณ'
-  if(mlv===6)return p.links[j].name+' (เลเวล +6) • แนะนำคอนเนคชั่นระดับสูงและสนับสนุนเต็มที่'
-  return p.links[j].name+' (เลเวล +8) • '+({13:'ยื่นข้อเสนอร่วมเปิดกิจการ',67:'แนะนำทุนเรียนต่อ',53:'ช่วยเตือนเรื่องความเสี่ยง'}[career(j)?.id]||'พร้อมสนับสนุนอนาคตของคุณ')
- }
+ if(p.ev==='milestone')return p.links[j].name+' • '+({13:'ยื่นข้อเสนอร่วมเปิดกิจการ',67:'แนะนำทุนเรียนต่อ',53:'ช่วยเตือนเรื่องความเสี่ยง'}[career(j)?.id]||'พร้อมสนับสนุนอนาคตของคุณ')
  if(p.ev==='exposure')return cfg.events.exposure[3]+' • มีถุงยาง '+(p.protection||0)+' ชิ้น'
  return cfg.events[p.ev][3]
 }
@@ -85,14 +78,7 @@ function storyEffects(i){
   if(i===0)removePartner(p.source)
   if(i===2&&p.threat>=4)finish(p.threat===4?6:8)
  }
- if(p.ev==='milestone'){
-  const mlv=p.milestoneLv||8
-  p.links[p.source].milestones=[...new Set([...(p.links[p.source].milestones||[]),mlv])]
-  if(mlv===4){p.cash+=2000;p.contacts=(p.contacts||0)+2;p.note+=' • อีเวนต์ +4: +2,000 ฿ · คอนเนคชั่น +2'}
-  else if(mlv===6){p.cash+=5000;p.contacts=(p.contacts||0)+4;p.note+=' • อีเวนต์ +6: +5,000 ฿ · คอนเนคชั่น +4'}
-  else{p.links[p.source].rewarded=true;p.future=career(p.source)?.name||'คนรัก'}
-  delete p.milestoneLv
- }
+ if(p.ev==='milestone'){p.links[p.source].rewarded=true;p.future=career(p.source)?.name||'คนรัก'}
 }
 function clash(i){
  const pair=bonds().pair

@@ -304,22 +304,23 @@ function pickVenueCareerEvent(specials) {
     "วิชาการ": ["audit", "gift", "cross", "scam"],
     "มูและความเชื่อ": ["lotto", "gift", "cross", "storm"],
   }[track] || [];
+  const roughMode=(typeof hasRoughPartner==="function"&&hasRoughPartner())||(p.roughJobs||0)>=2;
   const freshPool = specials.filter((k) => k !== p.lastPickedEv);
   const pickPool = freshPool.length ? freshPool : specials;
-  const weighted = pickPool.map((k) => {
-    let w = 1;
-    if (venuePrefs.includes(k)) w += 3;
-    if (trackPrefs.includes(k)) w += 3;
-    if (v > 0 && ["wife_hunt", "bar_fight", "gossip"].includes(k)) w += 6;
-    if (cfg.events[k]?.[4]) w += 5 + (typeof roughPartnerCount === "function" ? roughPartnerCount() * 4 : 0) + Math.min(8, (p.roughJobs || 0) * 2);
-    if (["danger", "bar_fight", "mule", "storm", "scam"].includes(k) && (typeof hasRoughPartner === "function" && hasRoughPartner() || (p.roughJobs || 0) >= 2)) w += 6;
-    if ((cfg.events[k]?.[6] || []).some((a) => Number(a[2] || 0) < 0)) w += 4;
-    if (c?.tier >= 5 && ["gift", "audit", "scam"].includes(k)) w += 2;
-    return [k, w];
-  });
-  let total = weighted.reduce((s, [, w]) => s + w, 0);
-  let r = rand(total);
-  const picked = weighted.find(([, w]) => (r -= w) < 0)?.[0] || pickPool[0];
+  let picked;
+  if (roughMode) {
+    const weighted = pickPool.map((k) => {
+      const bad = !!cfg.events[k]?.[4];
+      let w = bad ? 6 + (typeof roughPartnerCount === "function" ? roughPartnerCount() * 3 : 0) + Math.min(6, (p.roughJobs || 0)) : 2;
+      if (["danger", "bar_fight", "mule", "storm", "scam"].includes(k)) w += 4;
+      return [k, w];
+    });
+    let total = weighted.reduce((s, [, w]) => s + w, 0);
+    let r = rand(total);
+    picked = weighted.find(([, w]) => (r -= w) < 0)?.[0] || pickPool[0];
+  } else {
+    picked = drawFromBag("dailyEv", specials) || pickPool[rand(pickPool.length)];
+  }
   p.lastPickedEv = picked;
   p.eventTrack = track;
   if (c && typeof venueName === "function") {
@@ -329,7 +330,7 @@ function pickVenueCareerEvent(specials) {
   return picked;
 }
 function chooseEvent() {
-  const special=nextStory() || (typeof pickLife==="function"?pickLife():"")
+  const special=(typeof nextStory==="function"&&rand(100)<45?nextStory():"") || (typeof pickLife==="function"&&rand(100)<55?pickLife():"")
   let pool = Object.keys(cfg.events).filter((k) => {
     let [on, , , , bad] = cfg.events[k];
     return (
@@ -346,8 +347,8 @@ function chooseEvent() {
   const specials=pool.filter(k=>k!=="dm");
   const stayedDays = p.day - (p.venueDay ?? 1);
   const venueBoost = p.venue > 0 ? Math.min(25, (p.venueBonusEvents || 0) * 10) : 0;
-  const specialChance = p.venue > 0 ? Math.min(92, (stayedDays <= 3 ? 80 : 65) + venueBoost) : 60;
-  p.ev = special || (!p.played && stayedDays >= 1 && specials.length && rand(100)<specialChance ? pickVenueCareerEvent(specials) : "dm");
+  const specialChance = p.venue > 0 ? Math.min(92, (stayedDays <= 3 ? 80 : 65) + venueBoost) : 65;
+  p.ev = special || (!p.played && specials.length && rand(100)<specialChance ? pickVenueCareerEvent(specials) : "dm");
   if (p.ev !== "dm") p.venueBonusEvents = 0;
   if(!special&&cfg.events[p.ev][4]&&strongMystic()&&rand(100)<30){p.note+=" • มีคนเตือนล่วงหน้า";p.ev="dm"}
   delete p.deferredEvent;
@@ -360,7 +361,7 @@ function triggerWorkEvent(offer) {
   const s = dangerScale();
   const prevPlayed = p.played;
   p.played = false;
-  const storyEv = nextStory() || (typeof pickLife === "function" ? pickLife() : "");
+  const storyEv = (rand(100) < 40 ? nextStory() : "") || (typeof pickLife === "function" && rand(100) < 50 ? pickLife() : "");
   let pool = Object.keys(cfg.events).filter((k) => {
     let [on, , , , bad] = cfg.events[k];
     return (
@@ -382,19 +383,22 @@ function triggerWorkEvent(offer) {
   if (storyEv && (!s.retreating || !cfg.events[storyEv]?.[4] || rand(100) < 40)) {
     picked = storyEv;
   } else if (pool.length) {
-    const bagPool = pool.filter((k) => k !== p.lastPickedEv);
-    const activePool = bagPool.length ? bagPool : pool;
-    const weighted = activePool.map((k) => {
-      const bad = !!cfg.events[k]?.[4];
-      let w = bad ? Math.max(1, Math.round(4 * s.badWeightMult)) : (s.retreating ? 6 : 2);
-      if (bad && (typeof hasRoughPartner === "function" && hasRoughPartner() || (p.roughJobs || 0) >= 2)) w += 5 + (typeof roughPartnerCount === "function" ? roughPartnerCount() * 3 : 0);
-      if (offer?.kind === "danger" && bad) w += 4;
-      if (offer?.kind === "venue" && ["wife_hunt", "bar_fight", "gossip"].includes(k)) w += 3;
-      return [k, w];
-    });
-    let total = weighted.reduce((sum, [, w]) => sum + w, 0);
-    let r = rand(total);
-    picked = weighted.find(([, w]) => (r -= w) < 0)?.[0] || activePool[0];
+    const roughMode = (typeof hasRoughPartner === "function" && hasRoughPartner()) || (p.roughJobs || 0) >= 2;
+    if (roughMode) {
+      const bagPool = pool.filter((k) => k !== p.lastPickedEv);
+      const activePool = bagPool.length ? bagPool : pool;
+      const weighted = activePool.map((k) => {
+        const bad = !!cfg.events[k]?.[4];
+        let w = bad ? Math.max(2, Math.round(6 * s.badWeightMult)) + (typeof roughPartnerCount === "function" ? roughPartnerCount() * 3 : 0) : (s.retreating ? 4 : 2);
+        if (offer?.kind === "danger" && bad) w += 4;
+        return [k, w];
+      });
+      let total = weighted.reduce((sum, [, w]) => sum + w, 0);
+      let r = rand(total);
+      picked = weighted.find(([, w]) => (r -= w) < 0)?.[0] || activePool[0];
+    } else {
+      picked = drawFromBag("workEv", pool) || pool[rand(pool.length)];
+    }
     p.lastPickedEv = picked;
   }
   if (!picked) {

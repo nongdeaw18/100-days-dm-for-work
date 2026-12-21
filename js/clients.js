@@ -395,9 +395,11 @@ function decideDM(offer,accept) {
     if(offer.kind==="danger" || ["สายลุย","ท้องถิ่นและอิทธิพล"].includes(offer.track)){
       p.roughJobs = (p.roughJobs || 0) + 1;
     }
+    p.totalJobs = (p.totalJobs || 0) + 1;
+    const hitMilestone = [4, 6, 8].includes(p.totalJobs);
     p.workBurst = (p.workBurst || 0) + 1;
     p.workBurstTarget ??= 2 + rand(2);
-    if (p.workBurst >= p.workBurstTarget && !p.done && p.ev !== "jail" && typeof triggerWorkEvent === "function") {
+    if ((hitMilestone || p.workBurst >= p.workBurstTarget) && !p.done && p.ev !== "jail" && typeof triggerWorkEvent === "function") {
       p.workBurst = 0;
       p.workBurstTarget = 2 + rand(2);
       triggerWorkEvent(offer);

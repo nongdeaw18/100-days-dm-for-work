@@ -97,19 +97,15 @@ function pickLife(){
  if(q){s.queue.splice(s.queue.indexOf(q),1);return castLife(q.n,q.from)}
  if(rand(100)>=Math.min(85,50+Math.abs(s.karma)*.35))return ''
  const choices=[]
+ const roughMode=(typeof hasRoughPartner==="function"&&hasRoughPartner())||(p.roughJobs||0)>=2
  for(let n=1;n<=60;n++){
   if(!eligible(n)||!open(n)||s.seen[n]&&(n>=37||p.day-s.seen[n]<12))continue
   const bad=cfg.events[pathKey(n)][4]
-  let weight=bad?Math.max(1,6-Math.floor(s.karma/10)):8+Math.max(0,s.karma)
-  if(n===37)weight=14
-  if(n===60)weight*=4
+  let weight=bad?(roughMode?12:4):4
   if(bad&&p.armor)weight*=Math.max(0,1-cfg.armor/100)
-  if(n<=8&&p.venue)weight*=2
-  if(n>=25&&n<=32&&(p.day-s.hazard<=5||greyLink()!=null||(typeof hasRoughPartner==="function"&&hasRoughPartner())||(p.roughJobs||0)>=2))weight*=3
-  if([8,20,23,24].includes(n)&&((typeof hasRoughPartner==="function"&&hasRoughPartner())||(p.roughJobs||0)>=2))weight*=3
-  if([17,33].includes(n)&&[1,2,4].includes(p.dress))weight*=3
-  if(n===31||dual(n))weight*=2
-  if(s.seen[n])weight/=3
+  if(n>=25&&n<=32&&(roughMode||greyLink()!=null))weight*=3
+  if([8,20,23,24].includes(n)&&roughMode)weight*=3
+  if(s.seen[n])weight/=2
   choices.push([n,weight])
  }
  let x=Math.random()*choices.reduce((v,a)=>v+a[1],0)
@@ -144,7 +140,7 @@ function lifeAct(n,i){
  }
  if(action==='retire'){p.done=100;p.note='วันที่ไม่ต้องรอ DM อีกต่อไป';s.retired=true}
  if(next&&(![40].includes(next)||s.cleared))plan(next,3+rand(3),n)
- if([26,29].includes(n)&&i===2&&!p.rose&&rand(100)<15){p.rose=p.day;msg='กุหลาบดำ • ดูเมนูสุขภาพภายใน 19 วัน'}
+ if([26,29].includes(n)&&i===2&&!p.rose&&(p.day>=45||p.unlockedVenue>=4)&&rand(100)<15){p.rose=p.day;msg='กุหลาบดำ • ดูเมนูสุขภาพภายใน 19 วัน'}
  if(msg)p.note+=' • '+msg
  logLife(cfg.events[p.ev][1]+' — '+p.note)
 }
