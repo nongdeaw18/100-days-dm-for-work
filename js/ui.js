@@ -235,7 +235,9 @@ function drawSpecial(){
   html("bubble", evArt+esc(e[2]));
   if(media.sound)playCustomSound(media.sound);
   const courtRound = jail && p.arrests === 5;
-  $("story").textContent=(courtRound?"⚖️ คุณต้องไปขึ้นศาลและเคลียร์คดี (โดนจับครบ 5 ครั้ง เสีย 10 วันโดยไม่มีเงื่อนไข)":storyText()+(jail?" • ⚖️ โดนจับ "+((p.arrests||0)>5?(p.arrests-5)+"/5 (รอบที่ 2/2)":(p.arrests||0)+"/5 (รอบที่ 1/2)"):""))+(forced>=0?" • ⚠ ค่าพลังไม่พอ (ต้อง สวย "+req.beauty+" · อดทน "+req.energy+" · ฉลาด "+req.iq+" · ดวง "+req.luck+") บังคับเลือกทางที่เสี่ยงที่สุด!":"");
+  const tm = typeof eventTrackMod === "function" ? eventTrackMod() : 1;
+  const trackHint = !jail && p.eventTrack && tm !== 1 ? (tm < 1 ? " • 🛡️ แฟน/กิ๊กชนะทางสาย" + p.eventTrack + " (-28%)" : " • ⚡ แพ้ทางสาย" + p.eventTrack + " (+25%)") : "";
+  $("story").textContent=(courtRound?"⚖️ คุณต้องไปขึ้นศาลและเคลียร์คดี (โดนจับครบ 5 ครั้ง เสีย 10 วันโดยไม่มีเงื่อนไข)":storyText()+(jail?" • ⚖️ โดนจับ "+((p.arrests||0)>5?(p.arrests-5)+"/5 (รอบที่ 2/2)":(p.arrests||0)+"/5 (รอบที่ 1/2)"):"")+trackHint)+(forced>=0?" • ⚠ ค่าพลังไม่พอ (ต้อง สวย "+req.beauty+" · อดทน "+req.energy+" · ฉลาด "+req.iq+" · ดวง "+req.luck+") บังคับเลือกทางที่เสี่ยงที่สุด!":"");
   if(!jail)showCast();
   const options=courtRound?[["⚖️","คุณต้องไปขึ้นศาลและเคลียร์คดี","เสีย 10 วัน (ไม่มีเงื่อนไข)"]]:jail?[["⚖️","จ้างทนาย","เลือก 4 ระดับ"],["💸","ประกันตัว",num(legalFee(15000))+" ฿ · ฉลาด ≥40"],["🔒","รอปล่อยตัว","ข้าม 8 วัน"]]:
     p.ev==="lotto"?cfg.tickets.map(n=>["🎟️","ซื้อสลาก",num(n)+" ฿"]):eventOptions();

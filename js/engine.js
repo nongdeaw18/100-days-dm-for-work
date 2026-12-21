@@ -185,14 +185,22 @@ function dangerScale(){
   badWeightMult:1+unlocked*0.35+escLevel*0.25,
  };
 }
+function eventTrackMod(){
+ if(!p?.eventTrack||typeof trackMatchup!=='function'||!p.lovers?.length)return 1;
+ const active=p.lovers.filter(j=>!p.links?.[j]?.away).map(j=>career(j)?.track).filter(Boolean);
+ if(active.some(t=>trackMatchup(t,p.eventTrack)===1))return 0.72;
+ if(active.some(t=>trackMatchup(t,p.eventTrack)===-1))return 1.25;
+ return 1;
+}
 function scaleChoice(choice){
  const [icon,label,m,r,a=0,b=0,c=0,d=0,end]=choice;
  const bad=!!cfg.events[p.ev]?.[4];
  if(!bad&&!p.workEventActive)return choice;
  const s=dangerScale();
- const sm=typeof m==="number"&&m<0?Math.round(m*s.cashMult):m;
- const sr=typeof r==="number"&&r>0?Math.round(r*s.riskMult):r;
- const stats=[a,b,c,d].map(v=>v<0?Math.round(v*s.statMult):v);
+ const tm=eventTrackMod();
+ const sm=typeof m==="number"&&m<0?Math.round(m*s.cashMult*tm):m;
+ const sr=typeof r==="number"&&r>0?Math.round(r*s.riskMult*tm):r;
+ const stats=[a,b,c,d].map(v=>v<0?Math.round(v*s.statMult*tm):v);
  return [icon,label,sm,sr,...stats,end];
 }
 function eventOptions(){
@@ -312,6 +320,7 @@ function pickVenueCareerEvent(specials) {
   let r = rand(total);
   const picked = weighted.find(([, w]) => (r -= w) < 0)?.[0] || pickPool[0];
   p.lastPickedEv = picked;
+  p.eventTrack = track;
   if (c && typeof venueName === "function") {
     const who = info.label ? info.label + " (" + c.name + ")" : c.name;
     p.note += (p.note ? " · " : "") + "เหตุการณ์จาก" + who + " ที่" + venueName(v);
@@ -342,6 +351,7 @@ function chooseEvent() {
   if(!special&&cfg.events[p.ev][4]&&strongMystic()&&rand(100)<30){p.note+=" • มีคนเตือนล่วงหน้า";p.ev="dm"}
   delete p.deferredEvent;
   delete p.workEventActive;
+  delete p.eventTrack;
   if (cfg.events[p.ev][4]) p.last = p.day;
 }
 function triggerWorkEvent(offer) {
@@ -397,6 +407,7 @@ function triggerWorkEvent(offer) {
   p.ev = picked;
   p.played = false;
   p.workEventActive = true;
+  p.eventTrack = offer?.track || "";
   delete p.deferredEvent;
   if (cfg.events[picked]?.[4]) p.last = p.day;
   const stageTag = s.retreating
@@ -503,6 +514,7 @@ function act(i) {
   }
   p.played = true;
   delete p.workEventActive;
+  delete p.eventTrack;
   p.cash += m;
   p.risk = clamp(p.risk + r);
   p.note = label + " · " + (m >= 0 ? "+" : "") + num(m) + " บาท";
