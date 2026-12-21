@@ -969,7 +969,7 @@ textarea {
 .restCard{background:linear-gradient(115deg,#102d42,#154747);color:#ebfffa;border:1px solid #59ddbb88;border-radius:12px;margin:6px 0 4px;padding:7px 11px;text-align:left;font-size:13px}
 .restCard>div:first-child{display:flex;justify-content:space-between;flex-wrap:wrap}
 .restCard b,.restCard em{color:#87ffcf;font-style:normal}
-.restCard strong{display:block;text-align:center;font-size:16px;margin:3px 0}
+.restCard strong{display:block;text-align:center;font-size:inherit;margin:3px 0}
 .restTrack{display:flex;background:#081b30;height:8px;border-radius:9px;overflow:hidden}
 #modal:has(.restCard) #panel>button:not(.close){margin:.32em auto;padding:.48em .8em;font-size:.92em}
 .restTrack div{background:linear-gradient(90deg,#19ad94,#7df3ba)}
