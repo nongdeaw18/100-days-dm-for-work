@@ -474,7 +474,8 @@ function menu(i) {
     );
   show(
     "เมนูเกม",
-    button("📖 สมุดชีวิต • การเรียน","journal()",false,"gold")+'<div class="profile"><canvas width="480" height="480" id="profileArt"></canvas></div><h3>'+esc(p.name)+'</h3><p>' +
+    button("📸 โหมดดาว OnlyFans" + (p.onlyfans ? " (เปิดอยู่)" : ""), "onlyfansMenu()", false, "gold") +
+      button("📖 สมุดชีวิต • การเรียน","journal()",false,"gold")+'<div class="profile"><canvas width="480" height="480" id="profileArt"></canvas></div><h3>'+esc(p.name)+'</h3><p>' +
       esc(rank()) +
       " · " +
       score() +
@@ -485,6 +486,50 @@ function menu(i) {
       "</div>",
   );
   paint($("profileArt"),7);
+}
+function ofDailyIncome(){
+  return Math.floor(1500 + (p.ofSubs || 0) * 28 * Math.max(0.7, 1 + ((p.beauty || 50) - 50) / 100));
+}
+function onlyfansMenu(){
+  const active = !!p.onlyfans;
+  show(
+    "📸 โหมดดาว OnlyFans",
+    '<div class="lifeSummary"><b>' + (active ? "⭐ สถานะ: ดาว OnlyFans (เปิดช่องแล้ว)" : "ยังไม่เปิดช่อง OnlyFans") + "</b><br>" +
+    (active ? "ผู้ติดตาม " + num(p.ofSubs || 0) + " คน · รายได้ประจำวัน " + num(ofDailyIncome()) + " ฿/วัน<br>" : "") +
+    "<small>กติกา: รายได้สูงมาก แต่เกิดอีเวนต์ไม่ดีบ่อยขึ้น • มีแฟนได้แค่ 1 คน (ยกเว้นข้าราชการ/พยาบาล) และห้ามมีกิ๊ก</small></div>" +
+    (!active
+      ? button("⭐ สมัครเป็นดาว OnlyFans", "onlyfansToggle(true)", p.done || p.ev === "jail", "gold")
+      : button("📸 โพสต์คอนเทนต์วันนี้ · +3,500~7,000 ฿ (อดทน −10 · เสี่ยง +6)", "onlyfansAct(0)", p.done || p.ev === "jail" || p.ofPosted || p.energy <= 10, "gold") +
+        button("🔴 ไลฟ์สดพิเศษ · +6,500~12,000 ฿ (อดทน −15 · เสี่ยง +12)", "onlyfansAct(1)", p.done || p.ev === "jail" || p.ofPosted || p.energy <= 15) +
+        button("ปิดโหมดดาว OnlyFans", "onlyfansToggle(false)"))
+  );
+}
+function onlyfansToggle(on){
+  if (catchUp()) return render();
+  if (p.done || p.ev === "jail") return;
+  p.onlyfans = !!on;
+  p.ofSubs ??= 25;
+  p.note = on ? "⭐ เข้าสู่โหมดดาว OnlyFans แล้ว!" : "ออกจากโหมดดาว OnlyFans แล้ว";
+  render();
+  onlyfansMenu();
+}
+function onlyfansAct(mode){
+  if (catchUp()) return render();
+  const cost = mode ? 15 : 10;
+  if (!p.onlyfans || p.ofPosted || p.done || p.ev === "jail" || p.energy <= cost) return;
+  p.ofPosted = true;
+  p.energy = clamp(p.energy - cost);
+  const subs = mode ? 50 + rand(51) : 25 + rand(31);
+  const pay = mode ? 6500 + rand(5501) : 3500 + rand(3501);
+  const riskAdd = mode ? 12 : 6;
+  p.ofSubs = (p.ofSubs || 0) + subs;
+  p.cash += pay;
+  p.risk = clamp(p.risk + riskAdd);
+  p.note = "📸 " + (mode ? "ไลฟ์สด OnlyFans" : "โพสต์คอนเทนต์ OnlyFans") + " +" + num(pay) + " ฿ · ผู้ติดตาม +" + subs;
+  sound("coin");
+  check();
+  render();
+  if (!p.done && p.ev === "dm") onlyfansMenu();
 }
 function audioToggle() {
   localStorage.quiet = localStorage.quiet === "1" ? "0" : "1";

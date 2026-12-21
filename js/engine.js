@@ -304,15 +304,15 @@ function pickVenueCareerEvent(specials) {
     "วิชาการ": ["audit", "gift", "cross", "scam"],
     "มูและความเชื่อ": ["lotto", "gift", "cross", "storm"],
   }[track] || [];
-  const roughMode=(typeof hasRoughPartner==="function"&&hasRoughPartner())||(p.roughJobs||0)>=2;
+  const roughMode=(typeof hasRoughPartner==="function"&&hasRoughPartner())||(p.roughJobs||0)>=2||!!p.onlyfans;
   const freshPool = specials.filter((k) => k !== p.lastPickedEv);
   const pickPool = freshPool.length ? freshPool : specials;
   let picked;
   if (roughMode) {
     const weighted = pickPool.map((k) => {
       const bad = !!cfg.events[k]?.[4];
-      let w = bad ? 6 + (typeof roughPartnerCount === "function" ? roughPartnerCount() * 3 : 0) + Math.min(6, (p.roughJobs || 0)) : 2;
-      if (["danger", "bar_fight", "mule", "storm", "scam"].includes(k)) w += 4;
+      let w = bad ? 6 + (typeof roughPartnerCount === "function" ? roughPartnerCount() * 3 : 0) + Math.min(6, (p.roughJobs || 0)) + (p.onlyfans ? 6 : 0) : 2;
+      if (["danger", "bar_fight", "mule", "storm", "scam", "gossip", "audit"].includes(k)) w += 4;
       return [k, w];
     });
     let total = weighted.reduce((s, [, w]) => s + w, 0);
@@ -383,13 +383,13 @@ function triggerWorkEvent(offer) {
   if (storyEv && (!s.retreating || !cfg.events[storyEv]?.[4] || rand(100) < 40)) {
     picked = storyEv;
   } else if (pool.length) {
-    const roughMode = (typeof hasRoughPartner === "function" && hasRoughPartner()) || (p.roughJobs || 0) >= 2;
+    const roughMode = (typeof hasRoughPartner === "function" && hasRoughPartner()) || (p.roughJobs || 0) >= 2 || !!p.onlyfans;
     if (roughMode) {
       const bagPool = pool.filter((k) => k !== p.lastPickedEv);
       const activePool = bagPool.length ? bagPool : pool;
       const weighted = activePool.map((k) => {
         const bad = !!cfg.events[k]?.[4];
-        let w = bad ? Math.max(2, Math.round(6 * s.badWeightMult)) + (typeof roughPartnerCount === "function" ? roughPartnerCount() * 3 : 0) : (s.retreating ? 4 : 2);
+        let w = bad ? Math.max(2, Math.round(6 * s.badWeightMult)) + (typeof roughPartnerCount === "function" ? roughPartnerCount() * 3 : 0) + (p.onlyfans ? 5 : 0) : (s.retreating ? 4 : 2);
         if (offer?.kind === "danger" && bad) w += 4;
         return [k, w];
       });
@@ -441,6 +441,7 @@ function advance(awake = false, locked = false) {
   p.care = false;
   p.ritual = false;
   p.readNight = false;
+  p.ofPosted = false;
   p.fainted=false;
   p.note = salary ? "รับค่าประจำร้าน +"+num(salary)+" ฿" : "";
   const theme = rollDayTheme();
@@ -466,6 +467,11 @@ function advance(awake = false, locked = false) {
     p.lovers.reduce((s, j) => s + incomeDM(j), 0) *
       (1 + 0.075 * (p.tier - 1))*(1+hasPair(7)/100),
   );
+  if (p.onlyfans && !locked && !noWork() && !p.fainted && typeof ofDailyIncome === "function") {
+    const ofPay = ofDailyIncome();
+    p.cash += ofPay;
+    p.note += (p.note ? " · " : "") + "📸 ดาว OnlyFans +" + num(ofPay) + " ฿";
+  }
   clientDay(locked);
   if (!locked && p.ev !== "jail") chooseEvent();
   if (!locked && p.day % Math.max(1,rule("days")) === 0 && p.tier < 5) {

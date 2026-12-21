@@ -97,7 +97,7 @@ function pickLife(){
  if(q){s.queue.splice(s.queue.indexOf(q),1);return castLife(q.n,q.from)}
  if(rand(100)>=Math.min(85,50+Math.abs(s.karma)*.35))return ''
  const choices=[]
- const roughMode=(typeof hasRoughPartner==="function"&&hasRoughPartner())||(p.roughJobs||0)>=2
+ const roughMode=(typeof hasRoughPartner==="function"&&hasRoughPartner())||(p.roughJobs||0)>=2||!!p.onlyfans
  for(let n=1;n<=60;n++){
   if(!eligible(n)||!open(n)||s.seen[n]&&(n>=37||p.day-s.seen[n]<12))continue
   const bad=cfg.events[pathKey(n)][4]

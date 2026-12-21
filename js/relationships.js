@@ -126,6 +126,15 @@ function rollNPC(slot){
  r.cards[slot]={id:c.id,j:id,name:names[rand(names.length)],place:p.venue}
  r.used++;save();relationships(slot,true)
 }
+function isOnlyFansExempt(j){
+ const c=career(j);
+ return !!(c&&(c.id===81||/ข้าราชการ|พยาบาล/.test(c.name||'')));
+}
+function onlyFansBlocked(j,kind='lover'){
+ if(!p.onlyfans)return false;
+ if(kind==='fling')return true;
+ return p.lovers.length>=1&&!isOnlyFansExempt(j);
+}
 function relationships(slot=0,animate=false){
  syncPartners()
  if(p.done||p.ev==='jail')return
@@ -134,16 +143,17 @@ function relationships(slot=0,animate=false){
  const n=p.lovers.find(v=>p.links[v].slot===i)
  return button(n===undefined?"＋ "+(i+1):personIcon(n),"relationships("+i+")",false,i===slot?"selected":"")
  }).join("")
- show("แฟน / กิ๊ก　"+p.lovers.length+" / "+slots(),'<div class="matchTabs">'+tab+'</div><div class="where">📍 '+esc(venueName(p.venue))+' · 🎲 เหลือ '+Math.max(0,B().limit-r.used)+'/'+B().limit+'</div><details class="loveBar"><summary>💔 รถไฟชนกัน '+b.chance+'% ต่อวัน ▾</summary><progress max="100" value="'+b.chance+'"></progress><br>'+esc(b.notes.join(" • ")||"ไม่มีคู่ขัดแย้ง")+'<br>คอนเนคชั่น '+(p.contacts||0)+' · นั่งประจำ '+(p.streak||0)+' วัน<br>ยิ่งคบหลายสาย ยิ่งเสี่ยงถูกจับได้</details><div id="matchBody"></div>')
+ show("แฟน / กิ๊ก　"+p.lovers.length+" / "+slots(),'<div class="matchTabs">'+tab+'</div><div class="where">📍 '+esc(venueName(p.venue))+' · 🎲 เหลือ '+Math.max(0,B().limit-r.used)+'/'+B().limit+(p.onlyfans?' · ⭐ ดาว OnlyFans (จำกัด 1 คน ยกเว้นข้าราชการ/พยาบาล)':'')+'</div><details class="loveBar"><summary>💔 รถไฟชนกัน '+b.chance+'% ต่อวัน ▾</summary><progress max="100" value="'+b.chance+'"></progress><br>'+esc(b.notes.join(" • ")||"ไม่มีคู่ขัดแย้ง")+'<br>คอนเนคชั่น '+(p.contacts||0)+' · นั่งประจำ '+(p.streak||0)+' วัน<br>ยิ่งคบหลายสาย ยิ่งเสี่ยงถูกจับได้</details><div id="matchBody"></div>')
  if(j!==undefined)return showLink(j)
  const a=r.cards[slot],c=a&&career(a.j),left=B().limit-r.used
  let content='<div class="meet emptyMatch"><strong>✦ ช่องที่ '+(slot+1)+'</strong><p>กดสุ่มเพื่อพบคนใหม่</p><small>ใช้สิทธิ์ร่วมกันทุกช่องและทุกสถานที่<br>สิทธิ์จะกลับมาเมื่อเริ่มวันใหม่</small></div>'
  if(c?.enabled&&a.place===p.venue){
   const options=['lover','fling'].map(kind=>{
    const ds=p.lovers.map(v=>({...duo(v,a.j,kind),v}))
+   const ofLock=onlyFansBlocked(a.j,kind)
    const block=ds.find(d=>d.blocked),risk=ds.reduce((s,d)=>s+d.risk,0)
-   const info=block?'🔒 ขัดแย้งกับช่อง '+(p.links[block.v].slot+1):effect(a.j,kind)+(risk?' • คู่เสี่ยง +'+risk+'%':'')+(ds.some(d=>d.counter)?' · ⚡ แพ้ทาง':'')+ds.map(d=>d.combo?' ✦ '+esc(d.combo[2]):'').join('')
-   return button((kind==='lover'?'❤️ แฟน ':'💕 กิ๊ก ')+num(c.income[kind])+(kind==='lover'?' ฿/วัน':' ฿/ครั้ง')+'<small>'+info+'</small>',"bindNPC("+slot+",'"+kind+"')",!!block||p.date,kind==='lover'?'gold':'')
+   const info=ofLock?(kind==='fling'?'⭐ ดาว OnlyFans ห้ามมีกิ๊ก':'⭐ ดาว OnlyFans มีได้ 1 คน (ยกเว้นข้าราชการ/พยาบาล)'):block?'🔒 ขัดแย้งกับช่อง '+(p.links[block.v].slot+1):effect(a.j,kind)+(risk?' • คู่เสี่ยง +'+risk+'%':'')+(ds.some(d=>d.counter)?' · ⚡ แพ้ทาง':'')+ds.map(d=>d.combo?' ✦ '+esc(d.combo[2]):'').join('')
+   return button((kind==='lover'?'❤️ แฟน ':'💕 กิ๊ก ')+num(c.income[kind])+(kind==='lover'?' ฿/วัน':' ฿/ครั้ง')+'<small>'+info+'</small>',"bindNPC("+slot+",'"+kind+"')",ofLock||!!block||p.date,kind==='lover'?'gold':'')
   }).join('')
   content='<div class="meet '+(animate?'spinIn':'')+'">'+personIcon(a.j)+'<h3>'+a.name+' · '+c.age+' ปี</h3><b>'+esc(c.name)+'</b><small>'+esc(c.track)+(c.grey?' • ⚠ เสี่ยงถูกกดดัน':'')+'</small></div><div class="matchActions">'+options+'</div><small>'+(p.date?'วันนี้คบคนใหม่แล้ว':'กิ๊กมีโอกาสมา 60% ต่อวัน')+'</small>'
  }
@@ -152,7 +162,7 @@ function relationships(slot=0,animate=false){
 function bindNPC(slot,kind){
  if(catchUp())return render()
  const a=rollState().cards[slot]
- if(!a||a.place!==p.venue||p.date||p.done||slot>=slots()||!career(a.j)?.enabled||p.lovers.some(j=>p.links[j].slot===slot||duo(j,a.j,kind).blocked))return
+ if(!a||a.place!==p.venue||p.date||p.done||slot>=slots()||!career(a.j)?.enabled||onlyFansBlocked(a.j,kind)||p.lovers.some(j=>p.links[j].slot===slot||duo(j,a.j,kind).blocked))return
  p.lovers.push(a.j);p.links[a.j]={slot,kind,name:a.name,start:p.day,place:p.venue}
  p.date=true;p.rolls.cards={};save();relationships(slot)
 }
