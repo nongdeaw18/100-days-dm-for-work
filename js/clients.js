@@ -107,7 +107,8 @@ function makeVenueOffers() {
     ? shuffleArray(Array.from({ length: 14 }, (_, k) => k))
     : Array.from({ length: 14 }, (_, k) => k);
   const reqs = typeof shuffleArray === "function" ? shuffleArray(venueRequests) : venueRequests;
-  return Array.from({ length: 4 }, (_, i) => {
+  const extra = p.pulledAllNighter ? 2 : 0;
+  return Array.from({ length: 4 + extra }, (_, i) => {
     const [ask, baseRate, baseRisk] = reqs[i % reqs.length];
     const cid = ids[i % ids.length];
     const cname = cfg.names?.[cid] || clientNames[cid] || "แขก";
@@ -143,7 +144,7 @@ function book() {
     const rawOrder = [4, 3, 2, 7, 0, 9, 12, 5, 1, 8, 13, 11, 10, 6,...cfg.jobs.slice(14).map((_,i)=>i+14)];
     const order = typeof shuffleArray === "function" ? shuffleArray(rawOrder) : rawOrder;
     const reqList = cfg.requests || requests;
-    const targetOffers = Math.max(3, Math.min(6, 4 + rand(3) + (typeof currentTheme === "function" && currentTheme().id === "quiet" ? -1 : 0)));
+    const targetOffers = Math.max(3, Math.min(6, 4 + rand(3) + (p.pulledAllNighter ? 2 : 0) + (typeof currentTheme === "function" && currentTheme().id === "quiet" ? -1 : 0)));
     for (let i = 0; i < order.length && ledger.offers.length < targetOffers; i++) {
       const id = order[i];
       if (ledger.jobs.some((j) => j.id === id && j.until >= p.day)) continue;

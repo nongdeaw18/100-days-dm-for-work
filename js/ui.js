@@ -471,8 +471,8 @@ function menu(i) {
         button("ดูแลตัวเอง · " + num(careCost()) + " ฿ สวย +12", "rest(1)", p.care || p.cash<careCost()) +
         button("🔮 บูชาสายมู · ดวง +8 ฉลาด −4", "rest(3)", p.ritual) +
         button("📖 อ่านหนังสือก่อนนอน · ฉลาด +8 อดทน −5 สวย −4", "rest(4)", p.readNight || p.energy<=5) +
-      restPreview() + '<p style="font-size:.9em;margin:.4em 0">💸 จบวันจ่าย: ' + (!p.life?.house ? '🏠 ค่าหอ ' + num(dailyDormCost()) + ' ฿ · ' : '') + '💄 ส่วนตัว ' + num(dailyPersonalCost()) + ' ฿</p>' + button("เข้านอน (จบวัน) · อดทน +15", "rest(0)", false, "gold") +
-        button("อดนอน · เสี่ยงสลบ 30% · ไม่ลดความเสี่ยง", "rest(2)"),
+      restPreview() + '<p style="font-size:.82em;margin:.25em 0">💸 จบวันจ่าย: ' + (!p.life?.house ? '🏠 ค่าหอพัก ' + num(dailyDormCost()) + ' ฿ · ' : '') + '🍱 ค่ากินอยู่ ' + num(dailyPersonalCost()) + ' ฿</p>' + button("เข้านอน (จบวัน) · อดทน +15", "rest(0)", false, "gold") +
+        button("อดนอน · ลูกค้าเพิ่ม +2 · เสี่ยงสลบ 30% · ไม่ลดความเสี่ยง", "rest(2)"),
     );
   show(
     "เมนูเกม",

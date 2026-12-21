@@ -486,11 +486,11 @@ function advance(awake = false, locked = false) {
     if (!p.life?.house) {
       const dorm = dailyDormCost();
       p.cash -= dorm;
-      parts.push("🏠 ค่าหอ −" + num(dorm) + " ฿");
+      parts.push("🏠 ค่าหอพัก −" + num(dorm) + " ฿");
     }
     const personal = dailyPersonalCost();
     p.cash -= personal;
-    parts.push("💄 ค่าใช้จ่ายส่วนตัว −" + num(personal) + " ฿");
+    parts.push("🍱 ค่ากินอยู่ −" + num(personal) + " ฿");
     p.lastDailyCosts = parts.join(" · ");
     p.note += (p.note ? " · " : "") + p.lastDailyCosts;
   }
@@ -503,8 +503,10 @@ function advance(awake = false, locked = false) {
   if (!awake && p.energy > beforeEnergy) {
     p.note += (p.note ? " · " : "") + "ความอดทน +" + (p.energy - beforeEnergy);
   }
+  p.pulledAllNighter = !!awake;
   if (awake && rand(100) < 30) {
     p.fainted=true;
+    p.pulledAllNighter = false;
     p.energy = clamp(p.energy - 20);
     p.played = true;
     p.note = "อดนอนจนสลบ พลาดอีเวนต์วันนี้";
