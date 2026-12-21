@@ -241,13 +241,15 @@ function drawDM() {
   const invite=privateInvite(selected);
   $("scene").dataset.invite=invite;
   drawGauge(selected?.risk || 0);
-  const showLoan = !p.done && !p.loan && p.ev !== "jail" && p.cash < 5000;
+  const showLoan = !p.done && p.ev !== "jail" && (!!p.loan || p.cash < 5000);
   if (!showLoan) focusedLoan = false;
   const loanHtml = showLoan ? (
-    '<button type="button" class="msg loan-msg dm-danger' + (focusedLoan ? " active" : "") + '" onclick="selectLoanBubble()">' +
-    npc(14) + '<span><strong>💸 เจ้าหนี้นอกระบบ</strong><span>ขาดเงิน? กู้ด่วนไหม</span><b>+20,000 บาท</b></span></button>'
+    '<button type="button" class="msg loan-msg' + (focusedLoan ? " active" : "") + '" onclick="selectLoanBubble()">' +
+    npc(14) + (p.loan
+      ? '<span><strong>💸 ทวงหนี้นอกระบบ</strong><span>เหลือ ' + Math.max(0, p.loan.dueDay - p.day) + ' วัน · กดคืนหนี้</span><b>−' + num(p.loan.debt) + ' บาท</b></span>'
+      : '<span><strong>💸 เจ้าหนี้นอกระบบ</strong><span>ขาดเงิน? กู้ด่วนไหม</span><b>+20,000 บาท</b></span>') + '</button>'
   ) : "";
-  $("dmAnswer").dataset.kind=focusedLoan?"danger":(selected?.kind||"normal");
+  $("dmAnswer").dataset.kind=focusedLoan?"loan":(selected?.kind||"normal");
   $("receipt").hidden = true;
   $("dmAnswer").hidden = !selected && !focusedLoan;
   $("dmList").classList?.toggle("picked",!!selected||focusedLoan);

@@ -950,7 +950,10 @@ textarea {
 #workBar+#scene .slot3{top:62%}
 #workBar+#scene .slot4{top:75%}
 #workBar+#scene .slot5{top:77%}
-#workBar+#scene .loan-msg{left:auto;right:1.7%;top:28%;box-shadow:0 0 14px 4px rgba(0,0,0,.78),0 0 4px 1px rgba(10,10,20,.9)}
+#workBar+#scene .loan-msg,#scene .msg.loan-msg.active{left:auto;right:1.7%;top:28%;background:linear-gradient(145deg,#e2e5ea,#c8cdd6);border:2px solid #111111;box-shadow:0 0 14px 4px rgba(0,0,0,.78),0 0 4px 1px #111111}
+#scene .msg.loan-msg b{color:#8f1022}
+#scene #dmAnswer[data-kind=loan]{background:linear-gradient(145deg,#e2e5ea,#c8cdd6);border:2px solid #111111;box-shadow:0 0 18px 4px rgba(0,0,0,.75)}
+#scene #dmAnswer[data-kind=loan] .dm-title b{color:#8f1022}
 #seatInfo,#receipt{position:absolute;left:50%;transform:translateX(-50%);z-index:4;color:white;background:#142944ed;border:1px solid #a5c4e6;border-radius:3cqw;padding:1.5cqw 3cqw;font-size:3.3cqw;pointer-events:none}
 #seatInfo{top:18%;white-space:nowrap;color:#ffe097;max-width:92%;overflow:hidden;text-overflow:ellipsis}
 #receipt{bottom:4%;width:max-content;max-width:90%}

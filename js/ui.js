@@ -492,7 +492,16 @@ function loanBubble(){
   const box = $("dmAnswer");
   if (!box) return loanMenu(true);
   box.hidden = false;
-  box.dataset.kind = "danger";
+  box.dataset.kind = "loan";
+  if (p.loan) {
+    const daysLeft = Math.max(0, p.loan.dueDay - p.day);
+    html("dmAnswer",
+      '<div class="dm-title"><b>💸 ทวงหนี้นอกระบบ · ค้าง ' + num(p.loan.debt) + ' ฿</b><br>เหลือเวลาคืน ' + daysLeft + ' วัน (ครบกำหนดวันที่ ' + p.loan.dueDay + ')</div>' +
+      '<small>ระหว่างเป็นหนี้: ทำงานหนักขึ้น 2 เท่า • คืนไม่ทันภายใน 7 วันอาจโดนขายไต!</small>' +
+      '<div>' + button("ยังไม่คืน", "focusedLoan=false;drawDM()") + button("💳 คืนหนี้ " + num(p.loan.debt) + " ฿", "focusedLoan=false;repayLoan()", p.cash < p.loan.debt) + '</div>'
+    );
+    return;
+  }
   html("dmAnswer",
     '<div class="dm-title"><b>💸 เจ้าหนี้นอกระบบ · +20,000 ฿</b><br>เงินสดเหลือ ' + num(p.cash) + ' ฿ (ต่ำกว่า 5,000 ฿)</div>' +
     '<small>คืน 28,000 ฿ ภายใน 7 วัน · ทำงานหนักขึ้น 2 เท่า · คืนไม่ทันอาจโดนขายไต!</small>' +
