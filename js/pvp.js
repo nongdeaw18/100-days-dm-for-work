@@ -2,6 +2,7 @@ const duels=(()=>{
 const el=$('ring'),titles=['ดาวตกประจำซอย','มือไวใจบาง','ราชินีโดนสวน','สายบวกพักก่อน','นักสู้สายมู','ตัวตึงยามค่ำ']
 let r,me=0,practice,busy=false,stage='',control={},timer,gen=0,auto=false
 const option=(x,i)=>'<option value="'+i+'">'+esc(x)+'</option>'
+const myPvpTrack=()=>((p.lovers||[]).filter(j=>!p.links?.[j]?.away).map(j=>typeof career==='function'?career(j)?.track:'').find(Boolean))||''
 function open(){
  if(p.done&&!p.match)return
  modal.close();el.hidden=false;stage='';practice=false;control={};r=null
@@ -64,7 +65,7 @@ async function sendRTDB(b){
    if(expired(cur)){code=c;break}
   }
   if(!code)throw Error('สร้างห้องไม่สำเร็จ ลองใหม่อีกครั้ง');
-  const room={code,size:b.size,seconds:b.seconds,stake:b.stake,createdAt:Date.now(),start:0,next:0,end:null,players:[{...fighter(b.name,0,b.auto,b.title),token:b.token,item:b.item}]};
+  const room={code,size:b.size,seconds:b.seconds,stake:b.stake,createdAt:Date.now(),start:0,next:0,end:null,players:[{...fighter(b.name,0,b.auto,b.title,b.track||''),token:b.token,item:b.item}]};
   await rtdbReq('/duels/'+code+'.json','PUT',room);
   return {...room,me:0,now:Date.now()};
  }
@@ -73,7 +74,7 @@ async function sendRTDB(b){
   if(!d||(!d.start&&Date.now()-(d.createdAt||0)>180000)||d.end!=null)return {gone:true};
   if(!Array.isArray(d.players)||d.players.length>=d.size||d.start)throw Error('ห้องไม่ว่าง');
   const idx=d.players.length;
-  d.players.push({...fighter(b.name,idx,b.auto,b.title),token:b.token,item:b.item});
+  d.players.push({...fighter(b.name,idx,b.auto,b.title,b.track||''),token:b.token,item:b.item});
   if(d.players.length===d.size){d.start=Date.now()+2500;d.next=d.start}
   await rtdbReq('/duels/'+b.code+'.json','PUT',d);
   return {...d,me:idx,now:Date.now()};
@@ -111,11 +112,12 @@ async function start(op){
  busy=true
  try{
  auto=$('mode').selectedIndex===1
- let b={op,code:$('pin').value,token:crypto.randomUUID?.()||Array.from(crypto.getRandomValues(new Uint8Array(18)),n=>n.toString(16).padStart(2,"0")).join(""),name:p.name,size:+$('size').value,seconds:+$('secs').value,stake:+$('bet').value,item:+$('item').value,auto,title:+$('nick').value}
+ let b={op,code:$('pin').value,token:crypto.randomUUID?.()||Array.from(crypto.getRandomValues(new Uint8Array(18)),n=>n.toString(16).padStart(2,"0")).join(""),name:p.name,size:+$('size').value,seconds:+$('secs').value,stake:+$('bet').value,item:+$('item').value,auto,title:+$('nick').value,track:myPvpTrack()}
  if(op==='bot'){
  practice=true;me=0
  let start=Date.now()+3200
- r={size:b.size,seconds:b.seconds,start,next:start,stake:0,players:Array.from({length:b.size},(_,i)=>fighter(i?'BOT '+i:p.name,i,i?true:auto,0))}
+ const botPool=typeof circles!=='undefined'?circles:[];
+ r={size:b.size,seconds:b.seconds,start,next:start,stake:0,players:Array.from({length:b.size},(_,i)=>fighter(i?'BOT '+i:p.name,i,i?true:auto,0,i?(botPool[rand(botPool.length)]||''):b.track))}
  }else{
  if(op==='join'){
  if(!/^\d{4}$/.test(b.code))throw Error('ใส่รหัสห้อง 4 หลัก')

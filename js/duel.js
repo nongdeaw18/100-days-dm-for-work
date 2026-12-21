@@ -1,5 +1,5 @@
-function fighter(name,i,auto,title){
- return {name,team:i%2,x:i%2?72+i*3:28-i*3,hp:100,sp:40,auto,title,dir:i%2?-1:1,j:0,cd:0,guard:0,hit:0,pose:0,move:0}
+function fighter(name,i,auto,title,track=''){
+ return {name,team:i%2,x:i%2?72+i*3:28-i*3,hp:100,sp:40,auto,title,track,dir:i%2?-1:1,j:0,cd:0,guard:0,hit:0,pose:0,move:0}
 }
 function advanceFight(r,now){
  if(!r.start||r.end!=null)return
@@ -30,7 +30,10 @@ function advanceFight(r,now){
      let big=act==='skill'&&f.sp>=40
      if(big)f.sp-=40
      f.pose=6;f.big=big;f.cd=big?20:12
-     if(d<(big?26:16)&&Math.abs(f.j-b.j)<6)hits.push([f,b,big?21:10])
+     const baseDmg=big?21:10
+     const m=f.track&&b.track&&typeof trackMatchup==='function'?trackMatchup(f.track,b.track):0
+     const dmg=m>0?Math.round(baseDmg*1.25):m<0?Math.round(baseDmg*0.8):baseDmg
+     if(d<(big?26:16)&&Math.abs(f.j-b.j)<6)hits.push([f,b,dmg])
     }
    }
   }
