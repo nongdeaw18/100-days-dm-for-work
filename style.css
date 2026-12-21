@@ -786,31 +786,31 @@ textarea {
 }
 .slot0 {
   left: 1.7%;
-  top: 40%;
+  top: 44%;
 }
 .slot1 {
   right: 1.7%;
-  top: 42%;
+  top: 46%;
   animation-delay: -1.2s;
 }
 .slot2 {
   left: 1.7%;
-  top: 56%;
+  top: 60%;
   animation-delay: -2.2s;
 }
 .slot3 {
   right: 1.7%;
-  top: 58%;
+  top: 62%;
   animation-delay: -0.6s;
 }
 .slot4 {
   left: 1.7%;
-  top: 72%;
+  top: 75%;
   animation-delay: -1.7s;
 }
 .slot5 {
   right: 1.7%;
-  top: 74%;
+  top: 77%;
   animation-delay: -2.7s;
 }
 .msg.active {
@@ -933,12 +933,12 @@ textarea {
 #scene #walking{margin-bottom:6cqw}
 #scene .msg{font-size:2.95cqw}
 #scene .msg .head{width:7cqw;height:7cqw}
-#workBar+#scene .slot0{top:40%}
-#workBar+#scene .slot1{top:42%}
-#workBar+#scene .slot2{top:56%}
-#workBar+#scene .slot3{top:58%}
-#workBar+#scene .slot4{top:72%}
-#workBar+#scene .slot5{top:74%}
+#workBar+#scene .slot0{top:44%}
+#workBar+#scene .slot1{top:46%}
+#workBar+#scene .slot2{top:60%}
+#workBar+#scene .slot3{top:62%}
+#workBar+#scene .slot4{top:75%}
+#workBar+#scene .slot5{top:77%}
 #seatInfo,#receipt{position:absolute;left:50%;transform:translateX(-50%);z-index:4;color:white;background:#142944ed;border:1px solid #a5c4e6;border-radius:3cqw;padding:1.5cqw 3cqw;font-size:3.3cqw;pointer-events:none}
 #seatInfo{top:18%;white-space:nowrap;color:#ffe097;max-width:92%;overflow:hidden;text-overflow:ellipsis}
 #receipt{bottom:4%;width:max-content;max-width:90%}

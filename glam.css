@@ -35,7 +35,7 @@ main .top{display:grid;grid-template-columns:25% 1fr 16%;padding:0 3cqw;gap:3cqw
 #light{background:linear-gradient(transparent 70%,#3a162630)}
 #scene #actor{height:93%;overflow:visible;display:flex;align-items:end;justify-content:center}
 #scene #gif,#scene #face{width:auto;height:100%;flex:none;max-width:none}
-#workBar+#scene .slot0{top:40%}#workBar+#scene .slot1{top:42%}#workBar+#scene .slot2{top:56%}#workBar+#scene .slot3{top:58%}#workBar+#scene .slot4{top:72%}#workBar+#scene .slot5{top:74%}
+#workBar+#scene .slot0{top:44%}#workBar+#scene .slot1{top:46%}#workBar+#scene .slot2{top:60%}#workBar+#scene .slot3{top:62%}#workBar+#scene .slot4{top:75%}#workBar+#scene .slot5{top:77%}
 #scene .msg{line-height:1.25;font-size:3.12cqw;border-radius:3.8cqw;padding:1.1cqw;width:31.5cqw;gap:1cqw;overflow:hidden}
 #scene .msg .head{width:8cqw;height:8cqw;flex:none}
 .picked .msg:not(.active){opacity:.48}
