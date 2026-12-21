@@ -61,7 +61,7 @@ function enforceVenueDress(){
  return true
 }
 function travelCost(i){
- return i===p.venue?0:(i===0?150:200+i*150)
+ return i===p.venue?0:(i===0?150:200+i*150)+(p.tier-1)*100
 }
 function chooseSeat(i){
  if(catchUp())return render()

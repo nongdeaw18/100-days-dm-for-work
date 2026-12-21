@@ -384,13 +384,15 @@ function restPreview() {
     <div class="restTrack"><div style="width:${after}%"></div><i style="width:${drop}%"></i></div>
   </div>`;
 }
+const careCost = () => 500 + (p.tier - 1) * 500 + (p.unlockedVenue || 0) * 250;
 function rest(i) {
   if(changingDay || p.ev==="jail" || p.done)return;
   if(catchUp())return render();
   if (i === 1) {
-    if (p.care || p.cash < 500) return;
+    const cost = careCost();
+    if (p.care || p.cash < cost) return;
     p.care = true;
-    p.cash -= 500;
+    p.cash -= cost;
     p.beauty = clamp(p.beauty + 12);
     p.note = "ดูแลตัวเองแล้ว";
     render();
@@ -466,7 +468,7 @@ function menu(i) {
       "🌙 เข้านอน",
       (p.venue?esc(venueName(p.venue))+" • "+seatStatus()+"<br>":"")+"<div>เมื่อเปลี่ยนวัน อีเวนต์ที่ค้างอยู่จะถูกข้าม</div>" +
         (p.lovers.length?"<p>💔 โอกาสรถไฟชนกัน "+bonds().chance+"% • เปลี่ยนวันแล้วสุ่มได้อีก "+B().limit+" ครั้ง</p>":"")+
-        button("ดูแลตัวเอง · 500 ฿ สวย +12", "rest(1)", p.care || p.cash<500) +
+        button("ดูแลตัวเอง · " + num(careCost()) + " ฿ สวย +12", "rest(1)", p.care || p.cash<careCost()) +
         button("🔮 บูชาสายมู · ดวง +8 ฉลาด −4", "rest(3)", p.ritual) +
         button("📖 อ่านหนังสือก่อนนอน · ฉลาด +8 อดทน −5 สวย −4", "rest(4)", p.readNight || p.energy<=5) +
       restPreview() + button("เข้านอน (จบวัน) · อดทน +15", "rest(0)", false, "gold") +
