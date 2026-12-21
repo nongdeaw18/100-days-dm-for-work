@@ -50,6 +50,11 @@ function nextStory(){
  }
  const hero=p.lovers.find(k=>lv(k)===8&&!p.links[k].rewarded)
  if(hero!=null&&e.milestone[0]){p.source=hero;return 'milestone'}
+ const highPartners=p.lovers.filter(k=>!p.links?.[k]?.away&&((career(k)?.tier||0)>=5||lv(k)>=6))
+ if(highPartners.length&&p.day>20&&rand(100)<10+highPartners.length*6){
+  p.source=highPartners[rand(highPartners.length)]
+  return rand(2)?'adultery_suit':'wife_hunt'
+ }
  if(e.exposure[0]&&!p.health&&rand(100)<B().healthChance+Math.floor(roughBoost/2))return 'exposure'
  if(!p.rose&&(p.day>=45||p.unlockedVenue>=4)&&(hasRoughPartner()||(p.roughJobs||0)>=2)&&rand(100)<12+roughPartnerCount()*8+Math.min(15,(p.roughJobs||0)*3)){
   p.rose=p.day;p.note=(p.note?p.note+' · ':'')+'🥀 กุหลาบดำ (จากความเสี่ยงสายลุย/อิทธิพล) • ดูเมนูสุขภาพภายใน 19 วัน'
@@ -66,6 +71,10 @@ function storyText(){
  if(p.ev==='collision')return bonds().pair.map(k=>p.links[k].name+' ('+(career(k)?.name||cfg.jobs[k])+')').join(' กับ ')+' เจอกันแล้ว! ทางเลือกสุดท้ายอาจจบเกม'
  if(p.ev==='pressure')return p.links[j].name+' • '+pressureText[p.threat]+' • อิทธิพล '+influence(j)+'%'+(p.threat>=4?' ยอมทำตามอาจจบเกม':'')
  if(p.ev==='milestone')return p.links[j].name+' • '+({13:'ยื่นข้อเสนอร่วมเปิดกิจการ',67:'แนะนำทุนเรียนต่อ',53:'ช่วยเตือนเรื่องความเสี่ยง'}[career(j)?.id]||'พร้อมสนับสนุนอนาคตของคุณ')
+ if(p.ev==='adultery_suit'){
+  const name=p.links?.[j]?.name||'คนรักระดับสูง'
+  return name+' ('+(career(j)?.name||'ระดับสูง')+') • ครอบครัวอีกฝ่ายส่งหมายศาลฟ้องชู้และขู่เอาเรื่อง!'
+ }
  if(p.ev==='exposure')return cfg.events.exposure[3]+' • มีถุงยาง '+(p.protection||0)+' ชิ้น'
  return cfg.events[p.ev][3]
 }
@@ -78,6 +87,7 @@ function storyEffects(i){
   if(i===0)removePartner(p.source)
   if(i===2&&p.threat>=4)finish(p.threat===4?6:8)
  }
+ if(p.ev==='adultery_suit'&&i===1&&p.source!=null){removePartner(p.source);p.note+=' • ยอมความและเลิกคบเพื่อจบคดี'}
  if(p.ev==='milestone'){p.links[p.source].rewarded=true;p.future=career(p.source)?.name||'คนรัก'}
 }
 function clash(i){

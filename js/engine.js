@@ -203,7 +203,33 @@ function scaleChoice(choice){
  const stats=[a,b,c,d].map(v=>v<0?Math.round(v*s.statMult*tm):v);
  return [icon,label,sm,sr,...stats,p.day<=20?0:end];
 }
+function ensureCustomEvents(){
+ if(!cfg?.events)return;
+ cfg.events.adultery_suit??=[1,"⚖️ โดนฟ้องชู้!","ครอบครัวของคนรักระดับสูงยื่นฟ้องร้องเรียกค่าเสียหายฐานเป็นชู้","เลือกทางรับมือคดีฟ้องชู้",true,0,[
+  ["⚖️","จ้างทนายสู้คดี",-18000,8,-5,0,0,0],
+  ["💸","ยอมความและเลิกคบ",-25000,-5,-8,0,0,0],
+  ["🏃","ไม่ยอมจ่ายและหนี",0,30,-18,0,-5,-10,6]
+ ]];
+}
+function hasHighPartner(){
+ return (p.lovers||[]).some(j=>!p.links?.[j]?.away&&((typeof career==='function'?career(j)?.tier:0)>=5||(typeof lv==='function'?lv(j):0)>=6));
+}
+function partnerDailyCash(){
+ if(!p.lovers?.length)return 0;
+ const mult=(1+0.075*(p.tier-1))*(1+(typeof hasPair==='function'?hasPair(7):0)/100);
+ let normalSum=0,highSum=0;
+ for(const j of p.lovers){
+  const amt=Math.floor(incomeDM(j)*mult);
+  const c=typeof career==='function'?career(j):null;
+  if((c?.tier||0)>=5||(typeof lv==='function'?lv(j):0)>=6)highSum+=amt;
+  else normalSum+=amt;
+ }
+ const workRef=Math.max(typeof todayPay==='function'?todayPay():0,typeof seatIncome==='function'?seatIncome(p.venue||0):0,2500+(p.tier-1)*1200);
+ const cap=Math.floor(workRef*0.55);
+ return highSum+Math.min(normalSum,cap);
+}
 function eventOptions(){
+ ensureCustomEvents();
  const choices=cfg.events[p.ev][6];
  let out=choices;
  if(p.ev==="wife_hunt"){
@@ -330,13 +356,15 @@ function pickVenueCareerEvent(specials) {
   return picked;
 }
 function chooseEvent() {
+  ensureCustomEvents();
   const special=(typeof nextStory==="function"&&rand(100)<45?nextStory():"") || (typeof pickLife==="function"&&rand(100)<55?pickLife():"")
   let pool = Object.keys(cfg.events).filter((k) => {
     let [on, , , , bad] = cfg.events[k];
     return (
       on && !cfg.paths?.[k] && !["pressure","milestone","faith","collision","exposure"].includes(k) &&
       (k !== "audit" || p.cash >= 4000) &&
-      (!["wife_hunt", "bar_fight", "gossip"].includes(k) || p.venue > 0) &&
+      (!["wife_hunt", "bar_fight", "gossip"].includes(k) || p.venue > 0 || (k === "wife_hunt" && hasHighPartner())) &&
+      (k !== "adultery_suit" || hasHighPartner()) &&
       k !== "jail" &&
       (!bad || !p.armor || rand(100) >= cfg.armor) &&
       (k !== "collision" || p.lovers.filter((j) => p.links?.[j]?.kind !== "fling").length >= 2) &&
@@ -357,6 +385,7 @@ function chooseEvent() {
   if (cfg.events[p.ev][4]) p.last = p.day;
 }
 function triggerWorkEvent(offer) {
+  ensureCustomEvents();
   if (p.done || p.ev === "jail") return;
   const s = dangerScale();
   const prevPlayed = p.played;
@@ -368,7 +397,8 @@ function triggerWorkEvent(offer) {
       on && k !== "dm" && k !== "jail" && !cfg.paths?.[k] &&
       !["pressure", "milestone", "faith", "collision", "exposure"].includes(k) &&
       (k !== "audit" || p.cash >= 4000) &&
-      (!["wife_hunt", "bar_fight", "gossip"].includes(k) || p.venue > 0) &&
+      (!["wife_hunt", "bar_fight", "gossip"].includes(k) || p.venue > 0 || (k === "wife_hunt" && hasHighPartner())) &&
+      (k !== "adultery_suit" || hasHighPartner()) &&
       (!bad || !p.armor || rand(100) >= cfg.armor) &&
       (k !== "collision" || p.lovers.filter((j) => p.links?.[j]?.kind !== "fling").length >= 2) &&
       (k !== "cross" || new Set(p.lovers.map((j) => career(j)?.track ?? j % 4)).size > 1) &&
@@ -463,10 +493,7 @@ function advance(awake = false, locked = false) {
   if(p.rose){roseTick();if(p.done)return}
   if(typeof lifeMorning==="function")lifeMorning(locked);
   if(p.lovers.length)partnerDay();
-  p.cash += Math.floor(
-    p.lovers.reduce((s, j) => s + incomeDM(j), 0) *
-      (1 + 0.075 * (p.tier - 1))*(1+hasPair(7)/100),
-  );
+  p.cash += partnerDailyCash();
   if (p.onlyfans && !locked && !noWork() && !p.fainted && typeof ofDailyIncome === "function") {
     const ofPay = ofDailyIncome();
     p.cash += ofPay;

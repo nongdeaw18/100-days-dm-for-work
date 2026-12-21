@@ -212,7 +212,7 @@ function episodeList(group=0){
 function eventGuest(key){return '<div class="head artNPC" style="background-image:url('+portraitURL('assets/npcs/'+key+'.webp')+')"></div>'}
 function showCast(){
  const n=chapter(),s=life(),e=cfg.events[p.ev]
- const cast=n?s.cast:p.ev==='collision'?bonds().pair:['pressure','milestone'].includes(p.ev)?[p.source]:[{audit:156,jail:126,gift:113,lotto:122,scam:147,faith:153,danger:144,mule:146,share:122}[p.ev]??p.lovers[0]??140]
+ const cast=n?s.cast:p.ev==='collision'?bonds().pair:['pressure','milestone','adultery_suit'].includes(p.ev)&&p.source!=null?[p.source]:[{audit:156,jail:126,gift:113,lotto:122,scam:147,faith:153,danger:144,mule:146,share:122,adultery_suit:140}[p.ev]??p.lovers[0]??140]
  const mood=n===36?'live':n===9||n===16||p.ev==='collision'?'angry':privateRoom(n)||p.ev==='pressure'?'dark':e[4]?'alert':'happy'
  $('scene').dataset.emotion=mood
  const symbol={live:'● LIVE',angry:'💢',dark:'⚠',alert:'⁉',happy:'✦'}[mood]
