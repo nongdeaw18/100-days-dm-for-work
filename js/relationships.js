@@ -103,15 +103,16 @@ function rollState(){
  return p.rolls
 }
 function meetPool(){
+ if(!p.venue)return cfg.careers.filter(c=>c.enabled)
  const tier=p.venue+1
- return cfg.careers.filter(c=>c.enabled&&(c.id!==1||tier===1)&&(c.tier===tier||c.tier===tier-1||(c.tier>=tier+1&&c.tier<=Math.min(7,tier+1+(p.venue>=3?1:0)))))
+ return cfg.careers.filter(c=>c.enabled&&(c.tier===tier||c.tier===tier+1))
 }
 function rollNPC(slot){
  if(catchUp())return render()
  const r=rollState()
  if(p.done||p.ev==='jail'||slot>=slots()||p.lovers.some(j=>p.links[j].slot===slot)||r.used>=B().limit)return
- const pool=meetPool(),weights=B().tiers[p.venue?(p.streak>=3?2:1):0]
- const groups=[p.venue+1,p.venue,p.venue+2].map((tier,i)=>({list:pool.filter(c=>c.tier===tier),w:weights[i]+(p.venue>=3&&tier>p.venue?15:0)})).filter(g=>g.list.length&&g.w)
+ const pool=meetPool()
+ const groups=p.venue?[p.venue+1,p.venue+2].map((tier,i)=>({list:pool.filter(c=>c.tier===tier),w:[75,25][i]})).filter(g=>g.list.length&&g.w):[{list:pool,w:100}].filter(g=>g.list.length)
  if(!groups.length)return gameNotice("ไม่มีอาชีพที่เปิดใช้ในสถานที่นี้")
  let x=rand(groups.reduce((s,g)=>s+g.w,0)),list=groups.find(g=>(x-=g.w)<0).list
  const old=r.cards[slot]

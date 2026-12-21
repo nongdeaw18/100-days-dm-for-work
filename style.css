@@ -373,8 +373,17 @@ nav span {
   font-size: 5cqw;
 }
 @keyframes breathe {
+  0%, 100% {
+    transform: translate(0, 0) rotate(0deg) scaleY(1);
+  }
+  25% {
+    transform: translate(-5%, -0.8%) rotate(-1.6deg) scaleY(1.014);
+  }
   50% {
-    transform: translateY(-0.6%) scaleY(1.012);
+    transform: translate(0, 0.4%) rotate(0deg) scaleY(0.995);
+  }
+  75% {
+    transform: translate(5%, -0.8%) rotate(1.6deg) scaleY(1.014);
   }
 }
 @keyframes float {

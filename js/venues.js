@@ -109,12 +109,18 @@ function takeQueue(day){
  if(catchUp()||day!==p.day)return render()
  if(!p.unlockedVenue||p.venue||p.done||p.ev==='jail')return
  const {jobs}=queuePlan()
- let total=0,count=0
+ let total=0,count=0,scams=[]
  for(const offer of jobs){
   if(p.done||p.ev==='jail'||p.energy<=10||book().answers[offer.id])break
-  decideDM(offer,true);total+=workPay(offer);count++
+  decideDM(offer,true);
+  if(p.lastScamPopup){scams.push(p.lastScamPopup);delete p.lastScamPopup}
+  else total+=workPay(offer);
+  count++
   if(p.ev!=='dm'&&!p.played)break
  }
- if(count&&!p.done&&p.ev==='dm'){p.note='รับตามคิว '+count+' งาน • +'+num(total)+' ฿'+(book().referral!=null?' • ได้งานแนะนำพรุ่งนี้':'');sound('coin')}
+ if(count&&!p.done&&p.ev==='dm'){p.note='รับตามคิว '+count+' งาน • +'+num(total)+' ฿'+(scams.length?' (โดนบิด '+scams.length+' งาน)':'')+(book().referral!=null?' • ได้งานแนะนำพรุ่งนี้':'');sound(scams.length?'alert':'coin')}
  render()
+ if(scams.length&&p.ev==='dm'&&typeof gameNotice==='function'){
+  gameNotice('💸 โดนลูกค้าบิดระหว่างรับคิว '+scams.length+' งาน!\n'+scams.map(s=>s.client+': '+s.msg).join('\n'))
+ }
 }

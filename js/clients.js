@@ -334,9 +334,39 @@ function answerDM(id, day, accept) {
   const offer = currentOffers().find((o) => o.id === id);
   if (!offer || focusedDM !== id || (accept && p.energy <= 10)) return;
   decideDM(offer,accept);
-  if(accept)sound("coin");
+  if(accept)sound(p.lastScamPopup?"alert":"coin");
   render();
+  if(p.lastScamPopup && p.ev==="dm"){
+    const sc=p.lastScamPopup;
+    delete p.lastScamPopup;
+    if(typeof gameNotice==="function")gameNotice("💸 โดนลูกค้าบิด! ("+sc.client+")\n"+sc.msg+"\nอดได้ "+num(sc.lost)+" ฿");
+  }
+  delete p.lastScamPopup;
 }
+const scamLines = [
+  "ลูกค้าบิดหนีไปแล้ว! กดรับงานเสร็จหายเข้ากลีบเมฆ",
+  "โดนลูกค้าเหลี่ยมใส่! อ้างว่าโอนแล้วแต่ยอดไม่เข้า",
+  "ลูกค้าชิ่ง! บอกขอไปเข้าห้องน้ำแล้วหายตัวไปเลย",
+  "เจอสายเท! รับงานปุ๊บ บล็อกแชทหนีปั๊บ",
+  "ลูกค้าเนียนไม่จ่าย! บอกลืมกระเป๋าตังค์ไว้บนรถ",
+  "โดนแกงหม้อใหญ่! ส่งสลิปปลอมมาให้ดูแล้วชิ่ง",
+  "ลูกค้าหัวหมอ! ติงานสารพัดแล้วไม่ยอมควักเงินจ่าย",
+  "โดนเทกลางอากาศ! นัดดิบดีสุดท้ายเบี้ยวไม่โอน",
+  "ลูกค้าสายเปย์เก๊! โม้ไว้เยอะพอจบงานหายกริบ",
+  "เจอลูกค้าตึงจัด! บอกเดี๋ยวพรุ่งนี้โอน แล้วปิดเครื่องหนี",
+  "ลูกค้าแอบหนีออกประตูหลัง! ทิ้งบิลไว้ให้ดูต่างหน้า",
+  "โดนเบี้ยวค่าตัว! อ้างว่าแอพธนาคารล่มแล้วชิ่งเลย",
+  "ลูกค้าขี้จุ๊! บอกมีคนจ่ายแทน สุดท้ายไม่มีใครจ่าย",
+  "เจอสายบิดระดับตำนาน! ทำงานฟรีไปหนึ่งกรุบ",
+  "ลูกค้าตีมึน! ทำเป็นหลับแล้วแอบย่องหนีไปเฉย",
+  "โดนหลอกใช้แรงงาน! จบงานปุ๊บกดยกเลิกนัดปั๊บ",
+  "ลูกค้าปั่นประสาท! อ้างว่างานไม่ตรงปกเลยขอไม่จ่าย",
+  "เจอคนเหลี่ยม! หนีหายไปในความมืดไม่จ่ายสักบาท",
+  "ลูกค้าสายมั่ว! โอนมา 1 บาทแล้วบอกโอนครบแล้ว",
+  "โดนเบี้ยวเต็มๆ! อ้างว่าติดธุระด่วนแล้วชิ่งหนีทันที",
+  "ลูกค้าเหลี่ยมจัด! ทิ้งเบอร์ปลอมไว้แล้วหายตัวไร้ร่องรอย",
+  "เจอสายชิ่งตัวพ่อ! พูดจาดีสุดท้ายบิดค่าจ้างหน้าตาเฉย",
+];
 function decideDM(offer,accept) {
   const id=offer.id;
   const ledger = book();
@@ -348,13 +378,16 @@ function decideDM(offer,accept) {
   }
   if (accept) {
     if(offer.kind!=="venue"&&typeof workStory==="function")workStory(offer);
-    p.contacts=(p.contacts||0)+rule("connect");p.cash += workPay(offer);
+    const scamChance = (offer.kind === "gold" || offer.kind === "referral") ? 0 : (offer.kind === "danger" ? 24 : offer.kind === "venue" ? 18 : 15);
+    const cheated = scamChance > 0 && rand(100) < scamChance;
+    const payAmount = cheated ? 0 : workPay(offer);
+    p.contacts=(p.contacts||0)+rule("connect");p.cash += payAmount;
     p.energy -= 10;
     const themeRiskMult = typeof currentTheme === "function" ? currentTheme().riskMult : 1;
     p.risk = clamp(p.risk + Math.max(1, Math.round(offer.risk * themeRiskMult)));
     if (offer.kind === "venue") {
       ledger.venuePaid ??= [];
-      ledger.venuePaid.push({ day: p.day, id, amount: workPay(offer), careerId: offer.careerId, track: offer.track });
+      ledger.venuePaid.push({ day: p.day, id, amount: payAmount, careerId: offer.careerId, track: offer.track });
       if (offer.track) {
         p.venueTracks ??= {};
         p.venueTracks[offer.track] = (p.venueTracks[offer.track] || 0) + 1;
@@ -362,15 +395,21 @@ function decideDM(offer,accept) {
       if (offer.careerId) p.lastVenueCareer = offer.careerId + 100;
       p.venueBonusEvents = (p.venueBonusEvents || 0) + 1;
     } else {
-      ledger.paid.push({ day: p.day, id, amount: workPay(offer) });
+      ledger.paid.push({ day: p.day, id, amount: payAmount });
     }
-    if(offer.kind==="gold" && p.day<100)ledger.referral=offer.index;
-    if(offer.kind==="gold" || offer.kind==="referral")p.contacts+=2;
-    p.note =
-      clientName(id) +
-      " จ่ายแล้ว +" +
-      num(workPay(offer)) +
-      " ฿" + (offer.kind==="venue" ? " • งานนั่งร้าน" : " · งานวันนี้ " + num(todayPay()) + " ฿" + (offer.kind==="gold" ? (p.day<100?" • ได้งานแนะนำวันถัดไป":" • คอนเนคชั่น +2"):""));
+    if(!cheated && offer.kind==="gold" && p.day<100)ledger.referral=offer.index;
+    if(!cheated && (offer.kind==="gold" || offer.kind==="referral"))p.contacts+=2;
+    if (cheated) {
+      const scamMsg = typeof drawFromBag === "function" ? drawFromBag("scamLines", scamLines) : scamLines[rand(scamLines.length)];
+      p.lastScamPopup = { client: clientName(id), msg: scamMsg, lost: workPay(offer) };
+      p.note = "💸 " + clientName(id) + " · " + scamMsg + " (อดได้ " + num(workPay(offer)) + " ฿)";
+    } else {
+      p.note =
+        clientName(id) +
+        " จ่ายแล้ว +" +
+        num(payAmount) +
+        " ฿" + (offer.kind==="venue" ? " • งานนั่งร้าน" : " · งานวันนี้ " + num(todayPay()) + " ฿" + (offer.kind==="gold" ? (p.day<100?" • ได้งานแนะนำวันถัดไป":" • คอนเนคชั่น +2"):""));
+    }
     p.workBurst = (p.workBurst || 0) + 1;
     p.workBurstTarget ??= 2 + rand(2);
     if (p.workBurst >= p.workBurstTarget && !p.done && p.ev !== "jail" && typeof triggerWorkEvent === "function") {
