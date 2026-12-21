@@ -53,7 +53,7 @@ function syncLeaderboard(entry) {
     _lbLast = Date.now();
     const k = encodeURIComponent(entry.name.normalize("NFC").toLowerCase().replace(/[.#$\[\]/]/g, "_"));
     fetch(base + "/leaderboard/" + k + ".json", {
-      method: "PUT",
+      method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(entry),
     }).catch(() => {});

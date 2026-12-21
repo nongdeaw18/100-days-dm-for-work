@@ -454,6 +454,9 @@ async function managePlayers(query='',start=0){
        if(!v?.name)continue;
        const norm=v.name.normalize('NFC').toLowerCase();
        const cur=map.get(norm)||{norm,name:v.name,local:false};
+       if(v.save?.data){
+        try{const parsed=typeof v.save.data==='string'?JSON.parse(v.save.data):v.save.data;if(parsed?.day){cur.cloud=true;cur.day=Math.max(cur.day||1,parsed.day)}}catch{}
+       }
        cur.board=true;cur.rtdbKey=rtdbKey;cur.points=v.points;cur.updatedAt=cur.updatedAt||v.updatedAt;
        map.set(norm,cur);
       }

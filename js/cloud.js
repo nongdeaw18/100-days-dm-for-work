@@ -1,6 +1,6 @@
 // Save JSON as a string to preserve sparse event arrays, literal nulls and custom keys in RTDB.
 const cloudEnabled=!!(FIREBASE.apiKey && FIREBASE.databaseURL && FIREBASE.accountsURL);
-let online=false, account=null, rtdbAccount=null, etag='', pendingSave='',lastSave='',saving=false,conflict=false, retryTimer;
+let online=false, account=null, rtdbAccount=null, rtdbUseBoard=false, etag='', pendingSave='',lastSave='',saving=false,conflict=false, retryTimer;
 const rtdbOrigin=()=>{
  if(!FIREBASE.databaseURL)return '';
  try{
@@ -89,15 +89,20 @@ async function hashPass(pass,salt){
 function rtdbPlayerKey(name){
  return encodeURIComponent(name.normalize('NFC').toLowerCase().replace(/[.#$\[\]/]/g,'_'));
 }
-function rtdbPlayerURL(name){
- return rtdbOrigin()+'/players/'+rtdbPlayerKey(name)+'.json';
+function rtdbPlayerURL(name, forceBoard=rtdbUseBoard){
+ const k=rtdbPlayerKey(name);
+ return rtdbOrigin()+(forceBoard?'/leaderboard/'+k+'/save.json':'/players/'+k+'.json');
 }
 async function enterRTDB(n,pass){
  const id='DmLocal:'+n.normalize('NFC').toLowerCase();
  key=id+':save';
  const localSaved=JSON.parse(localStorage.getItem(key)||'null');
  try{
-  const res=await fetch(rtdbPlayerURL(n),{cache:'no-store',signal:AbortSignal.timeout(8000)});
+  let res=await fetch(rtdbPlayerURL(n,false),{cache:'no-store',signal:AbortSignal.timeout(8000)});
+  if(res.status===401||res.status===403){
+   rtdbUseBoard=true;
+   res=await fetch(rtdbPlayerURL(n,true),{cache:'no-store',signal:AbortSignal.timeout(8000)});
+  }
   if(res.ok){
    const rec=await res.json();
    if(rec&&typeof rec==='object'){
@@ -174,7 +179,14 @@ async function syncNow(){
    while(pendingSave){
     const sent=pendingSave;
     const payload={name:rtdbAccount.name,salt:rtdbAccount.salt||'',passHash:rtdbAccount.passHash||'',updatedAt:Date.now(),data:sent};
-    await request(rtdbPlayerURL(rtdbAccount.name),{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+    try{
+     await request(rtdbPlayerURL(rtdbAccount.name),{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+    }catch(err){
+     if(!rtdbUseBoard){
+      rtdbUseBoard=true;
+      await request(rtdbPlayerURL(rtdbAccount.name,true),{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+     }else throw err;
+    }
     lastSave=sent;
     if(pendingSave===sent)pendingSave='';
    }
