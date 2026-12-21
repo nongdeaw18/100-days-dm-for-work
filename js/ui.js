@@ -320,9 +320,9 @@ function render() {
     paint($("up"), 7);
   }
   if (!p.done && p.cash >= 5000) delete p.lowCashWarn;
-  if (!p.done && p.cash < 5000 && p.lowCashWarn !== p.day && !modal.open && !eventVisible()) {
+  if (!p.done && p.cash < 5000 && !p.loan && p.lowCashWarn !== p.day && !modal.open && !eventVisible() && focusedDM === null) {
     p.lowCashWarn = p.day;
-    loanMenu(true);
+    loanBubble();
   }
   tick();
 }
@@ -454,9 +454,9 @@ async function nightfall(i){
     shade.remove();
     modal.inert=main.inert=changingDay=false;
     if (!p.done && p.cash >= 5000) delete p.lowCashWarn;
-  if (!p.done && p.cash < 5000 && p.lowCashWarn !== p.day && !modal.open && !eventVisible()) {
+  if (!p.done && p.cash < 5000 && !p.loan && p.lowCashWarn !== p.day && !modal.open && !eventVisible() && focusedDM === null) {
     p.lowCashWarn = p.day;
-    loanMenu(true);
+    loanBubble();
   }
   tick();
   }
@@ -499,6 +499,17 @@ function menu(i) {
       "</div>",
   );
   paint($("profileArt"),7);
+}
+function loanBubble(){
+  const box = $("dmAnswer");
+  if (!box) return loanMenu(true);
+  box.hidden = false;
+  box.dataset.kind = "danger";
+  html("dmAnswer",
+    '<div class="dm-title"><b>💬 เงินสดเหลือ ' + num(p.cash) + ' ฿ (ต่ำกว่า 5,000 ฿)</b><br>กู้นอกระบบ +20,000 ฿ ไหม?</div>' +
+    '<small>คืน 28,000 ฿ ภายใน 7 วัน · ทำงานหนักขึ้น 2 เท่า · คืนไม่ทันอาจโดนขายไต!</small>' +
+    '<div>' + button("ไม่กู้", "drawDM()") + button("💸 กู้นอกระบบ +20,000 ฿", "takeLoan()") + '</div>'
+  );
 }
 function loanMenu(fromWarn = false){
   const l = p.loan;
