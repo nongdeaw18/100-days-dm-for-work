@@ -319,6 +319,11 @@ function render() {
     );
     paint($("up"), 7);
   }
+  if (!p.done && p.cash >= 5000) delete p.lowCashWarn;
+  if (!p.done && p.cash < 5000 && p.lowCashWarn !== p.day && !modal.open && !eventVisible() && typeof gameNotice === "function") {
+    p.lowCashWarn = p.day;
+    gameNotice("⚠️ เงินสดเหลือน้อยกว่า 5,000 บาท (" + num(p.cash) + " ฿)\nระวังไม่พอจ่ายค่าหอพักและค่ากินอยู่ตอนจบวัน!");
+  }
   tick();
 }
 function ending() {
@@ -448,7 +453,12 @@ async function nightfall(i){
   }finally{
     shade.remove();
     modal.inert=main.inert=changingDay=false;
-    tick();
+    if (!p.done && p.cash >= 5000) delete p.lowCashWarn;
+  if (!p.done && p.cash < 5000 && p.lowCashWarn !== p.day && !modal.open && !eventVisible() && typeof gameNotice === "function") {
+    p.lowCashWarn = p.day;
+    gameNotice("⚠️ เงินสดเหลือน้อยกว่า 5,000 บาท (" + num(p.cash) + " ฿)\nระวังไม่พอจ่ายค่าหอพักและค่ากินอยู่ตอนจบวัน!");
+  }
+  tick();
   }
   if (i === 0 && before > p.risk && !p.done && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
     $("risk").querySelector(".risk-now")?.animate(
