@@ -161,7 +161,7 @@ function book() {
     const rawOrder = [4, 3, 2, 7, 0, 9, 12, 5, 1, 8, 13, 11, 10, 6,...cfg.jobs.slice(14).map((_,i)=>i+14)];
     const order = typeof shuffleArray === "function" ? shuffleArray(rawOrder) : rawOrder;
     const reqList = cfg.requests || requests;
-    const targetOffers = Math.max(3, Math.min(order.length, 4 + rand(3) + (typeof currentTheme === "function" && currentTheme().id === "quiet" ? -1 : 0)));
+    const targetOffers = Math.max(3, Math.min(6, 4 + rand(3) + (typeof currentTheme === "function" && currentTheme().id === "quiet" ? -1 : 0)));
     for (let i = 0; i < order.length && ledger.offers.length < targetOffers; i++) {
       const id = order[i];
       if (ledger.jobs.some((j) => j.id === id && j.until >= p.day)) continue;

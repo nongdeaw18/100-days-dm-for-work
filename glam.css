@@ -35,8 +35,8 @@ main .top{display:grid;grid-template-columns:25% 1fr 16%;padding:0 3cqw;gap:3cqw
 #light{background:linear-gradient(transparent 70%,#3a162630)}
 #scene #actor{height:93%;overflow:visible;display:flex;align-items:end;justify-content:center}
 #scene #gif,#scene #face{width:auto;height:100%;flex:none;max-width:none}
-#workBar+#scene .slot0{top:16%}#workBar+#scene .slot1{top:22%}#workBar+#scene .slot2{top:36%}#workBar+#scene .slot3{top:47%}
-#scene .msg{line-height:1.25;font-size:3.12cqw;border-radius:3.8cqw;padding:1.1cqw;width:31.5cqw;gap:1cqw}
+#workBar+#scene .slot0{top:28%}#workBar+#scene .slot1{top:30%}#workBar+#scene .slot2{top:45%}#workBar+#scene .slot3{top:47%}#workBar+#scene .slot4{top:62%}#workBar+#scene .slot5{top:64%}
+#scene .msg{line-height:1.25;font-size:3.12cqw;border-radius:3.8cqw;padding:1.1cqw;width:31.5cqw;gap:1cqw;overflow:hidden}
 #scene .msg .head{width:8cqw;height:8cqw;flex:none}
 .picked .msg:not(.active){opacity:.48}
 #scene .msg.active{border:2px solid #fbc039;box-shadow:0 0 14px 4px #ffdf73}

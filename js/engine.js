@@ -201,7 +201,7 @@ function scaleChoice(choice){
  const sm=typeof m==="number"&&m<0?Math.round(m*s.cashMult*tm):m;
  const sr=typeof r==="number"&&r>0?Math.round(r*s.riskMult*tm):r;
  const stats=[a,b,c,d].map(v=>v<0?Math.round(v*s.statMult*tm):v);
- return [icon,label,sm,sr,...stats,end];
+ return [icon,label,sm,sr,...stats,p.day<=20?0:end];
 }
 function eventOptions(){
  const choices=cfg.events[p.ev][6];
@@ -526,7 +526,7 @@ function act(i) {
   storyEffects(i);
   if (p.ev === "collision") clash(i);
   if (p.ev === "danger" && ![1, 2].includes(p.dress)) strike();
-  if (end) finish(end);
+  if (end && p.day > 20) finish(end);
   check();
   render();
   sound(m > 0 ? "coin" : "alert");
