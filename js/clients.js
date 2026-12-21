@@ -315,7 +315,8 @@ function selectDM(id) {
 function answerDM(id, day, accept) {
   if (catchUp() || day !== p.day) return render();
   const offer = currentOffers().find((o) => o.id === id);
-  if (!offer || focusedDM !== id || (accept && p.energy <= 10)) return;
+  const eCost = p.loan ? 20 : 10;
+  if (!offer || focusedDM !== id || (accept && p.energy <= eCost)) return;
   decideDM(offer,accept);
   if(accept)sound(p.lastScamPopup?"alert":"coin");
   render();
@@ -365,7 +366,7 @@ function decideDM(offer,accept) {
     const cheated = scamChance > 0 && rand(100) < scamChance;
     const payAmount = cheated ? 0 : workPay(offer);
     p.contacts=(p.contacts||0)+rule("connect");p.cash += payAmount;
-    p.energy -= 10;
+    p.energy -= (p.loan ? 20 : 10);
     const themeRiskMult = typeof currentTheme === "function" ? currentTheme().riskMult : 1;
     p.risk = clamp(p.risk + Math.max(1, Math.round(offer.risk * themeRiskMult)));
     if (offer.kind === "venue") {

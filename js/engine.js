@@ -521,6 +521,24 @@ function advance(awake = false, locked = false) {
     p.cash += ofPay;
     p.note += (p.note ? " · " : "") + "📸 ดาว OnlyFans +" + num(ofPay) + " ฿";
   }
+  if (p.loan && !locked) {
+    if (p.day >= p.loan.dueDay) {
+      if (p.cash >= p.loan.debt) {
+        p.cash -= p.loan.debt;
+        p.note += (p.note ? " · " : "") + "💸 หักหนี้นอกระบบครบ " + num(p.loan.debt) + " ฿";
+        delete p.loan;
+      } else if (p.day > 20) {
+        p.done = 8;
+        p.note = "🚨 คืนหนี้นอกระบบไม่ทันภายใน 7 วัน · โดนแก๊งทวงหนี้จับไปขายไต!";
+        return;
+      } else {
+        p.note += (p.note ? " · " : "") + "⚠ เกินกำหนดหนี้ 7 วัน! รีบคืนก่อนวันที่ 21 ไม่งั้นโดนขายไต";
+      }
+    } else {
+      p.risk = clamp(p.risk + 4);
+      p.note += (p.note ? " · " : "") + "💸 หนี้นอกระบบเหลือ " + (p.loan.dueDay - p.day) + " วัน";
+    }
+  }
   clientDay(locked);
   if (!locked && p.ev !== "jail") chooseEvent();
   if (!locked && p.day % Math.max(1,rule("days")) === 0 && p.tier < 5) {

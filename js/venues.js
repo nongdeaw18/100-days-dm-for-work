@@ -92,10 +92,10 @@ function workBar(){
  button(ready?'รับทั้งหมดตามคิว ('+count+')':'🔒 รับทั้งหมดตามคิว',ready?'queuePreview()':'venues()',closed||(ready&&!count),ready?'queueOn':'')))
 }
 function queuePlan(){
- const jobs=[]
+ const jobs=[], eCost=p.loan?20:10
  let sum=0,risk=0
  for(const o of currentOffers()){
-  if(p.energy-10*jobs.length<=10||p.risk+risk>=100)break
+  if(p.energy-eCost*jobs.length<=eCost||p.risk+risk>=100)break
   jobs.push(o);sum+=workPay(o);risk+=o.risk
  }
  return {jobs,sum,risk}
@@ -110,7 +110,7 @@ function queuePreview(){
  drawGauge(risk)
  $('dmAnswer').hidden=false
  $('dmAnswer').dataset.kind=jobs.some(o=>o.kind==='danger')?'danger':'normal'
- html('dmAnswer','<div class="dm-title">'+(invite.length?'✦ '+esc([...new Set(invite)].join(' • '))+'<br>':'')+'ตามคิว '+jobs.length+'/'+currentOffers().length+' งาน • +'+num(sum)+' ฿ • อดทน −'+jobs.length*10+'</div><small>'+
+ html('dmAnswer','<div class="dm-title">'+(invite.length?'✦ '+esc([...new Set(invite)].join(' • '))+'<br>':'')+'ตามคิว '+jobs.length+'/'+currentOffers().length+' งาน • +'+num(sum)+' ฿ • อดทน −'+jobs.length*(p.loan?20:10)+'</div><small>'+
  (!jobs.length?'ความอดทนไม่พอหรือความเสี่ยงเต็ม':p.risk+risk>=100?'⚠ ความเสี่ยงจะเต็ม • หยุดคิวทันทีที่เต็ม':jobs.length<currentOffers().length?'หยุดเมื่อความอดทนไม่พอ':jobs.some(o=>o.kind==='danger')?'⚠ รวมงานขอบแดงด้วย • ดูเงาบนเกจ':'ตรวจเงาความเสี่ยงบนเกจก่อนยืนยัน')+
  '</small><div>'+button('ยกเลิก','clientNotice()')+button('ยืนยันรับงาน','takeQueue('+p.day+')',!jobs.length)+'</div>')
 }
@@ -120,7 +120,7 @@ function takeQueue(day){
  const {jobs}=queuePlan()
  let total=0,count=0,scams=[]
  for(const offer of jobs){
-  if(p.done||p.ev==='jail'||p.energy<=10||book().answers[offer.id])break
+  if(p.done||p.ev==='jail'||p.energy<=(p.loan?20:10)||book().answers[offer.id])break
   decideDM(offer,true);
   if(p.lastScamPopup){scams.push(p.lastScamPopup);delete p.lastScamPopup}
   else total+=workPay(offer);

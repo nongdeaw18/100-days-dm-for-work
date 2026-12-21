@@ -320,9 +320,9 @@ function render() {
     paint($("up"), 7);
   }
   if (!p.done && p.cash >= 5000) delete p.lowCashWarn;
-  if (!p.done && p.cash < 5000 && p.lowCashWarn !== p.day && !modal.open && !eventVisible() && typeof gameNotice === "function") {
+  if (!p.done && p.cash < 5000 && p.lowCashWarn !== p.day && !modal.open && !eventVisible()) {
     p.lowCashWarn = p.day;
-    gameNotice("⚠️ เงินสดเหลือน้อยกว่า 5,000 บาท (" + num(p.cash) + " ฿)\nระวังไม่พอจ่ายค่าหอพักและค่ากินอยู่ตอนจบวัน!");
+    loanMenu(true);
   }
   tick();
 }
@@ -454,9 +454,9 @@ async function nightfall(i){
     shade.remove();
     modal.inert=main.inert=changingDay=false;
     if (!p.done && p.cash >= 5000) delete p.lowCashWarn;
-  if (!p.done && p.cash < 5000 && p.lowCashWarn !== p.day && !modal.open && !eventVisible() && typeof gameNotice === "function") {
+  if (!p.done && p.cash < 5000 && p.lowCashWarn !== p.day && !modal.open && !eventVisible()) {
     p.lowCashWarn = p.day;
-    gameNotice("⚠️ เงินสดเหลือน้อยกว่า 5,000 บาท (" + num(p.cash) + " ฿)\nระวังไม่พอจ่ายค่าหอพักและค่ากินอยู่ตอนจบวัน!");
+    loanMenu(true);
   }
   tick();
   }
@@ -486,7 +486,8 @@ function menu(i) {
     );
   show(
     "เมนูเกม",
-    button("📸 โหมดดาว OnlyFans" + (p.onlyfans ? " (เปิดอยู่)" : ""), "onlyfansMenu()", false, "gold") +
+    button("💸 กู้นอกระบบ" + (p.loan ? " (ค้าง " + num(p.loan.debt) + " ฿)" : ""), "loanMenu()", false, p.loan ? "" : "gold") +
+      button("📸 โหมดดาว OnlyFans" + (p.onlyfans ? " (เปิดอยู่)" : ""), "onlyfansMenu()", false, "gold") +
       button("📖 สมุดชีวิต • การเรียน","journal()",false,"gold")+'<div class="profile"><canvas width="480" height="480" id="profileArt"></canvas></div><h3>'+esc(p.name)+'</h3><p>' +
       esc(rank()) +
       " · " +
@@ -498,6 +499,41 @@ function menu(i) {
       "</div>",
   );
   paint($("profileArt"),7);
+}
+function loanMenu(fromWarn = false){
+  const l = p.loan;
+  const daysLeft = l ? Math.max(0, l.dueDay - p.day) : 0;
+  show(
+    l ? "💸 หนี้นอกระบบ" : (fromWarn ? "⚠️ เงินสดต่ำกว่า 5,000 ฿ · กู้นอกระบบ?" : "💸 กู้นอกระบบ"),
+    '<div class="lifeSummary">' +
+    (l
+      ? '<b>⚠ ติดหนี้นอกระบบ ' + num(l.debt) + ' ฿</b><br>เหลือเวลาคืน <b>' + daysLeft + ' วัน</b> (ครบกำหนดวันที่ ' + l.dueDay + ')<br><small>ระหว่างเป็นหนี้: ทำงานหนักขึ้น 2 เท่า (อดทน −20/งาน) • ถ้าคืนไม่ทันภายใน 7 วันอาจโดนจับไปขายไต!</small>'
+      : '<b>เงินสดตอนนี้ ' + num(p.cash) + ' ฿</b><br><small>กู้ด่วน +20,000 ฿ (ยอดคืน 28,000 ฿ ภายใน 7 วัน)<br>⚠ ระหว่างเป็นหนี้ต้องทำงานหนักขึ้น 2 เท่า และหากคืนไม่ทันอาจโดนขายไต!</small>') +
+    '</div>' +
+    (l
+      ? button("💳 คืนหนี้ทั้งหมด · " + num(l.debt) + " ฿", "repayLoan()", p.done || p.cash < l.debt, "gold")
+      : button("💸 กู้นอกระบบ +20,000 ฿ (คืน 28,000 ฿ ใน 7 วัน)", "takeLoan()", p.done || p.ev === "jail", "gold") +
+        button(fromWarn ? "ไม่กู้ (หาเงินเอง)" : "ปิด", "modal.close()"))
+  );
+}
+function takeLoan(){
+  if (catchUp()) return render();
+  if (p.done || p.ev === "jail" || p.loan) return;
+  p.cash += 20000;
+  p.loan = { debt: 28000, dueDay: p.day + 7 };
+  p.note = "💸 กู้นอกระบบ +20,000 ฿ (คืน 28,000 ฿ ภายในวันที่ " + p.loan.dueDay + " · ทำงานหนักขึ้น 2 เท่า)";
+  sound("coin");
+  render();
+}
+function repayLoan(){
+  if (catchUp()) return render();
+  if (!p.loan || p.cash < p.loan.debt || p.done) return;
+  const paid = p.loan.debt;
+  p.cash -= paid;
+  delete p.loan;
+  p.note = "✅ คืนหนี้นอกระบบครบ " + num(paid) + " ฿ แล้ว";
+  sound("coin");
+  render();
 }
 function ofDailyIncome(){
   return Math.floor(1500 + (p.ofSubs || 0) * 28 * Math.max(0.7, 1 + ((p.beauty || 50) - 50) / 100));
