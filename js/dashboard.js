@@ -388,13 +388,27 @@ async function managePlayers(query='',start=0){
    const lbBase=typeof rtdbOrigin==='function'?rtdbOrigin():'';
    if(lbBase){
     try{
+     const pData=await (await fetch(lbBase+'/players.json',{cache:'no-store'})).json();
+     if(pData&&typeof pData==='object'){
+      for(const [rtdbKey,v] of Object.entries(pData)){
+       if(!v?.name)continue;
+       const norm=v.name.normalize('NFC').toLowerCase();
+       let savedDay=1;
+       try{const parsed=typeof v.data==='string'?JSON.parse(v.data):v.data;if(parsed?.day)savedDay=parsed.day}catch{}
+       const cur=map.get(norm)||{norm,name:v.name,local:false};
+       cur.cloud=true;cur.playerKey=rtdbKey;cur.day=Math.max(cur.day||1,savedDay);cur.updatedAt=v.updatedAt||cur.updatedAt;
+       map.set(norm,cur);
+      }
+     }
+    }catch{}
+    try{
      const data=await (await fetch(lbBase+'/leaderboard.json',{cache:'no-store'})).json();
      if(data&&typeof data==='object'){
       for(const [rtdbKey,v] of Object.entries(data)){
        if(!v?.name)continue;
        const norm=v.name.normalize('NFC').toLowerCase();
        const cur=map.get(norm)||{norm,name:v.name,local:false};
-       cur.board=true;cur.rtdbKey=rtdbKey;cur.points=v.points;cur.updatedAt=v.updatedAt;
+       cur.board=true;cur.rtdbKey=rtdbKey;cur.points=v.points;cur.updatedAt=cur.updatedAt||v.updatedAt;
        map.set(norm,cur);
       }
      }
@@ -404,7 +418,7 @@ async function managePlayers(query='',start=0){
    box.textContent='พบ '+list.length+' ยูสเซอร์';
    list.slice(start,start+20).forEach(x=>{
     const row=document.createElement('section');
-    const info=[x.local?'ในเครื่อง (วันที่ '+x.day+')':'',x.board?'กระดานคะแนน ('+(x.points??0)+' คะแนน)':''].filter(Boolean).join(' • ');
+    const info=[x.cloud?'ออนไลน์ (วันที่ '+x.day+')':'',x.local?'ในเครื่อง (วันที่ '+x.day+')':'',x.board?'กระดานคะแนน ('+(x.points??0)+' คะแนน)':''].filter(Boolean).join(' • ');
     row.innerHTML='<strong>'+esc(x.name)+'</strong><small>'+esc(info)+(x.updatedAt?' • '+new Date(x.updatedAt).toLocaleString('th-TH'):'')+'</small>';
     add(row,'ลบยูสเซอร์',async()=>{
      if(!await gameConfirm('ลบยูสเซอร์ “'+x.name+'” และข้อมูลเซฟทั้งหมดถาวรใช่ไหม?'))return;
@@ -417,8 +431,12 @@ async function managePlayers(query='',start=0){
      const board=JSON.parse(localStorage.dmBoard||'[]').filter(b=>b.name.normalize('NFC').toLowerCase()!==x.norm);
      localStorage.dmBoard=JSON.stringify(board);
      if(lbBase){
-      const k=x.rtdbKey||encodeURIComponent(x.norm.replace(/[.#$\[\]/]/g,'_'));
-      await fetch(lbBase+'/leaderboard/'+k+'.json',{method:'DELETE'}).catch(()=>{});
+      const pk=x.playerKey||encodeURIComponent(x.norm.replace(/[.#$\[\]/]/g,'_'));
+      const lk=x.rtdbKey||pk;
+      await Promise.all([
+       fetch(lbBase+'/players/'+pk+'.json',{method:'DELETE'}).catch(()=>{}),
+       fetch(lbBase+'/leaderboard/'+lk+'.json',{method:'DELETE'}).catch(()=>{}),
+      ]);
      }
      managePlayers(query,0);
     });

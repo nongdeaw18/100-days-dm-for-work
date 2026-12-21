@@ -15,6 +15,33 @@ const clientNames = [
   "มิกซ์",
   "ซัน",
 ];
+const venueRequests = [
+  ["ไปนั่งดื่มกับเสี่ยไหม?", 850, 5],
+  ["ไปกินเหล้าด้วยกันไหม?", 700, 4],
+  ["ขอชนแก้วหน่อยนะ", 450, 2],
+  ["ขอกอดหน่อยได้ไหม?", 600, 4],
+  ["ขอหอมแก้มทีนะ", 750, 6],
+  ["ขอจกหน่อยได้ไหม?", 900, 8],
+  ["ขอจับมือคุยข้างๆ นะ", 400, 2],
+  ["ขอโอบเอวถ่ายรูปหน่อย", 550, 4],
+  ["ขอซบไหล่หน่อยนะ", 500, 3],
+  ["ขอป้อนเครื่องดื่มให้หน่อย", 550, 3],
+  ["ขอกระซิบใกล้ๆ หูหน่อย", 600, 4],
+  ["ขอจับแก้มเล่นหน่อยนะ", 500, 3],
+  ["ขอลูบผมหน่อยได้ไหม?", 450, 3],
+  ["ขอโอบไหล่ชวนคุยนะ", 550, 4],
+  ["ขอนั่งเบียดข้างๆ นะ", 650, 5],
+  ["ขอลูบมือหน่อยนะ", 500, 3],
+  ["ขอดึงมานั่งตักหน่อย", 850, 7],
+  ["ขอจับเอวตอนรินเหล้านะ", 700, 5],
+  ["ขอคลอเคลียใกล้ๆ หน่อย", 800, 6],
+  ["ขอป้อนผลไม้ปากต่อปากนะ", 750, 6],
+  ["ให้ทิปหนักแลกจับขาได้ไหม?", 950, 8],
+  ["ขอให้คล้องคอถ่ายคลิปหน่อย", 800, 7],
+  ["ขอกอดจากด้านหลังนะ", 750, 6],
+  ["ขอจุ๊บมือหน่อยนะ", 550, 4],
+  ["ขอพิงหลังตอนร้องเพลงนะ", 600, 4],
+];
 const requests = [
   ["ชั่วคราวไหม?", 1400, 4],
   ["ค้างคืนได้ไหม?", 3200, 13],
@@ -62,13 +89,37 @@ function scheduleDM(ledger) {
 function kindLabel(o) {
   return o.kind==="danger"?"⚠ งานเสี่ยงสูง":o.kind==="gold"?"✦ งานทอง • มีคนแนะนำงานต่อ":o.kind==="referral"?"◆ งานจากคนแนะนำ":"";
 }
+function makeVenueOffers() {
+  const pool = typeof meetPool === "function" ? meetPool() : (cfg.careers || []).filter((c) => c.enabled);
+  return Array.from({ length: 4 }, (_, i) => {
+    const [ask, rate, risk] = venueRequests[(p.day + i + rand(venueRequests.length)) % venueRequests.length];
+    const cid = (p.day * 3 + i) % 14;
+    const cname = cfg.names?.[cid] || clientNames[cid] || "แขก";
+    const c = pool.length ? pool[rand(pool.length)] : null;
+    const prefix = ask.includes("เสี่ย") ? "เสี่ย" : "";
+    const jobTitle = c ? c.name : (cfg.jobs?.[cid] || "ขาประจำ");
+    return {
+      id: 40000 + i,
+      kind: "venue",
+      name: prefix + cname + " · " + jobTitle,
+      ask,
+      rate,
+      risk,
+      portrait: cid,
+      careerId: c?.id,
+      track: c?.track || "",
+    };
+  });
+}
 function book() {
   if (!p.clients) p.clients = { jobs: [], paid: [] };
   const ledger = p.clients;
   if (ledger.date !== p.day) {
     ledger.date = p.day;
     ledger.answers = {};
+    ledger.venueAnswers = {};
     ledger.offers = [];
+    ledger.venueOffers = makeVenueOffers();
     scheduleDM(ledger);
     const specialCount=ledger.offers.length;
     const order = [4, 3, 2, 7, 0, 9, 12, 5, 1, 8, 13, 11, 10, 6,...cfg.jobs.slice(14).map((_,i)=>i+14)];
@@ -108,12 +159,13 @@ function todayPay() {
     .reduce((total, r) => total + r.amount, 0);
 }
 function clientIcon(o){
+ if(o.kind==="venue"&&o.careerId)return personIcon(o.careerId+100)
  const id=({danger:[1101,101,124,120],gold:[142,147,131],referral:[139,140,131]})[o.kind]?.[o.index]
  if(id)return personIcon(id)
  return npc(o.portrait??(o.id%14))
 }
 function clientName(id) {
-  const special=p.clients.offers.find(o=>o.id===id)?.name;
+  const special=(p.clients.offers.find(o=>o.id===id)||p.clients.venueOffers?.find(o=>o.id===id))?.name;
   if(special)return special;
   return (
     (cfg.names?.[id]||clientNames[id]||"ลูกค้า") +
@@ -123,9 +175,14 @@ function clientName(id) {
 }
 function workPay(o){return Math.floor(o.rate*(1+(p.lovers?.length?hasPair(5):0)/100))}
 function currentOffers() {
-  return noWork() || p.done || p.venue || p.ev === "jail"
-    ? []
-    : book().offers.filter((o) => !book().answers[o.id]);
+  if (noWork() || p.done || p.ev === "jail") return [];
+  const ledger = book();
+  if (p.venue) {
+    ledger.venueAnswers ??= {};
+    ledger.venueOffers ??= makeVenueOffers();
+    return ledger.venueOffers.filter((o) => !ledger.venueAnswers[o.id]);
+  }
+  return ledger.offers.filter((o) => !ledger.answers[o.id]);
 }
 function drawGauge(delta = 0) {
   const gain = Math.min(100 - p.risk, delta);
@@ -164,7 +221,7 @@ function drawDM() {
     "dmList",
     offers
       .map((o) => {
-        const pos = book().offers.indexOf(o),
+        const pos = (o.kind === "venue" ? book().venueOffers : book().offers).indexOf(o),
           active = selected === o;
         return (
           '<button class="msg slot' +
@@ -239,24 +296,38 @@ function answerDM(id, day, accept) {
 function decideDM(offer,accept) {
   const id=offer.id;
   const ledger = book();
-  ledger.answers[id] = accept ? "accepted" : "declined";
+  if (offer.kind === "venue") {
+    ledger.venueAnswers ??= {};
+    ledger.venueAnswers[id] = accept ? "accepted" : "declined";
+  } else {
+    ledger.answers[id] = accept ? "accepted" : "declined";
+  }
   if (accept) {
-    if(typeof workStory==="function")workStory(offer);
+    if(offer.kind!=="venue"&&typeof workStory==="function")workStory(offer);
     p.contacts=(p.contacts||0)+rule("connect");p.cash += workPay(offer);
     p.energy -= 10;
     p.risk = clamp(p.risk + offer.risk);
-    ledger.paid.push({ day: p.day, id, amount: workPay(offer) });
+    if (offer.kind === "venue") {
+      ledger.venuePaid ??= [];
+      ledger.venuePaid.push({ day: p.day, id, amount: workPay(offer), careerId: offer.careerId, track: offer.track });
+      if (offer.track) {
+        p.venueTracks ??= {};
+        p.venueTracks[offer.track] = (p.venueTracks[offer.track] || 0) + 1;
+      }
+      if (offer.careerId) p.lastVenueCareer = offer.careerId + 100;
+      p.venueBonusEvents = (p.venueBonusEvents || 0) + 1;
+    } else {
+      ledger.paid.push({ day: p.day, id, amount: workPay(offer) });
+    }
     if(offer.kind==="gold" && p.day<100)ledger.referral=offer.index;
     if(offer.kind==="gold" || offer.kind==="referral")p.contacts+=2;
     p.note =
       clientName(id) +
       " จ่ายแล้ว +" +
       num(workPay(offer)) +
-      " ฿ · งานวันนี้ " +
-      num(todayPay()) +
-      " ฿" + (offer.kind==="gold" ? (p.day<100?" • ได้งานแนะนำวันถัดไป":" • คอนเนคชั่น +2"):"");
+      " ฿" + (offer.kind==="venue" ? " • งานนั่งร้าน" : " · งานวันนี้ " + num(todayPay()) + " ฿" + (offer.kind==="gold" ? (p.day<100?" • ได้งานแนะนำวันถัดไป":" • คอนเนคชั่น +2"):""));
     check();
-  } else p.note = "ปฏิเสธงานของ" + clientName(id) + " แล้ว";
+  } else p.note = "ปฏิเสธคำชวนของ" + clientName(id) + " แล้ว";
 }
 function dmInbox() {
   if(p.venue)return venues();

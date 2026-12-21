@@ -53,12 +53,13 @@ function venues(i=p.venue){
  return button((j<2?'<div class="tile venueArt '+(j?"karaoke":"beach")+'"></div>':artTile("map",1320,226+j*79,262,59))+'<strong><b>'+(j+1)+'</b> '+esc(j?venueName(j):"ชายหาด")+'</strong><span>'+(locked?'🔒':j===i?'✅':num(v)+' ฿')+'</span>',"venues("+j+")",false,i===j?"chosen":"")
  }).join("")+'</div><div class="caption">'+esc(i>p.unlockedVenue?(i>p.unlockedVenue+1?"ผ่านระดับก่อนหน้า • ":"")+venueRules()[i][1]:i?"นั่งประจำ "+num(seatIncome(i))+" ฿/วัน • วันที่รับเงิน DM งดค่าประจำร้าน":"เลือกรับงานจาก DM")+'</div>'+button("➤ เดินทาง","chooseSeat("+i+")",i>p.unlockedVenue,"sun"))
 }
-const COFFEE_PRICE=250,COFFEE_ENERGY=20;
+const COFFEE_PRICE=1500,COFFEE_ENERGY=20,COFFEE_BEAUTY_LOSS=8;
 function buyCoffee(tab=0){
- if(p.done||p.cash<COFFEE_PRICE)return;
+ if(p.done||p.energy>=10||p.cash<COFFEE_PRICE)return;
  p.cash-=COFFEE_PRICE;
  p.coffee=(p.coffee||0)+1;
- p.note="☕ ซื้อกาแฟ 1 แก้ว · เหลือ "+p.coffee+" แก้ว";
+ p.beauty=clamp(p.beauty-COFFEE_BEAUTY_LOSS);
+ p.note="☕ ซื้อกาแฟ 1 แก้ว · สวย −"+COFFEE_BEAUTY_LOSS+" · เหลือ "+p.coffee+" แก้ว";
  sound("coin");
  render();
  shop(tab);
@@ -80,7 +81,7 @@ function services(){
  button("🎟️ มินิเกมหวย","lotto()",p.ticket||!cfg.events.lotto[0]||p.ev==="jail")+
  button("🏋️ ฟิตเนส +"+rule("gym"),"sideAction('gym')",p.trained)+
  button("🏥 คลินิก "+num(rule("clinic"))+" ฿","sideAction('clinic')",p.cash<rule("clinic"))+
- button("☕ ซื้อกาแฟ "+num(COFFEE_PRICE)+" ฿ (มี "+(p.coffee||0)+")","buyCoffee(0)",p.cash<COFFEE_PRICE)+
+ button("☕ ซื้อกาแฟ "+num(COFFEE_PRICE)+" ฿ (อดทน<10 • สวย−"+COFFEE_BEAUTY_LOSS+")","buyCoffee(0)",p.energy>=10||p.cash<COFFEE_PRICE)+
  button("☕ ดื่มกาแฟ +"+COFFEE_ENERGY+" อดทน ("+(p.coffee||0)+")","drinkCoffee(0)",!(p.coffee>0)||p.energy>=100)+"</div>"
 }
 function shop(tab=0,group=0){
@@ -103,7 +104,7 @@ function lotto(){
  screen("raffle",artTile("luck",1,137,552,497)+'<div class="slip"><strong>🎟 เลือกราคาสลาก</strong>'+cfg.tickets.map((v,j)=>button(num(v)+" ฿","draw("+j+")",p.cash<v||p.ticket,"green")).join("")+button("ดูโอกาสถูกรางวัล","lottoDetails()")+'</div>')
 }
 function helpers(){
- screen("helpers",'<h2>🛡 ตัวช่วยลดความเสี่ยง</h2>'+["ทนายความ","สำนักงานบัญชี","บอดี้การ์ด"].map((n,i)=>'<div class="helper">'+artTile("luck",575,272+191*i,237,158)+'<div><strong>'+n+'</strong><small>'+["ลดวันขัง • จ้างเมื่อถูกจับ","ลดเสี่ยง 15 จุด • ยื่นเอกสารให้สรรพากรฟรี 1 ครั้ง","ลดอีเวนต์ร้าย "+cfg.armor+"%"][i]+'</small>'+button([ "ดู 4 ระดับ",p.accountant?"จ้างแล้ว":"จ้าง 8,000 ฿",p.armor?"ใช้เกราะแล้ว":p.owned.includes(7)?"เปิดเกราะ":num(cfg.prices[7])+" ฿"][i],["lawInfo()","accountHelp()","equip(7,1)"][i],i===1?(p.cash<8000||p.accountant):i===2&&(p.armor||!p.owned.includes(7)&&p.cash<cfg.prices[7]),"green")+'</div></div>').join(""))
+ screen("helpers",'<h2>🛡 ตัวช่วยลดความเสี่ยง</h2>'+["ทนายความ","สำนักงานบัญชี","บอดี้การ์ด"].map((n,i)=>'<div class="helper">'+artTile("luck",575,272+191*i,237,158)+'<div><strong>'+n+'</strong><small>'+["ลดวันขัง • จ้างเมื่อถูกจับ","ลดเสี่ยง 15 จุด • ยื่นเอกสารให้สรรพากรฟรี 1 ครั้ง","ลดอีเวนต์ร้าย "+cfg.armor+"%"][i]+'</small>'+button([ "ดู 4 ระดับ",p.accountant?"จ้างแล้ว":"จ้าง 25,000 ฿",p.armor?"ใช้เกราะแล้ว":p.owned.includes(7)?"เปิดเกราะ":num(cfg.prices[7])+" ฿"][i],["lawInfo()","accountHelp()","equip(7,1)"][i],i===1?(p.cash<25000||p.accountant):i===2&&(p.armor||!p.owned.includes(7)&&p.cash<cfg.prices[7]),"green")+'</div></div>').join(""))
 }
 function lawInfo(){show("⚖ ทนายความ",cfg.lawyers.map(([c,d],i)=>'<p>ระดับ '+(i+1)+' • '+num(c)+' ฿ • ลด '+d+' วัน</p>').join(""))}
-function accountHelp(){if(p.cash>=8000&&!p.accountant&&p.ev!=="jail"){p.accountant=true;p.cash-=8000;p.risk=clamp(p.risk-15);p.note="สำนักงานบัญชี • ความเสี่ยงเหลือ "+p.risk+"%";render()}}
+function accountHelp(){if(p.cash>=25000&&!p.accountant&&p.ev!=="jail"){p.accountant=true;p.cash-=25000;p.risk=clamp(p.risk-15);p.note="สำนักงานบัญชี • ความเสี่ยงเหลือ "+p.risk+"%";render()}}

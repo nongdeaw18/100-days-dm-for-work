@@ -100,7 +100,8 @@ function rollNPC(slot){
  let x=rand(groups.reduce((s,g)=>s+g.w,0)),list=groups.find(g=>(x-=g.w)<0).list
  const old=r.cards[slot]
  if(list.length>1)list=list.filter(c=>c.id!==old?.id)
- const c=list[rand(list.length)]
+ const weightedList=list.flatMap(c=>Array(1+Math.min(3,p.venueTracks?.[c.track]||0)).fill(c))
+ const c=weightedList[rand(weightedList.length)]
  let id=c.id+100
  while(p.lovers.includes(id))id+=1000
  const names=nicknames.filter(n=>n!==old?.name&&!p.lovers.some(j=>p.links[j].name===n))

@@ -8,10 +8,10 @@ function venueName(i){
  return !name||name===old[i]?venueLabels[i]:name
 }
 function venueRules(){
- const jobs=p.clients?.paid?.length||0
+ const jobs=(p.clients?.paid?.length||0)+(p.clients?.venuePaid?.length||0)
  return [
  [true,'เลือกงานจาก DM'],
- [jobs>=3||p.tier>=2,'รับงาน '+Math.min(jobs,3)+'/3 ครั้ง หรือคลาส 2'],
+ [jobs>=3||p.tier>=2,'รับงาน/ดูแลลูกค้า '+Math.min(jobs,3)+'/3 ครั้ง หรือคลาส 2'],
  [p.beauty>=45&&p.tier>=2,'สวย 45 • คลาส 2'],
  [p.beauty>=55&&p.iq>=35&&[0,1].includes(p.dress),'สวย 55 • ฉลาด 35 • สูทชมพูหรือชุดปาร์ตี้'],
  [p.beauty>=65&&p.energy>=50&&p.cash>=5000,'สวย 65 • อดทน 50 • มีเงิน 5,000 ฿'],

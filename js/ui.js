@@ -163,7 +163,7 @@ function eventVisible(){
   return pendingSpecial() && (p.ev==="jail" || p.deferredEvent!==p.day+":"+p.ev);
 }
 function laterEvent(){
-  if(["jail","pressure","collision"].includes(p.ev) || !eventVisible())return;
+  if(["jail","pressure","collision"].includes(p.ev) || forcedWorstChoice()>=0 || !eventVisible())return;
   p.deferredEvent=p.day+":"+p.ev;
   render();
 }
@@ -198,16 +198,18 @@ function drawSpecial(){
     return;
   }
   const e=cfg.events[p.ev];
-  pop.dataset.tone=e[4]?"bad":"good";
-  $("later").hidden=jail||["pressure","collision"].includes(p.ev);
+  const forced=forcedWorstChoice();
+  const req=specialStatReq();
+  pop.dataset.tone=e[4]||forced>=0?"bad":"good";
+  $("later").hidden=jail||["pressure","collision"].includes(p.ev)||forced>=0;
   $("tag").textContent=e[1];
   html("bubble", p.ev==="audit"?esc(e[2]):(p.ev==="collision"?bonds().pair.map(personIcon).join(""):(jail||p.ev==="gift"||!p.lovers.length?npc(jail?15:p.ev==="gift"?14:p.day%14):personIcon(p.lovers[0])))+esc(e[2]));
-  $("story").textContent=storyText();
+  $("story").textContent=storyText()+(forced>=0?" • ⚠ ค่าพลังไม่พอ (ต้อง สวย "+req.beauty+" · อดทน "+req.energy+" · ฉลาด "+req.iq+" · ดวง "+req.luck+") บังคับเลือกทางที่เสี่ยงที่สุด!":"");
   if(!jail)showCast();
   const options=jail?[["⚖️","จ้างทนาย","เลือก 4 ระดับ"],["💸","ประกันตัว",num(legalFee(15000))+" ฿ · ฉลาด ≥40"],["🔒","รอปล่อยตัว","ข้าม 8 วัน"]]:
     p.ev==="lotto"?cfg.tickets.map(n=>["🎟️","ซื้อสลาก",num(n)+" ฿"]):eventOptions();
   html("cards",options.map((a,i)=>card(a,i,jail?"jailChoice":"act",
-     (chapter()&&p.cash+a[2]<0)||(p.ev==="exposure"&&i===0&&!p.protection)||(p.ev==="audit"&&p.cash+a[2]<0)||(jail&&i===1&&(p.iq<40||p.cash<legalFee(15000)))||(p.ev==="lotto"&&p.cash<cfg.tickets[i]))).join(""));
+     forced>=0 ? i!==forced : ((chapter()&&p.cash+a[2]<0)||(p.ev==="exposure"&&i===0&&!p.protection)||(p.ev==="audit"&&p.cash+a[2]<0)||(jail&&i===1&&(p.iq<40||p.cash<legalFee(15000)))||(p.ev==="lotto"&&p.cash<cfg.tickets[i])))).join(""));
 }
 function render() {
   modal.close();
@@ -554,6 +556,10 @@ async function init() {
         isNew=!saved;
         p=saved||fresh(account.name);
 
+      }else if(rtdbSaveEnabled){
+        const saved=await enterRTDB(n,pass);
+        isNew=!saved;
+        p=saved||fresh(n);
       }else{
         if(pass&&!await localLogin(n,pass))return gameNotice('ชื่อนี้มีผู้ใช้แล้วและรหัสผ่านไม่ตรงกัน');
         if(!pass)key='DmLocal:'+n.normalize('NFC').toLowerCase()+':save';

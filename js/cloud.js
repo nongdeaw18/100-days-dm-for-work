@@ -1,6 +1,6 @@
 // Save JSON as a string to preserve sparse event arrays, literal nulls and custom keys in RTDB.
 const cloudEnabled=!!(FIREBASE.apiKey && FIREBASE.databaseURL && FIREBASE.accountsURL);
-let online=false, account=null,etag='', pendingSave='',lastSave='',saving=false,conflict=false, retryTimer;
+let online=false, account=null, rtdbAccount=null, etag='', pendingSave='',lastSave='',saving=false,conflict=false, retryTimer;
 const rtdbOrigin=()=>{
  if(!FIREBASE.databaseURL)return '';
  try{
@@ -9,6 +9,7 @@ const rtdbOrigin=()=>{
   return u.origin;
  }catch{return ''}
 };
+const rtdbSaveEnabled=!cloudEnabled && !!rtdbOrigin();
 const endpoint=()=> {
  const u=new URL(FIREBASE.databaseURL);
  if(u.protocol!=='https:'||!/(\.firebaseio\.com|\.firebasedatabase\.app)$/.test(u.hostname)||u.pathname!=='/'||u.search||u.hash)throw Error('databaseURL');
@@ -67,12 +68,58 @@ function prepareLogin(){
  if(cloudEnabled){
   $('pass').hidden=false;
   $('pass').required=true;
+ }else if(rtdbSaveEnabled){
+  $('pass').hidden=false;
+  $('pass').required=false;
+  $('pass').minLength=0;
+  $('pass').placeholder='รหัสผ่าน (ไม่บังคับ)';
+  if(!$('user').value.trim())$('user').value=localStorage.getItem('lastPlayer')||randomGuestName();
+  document.querySelector('.hint').textContent='บันทึกออนไลน์ฟรี (Firebase) • ใช้ชื่อเดิมเพื่อเล่นต่อข้ามเครื่องได้';
  }else{
   $('pass').hidden=true;
   $('pass').required=false;
   if(!$('user').value.trim())$('user').value=localStorage.getItem('lastPlayer')||randomGuestName();
   document.querySelector('.hint').textContent='เล่นในเครื่อง • สุ่มชื่อให้อัตโนมัติ (แก้ชื่อได้) • ไม่ต้องใส่รหัสผ่าน';
  }
+}
+async function hashPass(pass,salt){
+ const k=await crypto.subtle.importKey('raw',new TextEncoder().encode(pass),'PBKDF2',false,['deriveBits']);
+ return Array.from(new Uint8Array(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:new TextEncoder().encode(salt),iterations:600000},k,256))).join('.');
+}
+function rtdbPlayerKey(name){
+ return encodeURIComponent(name.normalize('NFC').toLowerCase().replace(/[.#$\[\]/]/g,'_'));
+}
+function rtdbPlayerURL(name){
+ return rtdbOrigin()+'/players/'+rtdbPlayerKey(name)+'.json';
+}
+async function enterRTDB(n,pass){
+ const id='DmLocal:'+n.normalize('NFC').toLowerCase();
+ key=id+':save';
+ const localSaved=JSON.parse(localStorage.getItem(key)||'null');
+ try{
+  const res=await fetch(rtdbPlayerURL(n),{cache:'no-store',signal:AbortSignal.timeout(8000)});
+  if(res.ok){
+   const rec=await res.json();
+   if(rec&&typeof rec==='object'){
+    if(rec.passHash){
+     if(!pass||await hashPass(pass,rec.salt||'')!==rec.passHash)throw Error('DENIED');
+    }
+    const cloudSaved=typeof rec.data==='string'?JSON.parse(rec.data):rec.data;
+    rtdbAccount={name:rec.name||n,salt:rec.salt||'',passHash:rec.passHash||''};
+    if(cloudSaved&&typeof cloudSaved.day==='number'){
+     if(localSaved&&localSaved.day>cloudSaved.day)return localSaved;
+     return cloudSaved;
+    }
+   }
+  }
+ }catch(e){
+  if(e?.message==='DENIED')throw e;
+ }
+ if(pass&&!await localLogin(n,pass))throw Error('DENIED');
+ const salt=pass?(localStorage.getItem(id+':salt')||crypto.randomUUID()):'';
+ const passHash=pass?await hashPass(pass,salt):'';
+ rtdbAccount={name:n,salt,passHash};
+ return localSaved;
 }
 async function localLogin(n,pass){
  const id='DmLocal:'+n.normalize('NFC').toLowerCase(),salt=localStorage.getItem(id+':salt')||crypto.randomUUID();
@@ -105,6 +152,14 @@ function statusCloud(text){
  const b=$('cloudState');b.hidden=!text;b.textContent=text;
 }
 function queueCloud(data){
+ if(rtdbSaveEnabled&&rtdbAccount){
+  if(data===lastSave&&!pendingSave&&!saving)return;
+  pendingSave=data;
+  statusCloud('☁ กำลังบันทึก');
+  clearTimeout(retryTimer);
+  retryTimer=setTimeout(syncNow,600);
+  return;
+ }
  if(!account||key!=='DmWork17:'+account.uid||!etag)return;
  if(data===lastSave&&!pendingSave&&!saving)return;
  pendingSave=data;
@@ -113,6 +168,22 @@ function queueCloud(data){
 }
 async function syncNow(){
  if(saving||!pendingSave)return;
+ if(rtdbSaveEnabled&&rtdbAccount){
+  saving=true;
+  try{
+   while(pendingSave){
+    const sent=pendingSave;
+    const payload={name:rtdbAccount.name,salt:rtdbAccount.salt||'',passHash:rtdbAccount.passHash||'',updatedAt:Date.now(),data:sent};
+    await request(rtdbPlayerURL(rtdbAccount.name),{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+    lastSave=sent;
+    if(pendingSave===sent)pendingSave='';
+   }
+   statusCloud('');
+  }catch{
+   statusCloud('☁ บันทึกออนไลน์ไม่สำเร็จ • แตะลองใหม่');
+  }finally{saving=false}
+  return;
+ }
  if(conflict)return gameNotice('เซฟถูกเปลี่ยนจากอีกหน้าต่าง กรุณาเปิดใหม่เพื่อโหลดเซฟหลัก สำเนาล่าสุดอยู่ในเครื่อง');
  saving=true;
  try{

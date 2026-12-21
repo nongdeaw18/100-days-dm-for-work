@@ -96,6 +96,34 @@ function fresh(name) {
     done: 0,
   };
 }
+function specialStatReq() {
+  const v = p.venue || 0;
+  return {
+    beauty: Math.min(85, 50 + v * 5),
+    energy: Math.min(75, 35 + v * 5),
+    iq: Math.min(80, 45 + v * 5),
+    luck: Math.min(75, 40 + v * 5),
+  };
+}
+function forcedWorstChoice() {
+  if (p.ev === "dm" || p.ev === "jail" || p.ev === "lotto") return -1;
+  const options = eventOptions();
+  if (!options || options.length < 2) return -1;
+  const req = specialStatReq();
+  const lack = p.beauty < req.beauty || p.energy < req.energy || p.iq < req.iq || p.luck < req.luck;
+  if (!lack) return -1;
+  const risks = options.map((a) => Number(a[3] || 0));
+  const maxR = Math.max(...risks), minR = Math.min(...risks);
+  let worstIdx = 0;
+  options.forEach((a, i) => {
+    const cur = options[worstIdx];
+    const rA = Number(a[3] || 0), rC = Number(cur[3] || 0);
+    const mA = Number(a[2] || 0), mC = Number(cur[2] || 0);
+    if (rA > rC || (rA === rC && mA < mC)) worstIdx = i;
+  });
+  if (maxR === minR && Number(options[worstIdx][2] || 0) >= 0) return -1;
+  return worstIdx;
+}
 function eventOptions(){
  const choices=cfg.events[p.ev][6];
  if(p.ev!=="audit"||!p.accountant)return choices;
@@ -117,8 +145,9 @@ function incomingCustomerCareer() {
   const offerCareerIds = (p.clients?.offers || [])
     .map((o) => ({ danger: [1101, 101, 124, 120], gold: [142, 147, 131], referral: [139, 140, 131] })[o.kind]?.[o.index])
     .filter(Boolean);
+  const venueOfferIds = (p.clients?.venueOffers || []).map((o) => o.careerId ? o.careerId + 100 : 0).filter(Boolean);
   const cardIds = Object.values(p.rolls?.cards || {}).map((x) => x?.j).filter(Boolean);
-  const pool = [...offerCareerIds, ...cardIds]
+  const pool = [...(p.lastVenueCareer ? [p.lastVenueCareer] : []), ...venueOfferIds, ...offerCareerIds, ...cardIds]
     .map((j) => ({ c: typeof career === "function" ? career(j) : null, label: "" }))
     .filter((x) => x.c);
   if (pool.length) return pool[rand(pool.length)];
@@ -154,6 +183,8 @@ function pickVenueCareerEvent(specials) {
     let w = 1;
     if (venuePrefs.includes(k)) w += 3;
     if (trackPrefs.includes(k)) w += 3;
+    if (cfg.events[k]?.[4]) w += 5;
+    if ((cfg.events[k]?.[6] || []).some((a) => Number(a[2] || 0) < 0)) w += 4;
     if (c?.tier >= 5 && ["gift", "audit", "scam"].includes(k)) w += 2;
     return [k, w];
   });
@@ -172,19 +203,20 @@ function chooseEvent() {
     let [on, , , , bad] = cfg.events[k];
     return (
       on && !cfg.paths?.[k] && !["pressure","milestone","faith","collision","exposure"].includes(k) &&
-      (k !== "audit" || p.cash >= 20000) &&
+      (k !== "audit" || p.cash >= 4000) &&
       k !== "jail" &&
-      (!bad || p.day - p.last > 1 || p.risk >= cfg.stormRisk) &&
       (!bad || !p.armor || rand(100) >= cfg.armor) &&
       (k !== "collision" || p.lovers.length >= 2) &&
       (k !== "cross" || new Set(p.lovers.map((j) => career(j)?.track??j%4)).size > 1) &&
-      (k !== "scam" || p.cash >= cfg.scamMin)
+      (k !== "scam" || p.cash >= Math.min(cfg.scamMin, 3000))
     );
   });
   const specials=pool.filter(k=>k!=="dm");
   const stayedDays = p.day - (p.venueDay ?? 1);
-  const specialChance = p.venue > 0 ? (stayedDays <= 3 ? 70 : 45) : 25;
+  const venueBoost = p.venue > 0 ? Math.min(25, (p.venueBonusEvents || 0) * 10) : 0;
+  const specialChance = p.venue > 0 ? Math.min(92, (stayedDays <= 3 ? 80 : 65) + venueBoost) : 60;
   p.ev = special || (!p.played && stayedDays >= 1 && specials.length && rand(100)<specialChance ? pickVenueCareerEvent(specials) : "dm");
+  if (p.ev !== "dm") p.venueBonusEvents = 0;
   if(!special&&cfg.events[p.ev][4]&&strongMystic()&&rand(100)<30){p.note+=" • มีคนเตือนล่วงหน้า";p.ev="dm"}
   delete p.deferredEvent;
   if (cfg.events[p.ev][4]) p.last = p.day;
@@ -268,11 +300,13 @@ function strike() {
 function act(i) {
   if (p.done || p.played || p.ev === "jail") return;
   if (p.ev === "lotto") return draw(i);
-  if(cfg.paths?.[p.ev] && (p.cash+eventOptions()[i][2]<0||!eventVisible()))return;
-  if(staleStory()||p.ev==="exposure"&&(i===0&&!p.protection||i!==1&&noWork()))return;
+  const forced = forcedWorstChoice();
+  if (forced >= 0 && i !== forced) return;
+  if(forced < 0 && cfg.paths?.[p.ev] && (p.cash+eventOptions()[i][2]<0||!eventVisible()))return;
+  if(staleStory()||(forced < 0 && p.ev==="exposure"&&(i===0&&!p.protection||i!==1&&noWork())))return;
   let [, label, m, r, a = 0, b = 0, c = 0, d = 0, end] = eventOptions()[i];
   if(p.ev==="audit"){
-    if(p.cash+m<0)return;
+    if(forced < 0 && p.cash+m<0)return;
     if(i===0)p.accountant=false;
   }
   p.played = true;
