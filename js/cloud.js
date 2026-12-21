@@ -70,7 +70,7 @@ function prepareLogin(){
  }else{
   $('pass').hidden=true;
   $('pass').required=false;
-  if(!$('user').value.trim())$('user').value=randomGuestName();
+  if(!$('user').value.trim())$('user').value=localStorage.getItem('lastPlayer')||randomGuestName();
   document.querySelector('.hint').textContent='เล่นในเครื่อง • สุ่มชื่อให้อัตโนมัติ (แก้ชื่อได้) • ไม่ต้องใส่รหัสผ่าน';
  }
 }

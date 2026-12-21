@@ -236,7 +236,7 @@ function dash(i) {
     '<div class="row"><small id="status">' +
       (online ? "Firebase" : "Local") +
       "</small>" +
-      (cloudEnabled&&account?.admin?button("จัดการผู้เล่น","managePlayers()"):"") +
+      (!cloudEnabled||account?.admin?button("👥 จัดการผู้เล่น","managePlayers()"):"") +
       button("Import JSON","dash(3)") + button("Export JSON","exportData()") + button("💾 บันทึก", "commit()") +
       '</div><div class="dash"><select aria-label="หมวดตั้งค่า" onchange="dash(+this.value)">' +
       ["🏠 ภาพรวม", "⚙ ตั้งค่าหลัก", "📆 อีเวนต์", "🗂 ข้อมูล JSON",...toolsTabs]
@@ -362,18 +362,76 @@ function sideAction(k){
 function incomeDM(j){if(career(j))return partnerIncome(j);return rule('income')+(j%4)*50+(p.levels?.[j]||0)*rule('plusIncome')}
 
 async function managePlayers(query='',start=0){
- if(!cloudEnabled||!account?.admin)return;
+ if(cloudEnabled&&!account?.admin)return;
  show('จัดการผู้เล่น',button('‹ กลับแดชบอร์ด','dash(0)')+
- '<form id="findUser"><input aria-label="ชื่อผู้เล่น" placeholder="ค้นหาบางส่วนของชื่อ" maxlength="22"><button class="gold">ค้นหา</button></form><small>รหัสผ่านถูกปกป้องและเปิดดูไม่ได้</small><div id="results">กำลังโหลด…</div>');
+ '<form id="findUser"><input aria-label="ชื่อผู้เล่น" placeholder="ค้นหาบางส่วนของชื่อ" maxlength="22"><button class="gold">ค้นหา</button></form><small>'+(cloudEnabled?'รหัสผ่านถูกปกป้องและเปิดดูไม่ได้':'จัดการบัญชีในเครื่อง (localStorage) และกระดานคะแนนออนไลน์')+'</small><div id="results">กำลังโหลด…</div>');
  const form=$('findUser'),box=$('results');
  form.elements[0].value=query;
  form.onsubmit=e=>{e.preventDefault();managePlayers(form.elements[0].value)};
+ const add=(node,text,fn)=>{
+  const btn=document.createElement('button');btn.textContent=text;btn.onclick=fn;node.append(btn);
+ };
+ if(!cloudEnabled){
+  try{
+   const q=query.trim().toLowerCase();
+   const map=new Map();
+   for(let i=0;i<localStorage.length;i++){
+    const k=localStorage.key(i);
+    if(!k||!k.startsWith('DmLocal:')||!k.endsWith(':save'))continue;
+    try{
+     const s=JSON.parse(localStorage.getItem(k)||'null');
+     if(!s?.name)continue;
+     const norm=k.slice(8,-5);
+     map.set(norm,{norm,name:s.name,day:s.day||1,cash:s.cash||0,local:true,board:false});
+    }catch{}
+   }
+   const lbBase=typeof rtdbOrigin==='function'?rtdbOrigin():'';
+   if(lbBase){
+    try{
+     const data=await (await fetch(lbBase+'/leaderboard.json',{cache:'no-store'})).json();
+     if(data&&typeof data==='object'){
+      for(const [rtdbKey,v] of Object.entries(data)){
+       if(!v?.name)continue;
+       const norm=v.name.normalize('NFC').toLowerCase();
+       const cur=map.get(norm)||{norm,name:v.name,local:false};
+       cur.board=true;cur.rtdbKey=rtdbKey;cur.points=v.points;cur.updatedAt=v.updatedAt;
+       map.set(norm,cur);
+      }
+     }
+    }catch{}
+   }
+   const list=[...map.values()].filter(u=>!q||u.name.toLowerCase().includes(q));
+   box.textContent='พบ '+list.length+' ยูสเซอร์';
+   list.slice(start,start+20).forEach(x=>{
+    const row=document.createElement('section');
+    const info=[x.local?'ในเครื่อง (วันที่ '+x.day+')':'',x.board?'กระดานคะแนน ('+(x.points??0)+' คะแนน)':''].filter(Boolean).join(' • ');
+    row.innerHTML='<strong>'+esc(x.name)+'</strong><small>'+esc(info)+(x.updatedAt?' • '+new Date(x.updatedAt).toLocaleString('th-TH'):'')+'</small>';
+    add(row,'ลบยูสเซอร์',async()=>{
+     if(!await gameConfirm('ลบยูสเซอร์ “'+x.name+'” และข้อมูลเซฟทั้งหมดถาวรใช่ไหม?'))return;
+     if(x.local){
+      localStorage.removeItem('DmLocal:'+x.norm+':save');
+      localStorage.removeItem('DmLocal:'+x.norm+':salt');
+      localStorage.removeItem('DmLocal:'+x.norm+':hash');
+      if((localStorage.getItem('lastPlayer')||'').normalize('NFC').toLowerCase()===x.norm)localStorage.removeItem('lastPlayer');
+     }
+     const board=JSON.parse(localStorage.dmBoard||'[]').filter(b=>b.name.normalize('NFC').toLowerCase()!==x.norm);
+     localStorage.dmBoard=JSON.stringify(board);
+     if(lbBase){
+      const k=x.rtdbKey||encodeURIComponent(x.norm.replace(/[.#$\[\]/]/g,'_'));
+      await fetch(lbBase+'/leaderboard/'+k+'.json',{method:'DELETE'}).catch(()=>{});
+     }
+     managePlayers(query,0);
+    });
+    box.append(row);
+   });
+   if(start)add(box,'ก่อนหน้า',()=>managePlayers(query,start-20));
+   if(start+20<list.length)add(box,'ถัดไป',()=>managePlayers(query,start+20));
+  }catch{box.textContent='อ่านรายชื่อผู้เล่นไม่สำเร็จ'}
+  return;
+ }
  try{
   const {total,users}=await api({action:'search',query,start});
   box.textContent='พบ '+total+' บัญชี';
-  const add=(node,text,fn)=>{
-   const btn=document.createElement('button');btn.textContent=text;btn.onclick=fn;node.append(btn);
-  };
   users.forEach(x=>{
    const row=document.createElement('section');
    row.innerHTML='<strong>'+esc(x.name)+'</strong><small>เข้าเล่นล่าสุด '+new Date(x.last).toLocaleString('th-TH')+'</small>';

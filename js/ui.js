@@ -566,6 +566,7 @@ async function init() {
     delete p.look; delete p.stature; p.frame??=1; p.tint??=0;
     if(![0,1,2].includes(p.eyeStyle))p.eyeStyle=1;
     $("pass").value = "";
+    localStorage.lastPlayer = n;
     $("welcome").hidden = true;
     main.hidden = false;
     syncPartners();
