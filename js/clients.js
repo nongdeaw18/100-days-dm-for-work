@@ -392,6 +392,9 @@ function decideDM(offer,accept) {
         num(payAmount) +
         " ฿" + (offer.kind==="venue" ? " • งานนั่งร้าน" : " · งานวันนี้ " + num(todayPay()) + " ฿" + (offer.kind==="gold" ? (p.day<100?" • ได้งานแนะนำวันถัดไป":" • คอนเนคชั่น +2"):""));
     }
+    if(offer.kind==="danger" || ["สายลุย","ท้องถิ่นและอิทธิพล"].includes(offer.track)){
+      p.roughJobs = (p.roughJobs || 0) + 1;
+    }
     p.workBurst = (p.workBurst || 0) + 1;
     p.workBurstTarget ??= 2 + rand(2);
     if (p.workBurst >= p.workBurstTarget && !p.done && p.ev !== "jail" && typeof triggerWorkEvent === "function") {

@@ -311,7 +311,8 @@ function pickVenueCareerEvent(specials) {
     if (venuePrefs.includes(k)) w += 3;
     if (trackPrefs.includes(k)) w += 3;
     if (v > 0 && ["wife_hunt", "bar_fight", "gossip"].includes(k)) w += 6;
-    if (cfg.events[k]?.[4]) w += 5;
+    if (cfg.events[k]?.[4]) w += 5 + (typeof roughPartnerCount === "function" ? roughPartnerCount() * 4 : 0) + Math.min(8, (p.roughJobs || 0) * 2);
+    if (["danger", "bar_fight", "mule", "storm", "scam"].includes(k) && (typeof hasRoughPartner === "function" && hasRoughPartner() || (p.roughJobs || 0) >= 2)) w += 6;
     if ((cfg.events[k]?.[6] || []).some((a) => Number(a[2] || 0) < 0)) w += 4;
     if (c?.tier >= 5 && ["gift", "audit", "scam"].includes(k)) w += 2;
     return [k, w];
@@ -386,6 +387,7 @@ function triggerWorkEvent(offer) {
     const weighted = activePool.map((k) => {
       const bad = !!cfg.events[k]?.[4];
       let w = bad ? Math.max(1, Math.round(4 * s.badWeightMult)) : (s.retreating ? 6 : 2);
+      if (bad && (typeof hasRoughPartner === "function" && hasRoughPartner() || (p.roughJobs || 0) >= 2)) w += 5 + (typeof roughPartnerCount === "function" ? roughPartnerCount() * 3 : 0);
       if (offer?.kind === "danger" && bad) w += 4;
       if (offer?.kind === "venue" && ["wife_hunt", "bar_fight", "gossip"].includes(k)) w += 3;
       return [k, w];

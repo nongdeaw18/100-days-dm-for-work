@@ -105,7 +105,8 @@ function pickLife(){
   if(n===60)weight*=4
   if(bad&&p.armor)weight*=Math.max(0,1-cfg.armor/100)
   if(n<=8&&p.venue)weight*=2
-  if(n>=25&&n<=32&&(p.day-s.hazard<=5||greyLink()!=null))weight*=3
+  if(n>=25&&n<=32&&(p.day-s.hazard<=5||greyLink()!=null||(typeof hasRoughPartner==="function"&&hasRoughPartner())||(p.roughJobs||0)>=2))weight*=3
+  if([8,20,23,24].includes(n)&&((typeof hasRoughPartner==="function"&&hasRoughPartner())||(p.roughJobs||0)>=2))weight*=3
   if([17,33].includes(n)&&[1,2,4].includes(p.dress))weight*=3
   if(n===31||dual(n))weight*=2
   if(s.seen[n])weight/=3
