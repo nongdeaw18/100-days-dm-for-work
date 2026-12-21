@@ -2,7 +2,7 @@ function finish(n = 0) {
   if (n && p.day <= 20) return false;
   if (n && !cfg.enabled[n - 1]) return false;
   p.done = n || 100;
-  p.note = n ? cfg.ends[n - 1] : "ครบ 100 วัน";
+  p.note = n ? cfg.ends[n - 1] : "คุณได้พบกับชีวิตใหม่ บทเรียนนี้จะสอนให้คุณรู้ว่าชีวิตต้องใช้อย่างมีคุณค่า";
   return true;
 }
 function check() {

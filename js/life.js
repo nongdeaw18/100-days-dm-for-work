@@ -138,14 +138,14 @@ function lifeAct(n,i){
   s.wage=Math.min(3000,Math.max(600,s.wage+({shop:300,job:300,raise:450,brand:700,degree:600})[action]))
   msg='รายได้ประจำ '+num(s.wage)+' ฿/วัน'
  }
- if(action==='retire'){p.done=100;p.note='วันที่ไม่ต้องรอ DM อีกต่อไป';s.retired=true}
+ if(action==='retire'){p.cash+=15000;p.risk=0;p.note='สำเร็จการศึกษาและงานมั่นคง (เล่นต่อจนครบ 100 วัน)';s.retired=true}
  if(next&&(![40].includes(next)||s.cleared))plan(next,3+rand(3),n)
  if([26,29].includes(n)&&i===2&&!p.rose&&(p.day>=45||p.unlockedVenue>=4)&&rand(100)<15){p.rose=p.day;msg='กุหลาบดำ • ดูเมนูสุขภาพภายใน 19 วัน'}
  if(msg)p.note+=' • '+msg
  logLife(cfg.events[p.ev][1]+' — '+p.note)
 }
 const courses=['การศึกษานอกระบบ','ภาษาอังกฤษ','ภาษาจีน','คอมพิวเตอร์','การตลาดออนไลน์','การเงินและบัญชี','บริหารธุรกิจ','มหาวิทยาลัย']
-const fees=[500,1500,2500,3000,5000,6000,15000,35000]
+const fees=[2500,6000,10000,12000,20000,25000,50000,120000]
 function learn(j){
  if(catchUp())return render()
  const s=life(),cost=j===8?0:fees[j]
