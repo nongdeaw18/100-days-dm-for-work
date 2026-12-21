@@ -77,7 +77,7 @@ function eligible(n,queued=false){
  case 57:return k>=40&&s.help>=2
  case 58:return s.classes>=10&&!!s.school[7]&&!s.degree
  case 59:return s.brand||s.shop&&s.worked>=4
- case 60:return k>=40&&s.wage>=600&&s.worked>=5
+ case 60:return p.day>=90&&k>=40&&s.wage>=600&&s.worked>=5&&!!s.degree&&p.lovers.length>=1
  default:return true
  }
 }
@@ -138,7 +138,10 @@ function lifeAct(n,i){
   s.wage=Math.min(3000,Math.max(600,s.wage+({shop:300,job:300,raise:450,brand:700,degree:600})[action]))
   msg='รายได้ประจำ '+num(s.wage)+' ฿/วัน'
  }
- if(action==='retire'){p.cash+=15000;p.risk=0;p.note='สำเร็จการศึกษาและงานมั่นคง (เล่นต่อจนครบ 100 วัน)';s.retired=true}
+ if(action==='retire'){
+  if(p.day>=90){p.done=100;p.note='คุณได้พบกับชีวิตใหม่ บทเรียนนี้จะสอนให้คุณรู้ว่าชีวิตต้องใช้อย่างมีคุณค่า';s.retired=true}
+  else{p.cash+=15000;p.risk=0;p.note='สำเร็จการศึกษาและงานมั่นคง (ต้องอยู่ถึงวันที่ 90+ จึงจะจบเส้นทางนี้ได้)'}
+ }
  if(next&&(![40].includes(next)||s.cleared))plan(next,3+rand(3),n)
  if([26,29].includes(n)&&i===2&&!p.rose&&(p.day>=45||p.unlockedVenue>=4)&&rand(100)<15){p.rose=p.day;msg='กุหลาบดำ • ดูเมนูสุขภาพภายใน 19 วัน'}
  if(msg)p.note+=' • '+msg
@@ -146,10 +149,25 @@ function lifeAct(n,i){
 }
 const courses=['การศึกษานอกระบบ','ภาษาอังกฤษ','ภาษาจีน','คอมพิวเตอร์','การตลาดออนไลน์','การเงินและบัญชี','บริหารธุรกิจ','มหาวิทยาลัย']
 const fees=[2500,6000,10000,12000,20000,25000,50000,120000]
+function courseRule(j){
+ const s=life()
+ switch(j){
+  case 0:return [true,'']
+  case 1:return [p.tier>=2||s.classes>=1,'ต้องคลาส 2 หรือเรียนแล้ว 1 ครั้ง']
+  case 2:return [p.tier>=2&&((p.unlockedVenue||0)>=2||p.lovers.length>=1),'ต้องคลาส 2 และปลดล็อกด่าน 3 หรือมีแฟน/กิ๊ก']
+  case 3:return [p.iq>=48,'ต้องฉลาด ≥ 48']
+  case 4:return [(p.unlockedVenue||0)>=3||(p.contacts||0)>=8,'ต้องปลดล็อกด่าน 4 หรือคอนเนคชั่น ≥ 8']
+  case 5:return [p.tier>=3&&(p.lovers.some(k=>(career(k)?.tier||0)>=3)||s.classes>=4),'ต้องคลาส 3 และมีคู่ระดับ 3+ หรือเรียน 4 ครั้ง']
+  case 6:return [(p.unlockedVenue||0)>=4&&p.lovers.length>=1,'ต้องปลดล็อกด่าน 5 และมีแฟน/กิ๊กอย่างน้อย 1 คน']
+  case 7:return [p.day>=90&&s.classes>=6&&p.lovers.some(k=>lv(k)>=4),'ต้องถึงวันที่ 90+, เรียน 6 ครั้ง และมีคู่เลเวล +4']
+  default:return [true,'']
+ }
+}
 function learn(j){
  if(catchUp())return render()
  const s=life(),cost=j===8?0:fees[j]
- if(p.done||p.ev==='jail'||s.actionDay===p.day||p.energy<=6||cost>p.cash||cost==null)return
+ const [unlocked]=courseRule(j)
+ if(p.done||p.ev==='jail'||s.actionDay===p.day||p.energy<=6||cost>p.cash||cost==null||!unlocked)return
  p.energy-=6;p.cash-=cost;s.actionDay=p.day
  if(j===8){s.help++;changeK(8);p.note='ช่วยงานชุมชน';if(s.help===1)plan(49,4)}
  else{
@@ -172,7 +190,10 @@ function journal(){
  const s=life()
  show('📖 สมุดชีวิต', '<div class="lifeSummary"><b>'+moodPath()+'</b> · วันที่ '+p.day+'<br>เรียน '+s.classes+' ครั้ง · ภาษา '+s.lang+'/10 · ต่อเนื่อง '+s.streak+'/7 วัน<br>หลักฐาน '+s.proof+' ชิ้น · รายได้ประจำ '+num(s.wage)+' ฿/วัน<br>'+num(p.cash)+' ฿ • อดทน '+p.energy+'</div>'+
  '<p>'+(s.actionDay===p.day?'วันนี้ทำกิจกรรมแล้ว':p.energy<=6?'พักเพิ่มความอดทนก่อน':'เลือกได้วันละ 1 กิจกรรม • ใช้อดทน 6')+'</p>'+
- '<details open><summary>เรียนและทำกิจกรรม</summary>'+[...courses,'อาสาช่วยชุมชน'].map((label,i)=>button(label+' · '+(fees[i]?num(fees[i])+' ฿':'ฟรี'),'learn('+i+')',p.done||s.actionDay===p.day||p.energy<=6||p.cash<(fees[i]||0))).join('')+'</details>'+
+ '<details open><summary>เรียนและทำกิจกรรม</summary>'+[...courses,'อาสาช่วยชุมชน'].map((label,i)=>{
+  const [ok,why]=courseRule(i)
+  return button(label+' · '+(fees[i]?num(fees[i])+' ฿':'ฟรี')+(ok?'':'<small>🔒 '+why+'</small>'),'learn('+i+')',p.done||s.actionDay===p.day||p.energy<=6||p.cash<(fees[i]||0)||!ok)
+ }).join('')+'</details>'+
  '<p>เรียนภาษาช่วยเปิดงานล่าม เรียนการตลาดหรือบริหารเพื่อเริ่มร้านค้า เรียนครบ 10 ครั้งรวมมหาวิทยาลัยเพื่อรับโอกาสจบปริญญา</p><h3>บันทึกการตัดสินใจ</h3>'+s.log.map(([d,t])=>'<p>วันที่ '+d+' · '+esc(t)+'</p>').join(''))
 }
 function migrateLife(c){
