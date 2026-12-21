@@ -124,8 +124,30 @@ function forcedWorstChoice() {
   if (maxR === minR && Number(options[worstIdx][2] || 0) >= 0) return -1;
   return worstIdx;
 }
+function hasInfluencerForVenue() {
+  const reqTier = (p.venue || 0) + 1;
+  return (p.lovers || []).some((j) => {
+    const c = typeof career === "function" ? career(j) : null;
+    return c && c.track === "ท้องถิ่นและอิทธิพล" && !p.links?.[j]?.away && c.tier >= reqTier;
+  });
+}
+function canGuardWifeHunt() {
+  return !!p.armor || hasInfluencerForVenue();
+}
+function wifeHuntLawyerCost() {
+  const base = 6000 + (p.venue || 0) * 2000;
+  return typeof legalFee === "function" ? legalFee(base) : base;
+}
 function eventOptions(){
  const choices=cfg.events[p.ev][6];
+ if(p.ev==="wife_hunt"){
+  const cost=wifeHuntLawyerCost();
+  return [
+   [choices[0][0], choices[0][1]+(p.armor?" (มีบอดี้การ์ด)":hasInfluencerForVenue()?" (มีผู้มีอิทธิพล)":" (ต้องมีบอดี้การ์ด/ผู้มีอิทธิพล ระดับ "+((p.venue||0)+1)+"+)"), 0, ...choices[0].slice(3)],
+   [choices[1][0], choices[1][1]+" ("+num(cost)+" ฿)", -cost, ...choices[1].slice(3)],
+   choices[2]
+  ];
+ }
  if(p.ev!=="audit"||!p.accountant)return choices;
  const [icon,label,,...effects]=choices[0];
  return [[icon,label+" (จ้างแล้ว)",0,...effects],...choices.slice(1)]
@@ -183,6 +205,7 @@ function pickVenueCareerEvent(specials) {
     let w = 1;
     if (venuePrefs.includes(k)) w += 3;
     if (trackPrefs.includes(k)) w += 3;
+    if (v > 0 && ["wife_hunt", "bar_fight", "gossip"].includes(k)) w += 6;
     if (cfg.events[k]?.[4]) w += 5;
     if ((cfg.events[k]?.[6] || []).some((a) => Number(a[2] || 0) < 0)) w += 4;
     if (c?.tier >= 5 && ["gift", "audit", "scam"].includes(k)) w += 2;
@@ -204,6 +227,7 @@ function chooseEvent() {
     return (
       on && !cfg.paths?.[k] && !["pressure","milestone","faith","collision","exposure"].includes(k) &&
       (k !== "audit" || p.cash >= 4000) &&
+      (!["wife_hunt", "bar_fight", "gossip"].includes(k) || p.venue > 0) &&
       k !== "jail" &&
       (!bad || !p.armor || rand(100) >= cfg.armor) &&
       (k !== "collision" || p.lovers.length >= 2) &&
@@ -239,6 +263,8 @@ function advance(awake = false, locked = false) {
   p.trained=false;p.date = false;
   p.ticket = false;
   p.care = false;
+  p.ritual = false;
+  p.readNight = false;
   p.fainted=false;
   p.note = salary ? "รับค่าประจำร้าน +"+num(salary)+" ฿" : "";
   if (beforeRest > p.risk) p.note += (p.note ? " · " : "") + "พักผ่อน ลดความเสี่ยง " + beforeRest + "% → " + p.risk + "%";
@@ -305,6 +331,10 @@ function act(i) {
   if(forced < 0 && cfg.paths?.[p.ev] && (p.cash+eventOptions()[i][2]<0||!eventVisible()))return;
   if(staleStory()||(forced < 0 && p.ev==="exposure"&&(i===0&&!p.protection||i!==1&&noWork())))return;
   let [, label, m, r, a = 0, b = 0, c = 0, d = 0, end] = eventOptions()[i];
+  if(p.ev==="wife_hunt"&&forced<0){
+    if(i===0&&!canGuardWifeHunt())return;
+    if(i===1&&p.cash<wifeHuntLawyerCost())return;
+  }
   if(p.ev==="audit"){
     if(forced < 0 && p.cash+m<0)return;
     if(i===0)p.accountant=false;

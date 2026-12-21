@@ -1,6 +1,8 @@
 function valid(c) {
   try {
-    if(c?.events && typeof c.events==="object" && !("audit" in c.events)) c.events.audit=structuredClone(seed.events.audit);
+    if(c?.events && typeof c.events==="object"){
+      for(const k of ["audit","wife_hunt","bar_fight","gossip"])if(!c.events[k]&&seed.events[k])c.events[k]=structuredClone(seed.events[k]);
+    }
     migrateLife(c);upgradeBond(c);if(!validBond(c))return false;
     if(c?.events && !c.careers)c.careers=structuredClone(seed.careers);
     if(!Array.isArray(c?.careers)||c.careers.length<seed.careers.length||!c.careers.every((v,i)=>
@@ -198,29 +200,37 @@ function dash(i) {
         "Market",
         d.items.map((s, j) => f(s, "prices." + j, d.prices[j])).join(""),
       );
-  if (i === 2)
+  if (i === 2) {
+    d.eventMedia ??= {};
     body = Object.entries(d.events)
-      .map(([k, v]) =>
-        box(
-          k,
-          f("เปิดใช้งาน","events."+k+".0",v[0],k==="dm")+f("เหตุร้าย","events."+k+".4",v[4])+f("ชื่อ", "events." + k + ".1", v[1]) +
-            f("ข้อความ", "events." + k + ".2", v[2]) +
+      .map(([k, v]) => {
+        d.eventMedia[k] ??= {};
+        const m = d.eventMedia[k];
+        return box(
+          k + " · " + v[1],
+          f("เปิดใช้งาน","events."+k+".0",v[0],k==="dm")+f("เป็นเหตุร้าย (ไม่ติ๊ก=ดี)","events."+k+".4",v[4])+f("ชื่ออีเวนต์", "events." + k + ".1", v[1]) +
+            f("ข้อความบับเบิ้ล", "events." + k + ".2", v[2]) +
             f("เนื้อเรื่อง", "events." + k + ".3", v[3]) +
+            f("รูปภาพ (URL/Data)", "eventMedia." + k + ".img", m.img || "") +
+            '<input type="file" accept="image/*" onchange="uploadMedia(this,\'eventMedia.'+k+'.img\',250)">' +
+            f("พื้นหลัง (URL/Data)", "eventMedia." + k + ".bg", m.bg || "") +
+            '<input type="file" accept="image/*" onchange="uploadMedia(this,\'eventMedia.'+k+'.bg\',250)">' +
+            f("เสียงอีเวนต์ (URL/Data)", "eventMedia." + k + ".sound", m.sound || "") +
+            '<input type="file" accept="audio/*" onchange="uploadMedia(this,\'eventMedia.'+k+'.sound\',350)">' +
             (v[6] || [])
               .map(
                 (a, j) =>
-                  f(
-                    "ทางเลือก " + (j + 1),
-                    "events." + k + ".6." + j + ".1",
-                    a[1],
-                  ) +
+                  f("ไอคอน " + (j + 1), "events." + k + ".6." + j + ".0", a[0]) +
+                  f("ทางเลือก " + (j + 1), "events." + k + ".6." + j + ".1", a[1]) +
                   f("เงิน", "events." + k + ".6." + j + ".2", a[2]) +
                   f("เสี่ยง", "events." + k + ".6." + j + ".3", a[3]),
               )
-              .join(""),
-        ),
-      )
+              .join("") +
+            button("▶ ทดลองอีเวนต์จริง", "testLiveEvent('" + k + "')"),
+        );
+      })
       .join("");
+  }
   if(i>=4)body=toolsPage(i,d,f,box);
   if(i===2)body=box("อีเวนต์",button("＋ เพิ่มอีเวนต์","addEvent()")+button("Preview / Test Event","dash(20)"))+body;
   if (i === 3)
@@ -237,6 +247,7 @@ function dash(i) {
       (online ? "Firebase" : "Local") +
       "</small>" +
       (!cloudEnabled||account?.admin?button("👥 จัดการผู้เล่น","managePlayers()"):"") +
+      button("🧪 โหมดทดลองทุกอย่าง","dash(24)",false,"gold") +
       button("Import JSON","dash(3)") + button("Export JSON","exportData()") + button("💾 บันทึก", "commit()") +
       '</div><div class="dash"><select aria-label="หมวดตั้งค่า" onchange="dash(+this.value)">' +
       ["🏠 ภาพรวม", "⚙ ตั้งค่าหลัก", "📆 อีเวนต์", "🗂 ข้อมูล JSON",...toolsTabs]
@@ -300,7 +311,7 @@ async function commit() {
   catchUp();
   render();
 }
-const toolsTabs=['ตัวละคร','อาชีพ','ข้อความ DM','แฟน / กิ๊ก','ตีบวก','คอนเนคชั่น','สถานที่ทำงาน','เสื้อผ้าและเครื่องประดับ','รูปลักษณ์','ฟิตเนส','ศัลยกรรม','รถไฟชนกัน','มินิเกม','ไอเทมช่วยเหลือ','คลาสและฉากจบ','ภาพและแอนิเมชัน','Preview / Test Event','สนาม PvP','คู่สัมพันธ์และการสุ่ม','ผลรายวันและสุขภาพ']
+const toolsTabs=['ตัวละคร','อาชีพ','ข้อความ DM','แฟน / กิ๊ก','เพิ่มเสน่ห์','คอนเนคชั่น','สถานที่ทำงาน','เสื้อผ้าและเครื่องประดับ','รูปลักษณ์','ฟิตเนส','ศัลยกรรม','รถไฟชนกัน','มินิเกม','ไอเทมช่วยเหลือ','คลาสและฉากจบ','ภาพและเสียง/อารมณ์','Preview / Test Event','สนาม PvP','คู่สัมพันธ์และการสุ่ม','ผลรายวันและสุขภาพ','🧪 โหมดทดลองทุกอย่าง']
 const defaultsDM={income:100,plusPrice:500,plusIncome:30,connect:1,gym:5,clinic:1500,bonus:10,days:20,pvp:true}
 function toolsPage(i,d,f,box){
  d.rules??={};d.names??=[...clientNames];d.places??=['ชายหาด','คาราโอเกะ','ร้านเหล้า','ร้านกินดื่ม','สปา','เลานจ์','โรงแรม VVIP']
@@ -309,6 +320,7 @@ function toolsPage(i,d,f,box){
  let list=(k,l)=>d[k].map((v,j)=>f(l+' '+(j+1),k+'.'+j,v)).join('')
  let val=''
  switch(i){
+ case 24:return testAllMode(d,box)
  case 22:case 23:return bondAdmin(i,d,f,box)
  case 5:return button("＋ เพิ่มอาชีพในสล็อต","addCareer()")+d.careers.map((c,i)=>{
  const path="careers."+i+".";
@@ -321,7 +333,7 @@ function toolsPage(i,d,f,box){
  case 8:val=fields(['plusPrice','ราคาต่อขั้น'],['plusIncome','รายได้เพิ่มต่อขั้น']);break
  case 9:val=fields(['connect','แต้มต่อการรับ DM']);break
  case 10:val=list('places','ระดับ');break
- case 11:val=list('items','ชื่อ')+list('prices','ราคา');break
+ case 11:d.itemMedia??={};return box('ไอเทมและราคา',list('items','ชื่อ')+list('prices','ราคา')+d.items.map((s,j)=>{d.itemMedia[j]??={};return f('เสียง '+s,'itemMedia.'+j+'.sound',d.itemMedia[j].sound||'')+'<input type="file" accept="audio/*" onchange="uploadMedia(this,\'itemMedia.'+j+'.sound\',250)">'}).join(''));
  case 12:val=button('ทดลองแต่งตัว','adminStyle()');break
  case 13:val=fields(['gym','อดทนเพิ่มต่อวันฝึก']);break
  case 14:val=fields(['clinic','ราคาในเกม'],['bonus','โบนัสความสวย']);break
@@ -329,11 +341,45 @@ function toolsPage(i,d,f,box){
  case 16:val=list('tickets','ราคาหวย')+button('ตั้งค่า RNG','dash(0)');break
  case 17:val=f('เกราะ %','armor',d.armor)+button('ตั้งค่าทนาย','dash(0)');break
  case 18:val=fields(['days','จำนวนวันต่อคลาส'])+list('ends','ตอนจบ');break
- case 19:return ['idle_office','alert_office','crisis_office','happy_office','walk_office'].map(k=>box(k,'<img width="150" src="assets/gifs/characters/'+k+'.gif">')).join('')
+ case 19:
+  d.moodMedia??={};d.charAudio??={};
+  return box('ภาพแสดงอารมณ์ตัวละคร',['idle','happy','crisis','hurt'].map(m=>f('รูปอารมณ์ '+m,'moodMedia.'+m,d.moodMedia[m]||'')+'<input type="file" accept="image/*" onchange="uploadMedia(this,\'moodMedia.'+m+'\',250)">').join(''))+
+   box('เสียงตัวละคร / เกม',['tap','coin','alert','siren','lottery','bgm_day','bgm_crisis'].map(s=>f('เสียง '+s,'charAudio.'+s,d.charAudio[s]||'')+'<input type="file" accept="audio/*" onchange="uploadMedia(this,\'charAudio.'+s+'\',350)">'+button('🔊 ทดลอง','testSound(&quot;'+s+'&quot;)')).join(''))+
+   ['idle_office','alert_office','crisis_office','happy_office','walk_office'].map(k=>box(k,'<img width="150" src="assets/gifs/characters/'+k+'.gif">')).join('')
  case 20:return Object.entries(d.events).map(([k,e])=>box(e[1],button('Preview / Test Event','tryEvent(&quot;'+k+'&quot;)'))).join('')
  case 21:val=fields(['pvp','เปิดสนาม'])+'<p>1v1 • 2v2　4 / 30 / 60 วินาที</p>'+button('เปิดล็อบบี้','duels.open()');break
  }
  return box(toolsTabs[i-4],val)
+}
+function uploadMedia(input,path,maxKB=250){
+ const file=input.files?.[0];
+ if(!file)return;
+ if(file.size>maxKB*1024){input.value='';return gameNotice('ไฟล์ต้องไม่เกิน '+maxKB+' KB');}
+ const reader=new FileReader();
+ reader.onload=()=>{
+  const parts=path.split('.'),k=parts.pop();
+  let o=draft;
+  for(const x of parts){o[x]??={};o=o[x];}
+  o[k]=reader.result;
+  dash(page);
+ };
+ reader.readAsDataURL(file);
+}
+function testSound(name){
+ const custom=draft?.charAudio?.[name];
+ if(custom)playCustomSound(custom);
+ else sound(name);
+}
+function testLiveEvent(k){
+ if(typeof p==='undefined'||!p){return gameNotice('กรุณาเข้าเล่นเกมก่อนทดสอบอีเวนต์จริง');}
+ cfg=draft;
+ p.ev=k;p.played=false;delete p.deferredEvent;
+ modal.close();render();
+}
+function testAllMode(d,box){
+ return box('⚡ ทดลองอีเวนต์จริง (ในหน้าเกม)',Object.entries(d.events).map(([k,e])=>button((e[4]?'🚨 ':'✨ ')+e[1],'testLiveEvent(&quot;'+k+'&quot;)')).join(''))+
+  box('🔊 ทดลองเสียงทั้งหมด',['tap','coin','alert','siren','lottery'].map(s=>button('▶ '+s,'testSound(&quot;'+s+'&quot;)')).join(''))+
+  box('🎭 ทดลองรูปลักษณ์ & สถานะ',button('🎨 สุ่มลุคตัวละคร','adminStyle()')+button('💰 เพิ่มเงิน +50,000 ฿','if(p){p.cash+=50000;render();dash(24)}')+button('❤️ เติมอดทน 100','if(p){p.energy=100;render();dash(24)}')+button('😫 ลดอดทนเหลือ 5 (ลองซื้อกาแฟ)','if(p){p.energy=5;render();dash(24)}')+button('✨ ลดพลังทั้งหมดเหลือ 20 (ลองบังคับเลือกแย่สุด)','if(p){p.beauty=20;p.energy=20;p.iq=20;p.luck=20;render();dash(24)}'));
 }
 function adminStyle(){
  show('ทดลองรูปลักษณ์','<canvas id="trial" width="480" height="480" style="width:100%"></canvas>'+button('สุ่มลุค','adminStyle()')+button('กลับ','dash(12)'))

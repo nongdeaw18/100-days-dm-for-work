@@ -51,9 +51,16 @@ function show(title, body, wide = false) {
 const music = new Audio();
 music.loop = true;
 music.volume = 0.18;
+function playCustomSound(src) {
+  if (localStorage.quiet === "1" || !src) return;
+  const a = new Audio(src);
+  a.volume = 0.32;
+  a.play().catch(() => {});
+}
 function sound(name) {
   if (localStorage.quiet !== "1") {
-    let a = new Audio("assets/audio/sfx/" + name + ".mp3");
+    const custom = typeof cfg !== "undefined" ? cfg?.charAudio?.[name] : "";
+    let a = new Audio(custom || ("assets/audio/sfx/" + name + ".mp3"));
     a.volume = 0.28;
     a.play().catch(() => {});
   }
@@ -62,9 +69,10 @@ document.addEventListener("click", (e) => {
   if (e.target.closest("button")) sound("tap");
 });
 function bgm() {
-  let file =
-    "assets/audio/bgm/bgm_" + (eventVisible() && cfg.events[p.ev][4] ? "crisis" : "day") + ".mp3";
-  if (!music.src.endsWith(file)) music.src = file;
+  const isCrisis = eventVisible() && cfg.events[p.ev][4];
+  const custom = typeof cfg !== "undefined" ? cfg?.charAudio?.[isCrisis ? "bgm_crisis" : "bgm_day"] : "";
+  let file = custom || ("assets/audio/bgm/bgm_" + (isCrisis ? "crisis" : "day") + ".mp3");
+  if (!music.src.endsWith(file) && music.src !== file) music.src = file;
   if (localStorage.quiet === "1") music.pause();
   else music.play().catch(() => {});
 }
@@ -104,8 +112,15 @@ function art() {
     }
   };
   if(window.useCustomBackgrounds) bg.src = "assets/backgrounds/bg_" + file + ".png";
-  $("gif").hidden=true;
-  paint($("face"),pose);
+  const moodKey = k === "jail" ? "hurt" : happy ? "happy" : bad ? "crisis" : "idle";
+  const customMood = cfg?.moodMedia?.[moodKey];
+  if (customMood) {
+    $("gif").src = customMood;
+    $("gif").hidden = false;
+  } else {
+    $("gif").hidden = true;
+    paint($("face"), pose);
+  }
   $("actor").style.animation =
     "breathe 4s ease-in-out infinite, " +
     (bad
@@ -198,18 +213,33 @@ function drawSpecial(){
     return;
   }
   const e=cfg.events[p.ev];
+  const media=cfg.eventMedia?.[p.ev]||{};
   const forced=forcedWorstChoice();
   const req=specialStatReq();
-  pop.dataset.tone=e[4]||forced>=0?"bad":"good";
+  pop.dataset.tone=media.bubbleTone||(e[4]||forced>=0?"bad":"good");
+  if(media.bg){
+    pop.style.backgroundImage='linear-gradient(rgba(14,10,24,.72),rgba(14,10,24,.88)), url('+media.bg+')';
+    pop.style.backgroundSize='cover';
+    pop.style.backgroundPosition='center';
+  }else if(["wife_hunt","bar_fight","gossip"].includes(p.ev)){
+    const bgMap={wife_hunt:'radial-gradient(circle at 20% 20%,rgba(220,38,38,.45),rgba(20,10,32,.92))',bar_fight:'radial-gradient(circle at 80% 20%,rgba(234,88,12,.45),rgba(18,12,28,.92))',gossip:'radial-gradient(circle at 50% 20%,rgba(168,85,247,.4),rgba(18,12,28,.92))'};
+    pop.style.backgroundImage=bgMap[p.ev]+', url(assets/backgrounds/'+(p.venue===1?'karaoke':'special')+'.webp)';
+    pop.style.backgroundSize='cover';
+    pop.style.backgroundPosition='center';
+  }else{
+    pop.style.backgroundImage='';
+  }
   $("later").hidden=jail||["pressure","collision"].includes(p.ev)||forced>=0;
   $("tag").textContent=e[1];
-  html("bubble", p.ev==="audit"?esc(e[2]):(p.ev==="collision"?bonds().pair.map(personIcon).join(""):(jail||p.ev==="gift"||!p.lovers.length?npc(jail?15:p.ev==="gift"?14:p.day%14):personIcon(p.lovers[0])))+esc(e[2]));
+  const evArt=media.img?'<img class="head" src="'+esc(media.img)+'" alt="" style="object-fit:cover">':(p.ev==="audit"?"":(p.ev==="collision"?bonds().pair.map(personIcon).join(""):(["wife_hunt","bar_fight","gossip"].includes(p.ev)?'<img class="head" src="assets/gifs/characters/'+(p.ev==="wife_hunt"?"crisis_office":p.ev==="bar_fight"?"alert_office":"idle_office")+'.gif" alt="">':(jail||p.ev==="gift"||!p.lovers.length?npc(jail?15:p.ev==="gift"?14:p.day%14):personIcon(p.lovers[0])))));
+  html("bubble", evArt+esc(e[2]));
+  if(media.sound)playCustomSound(media.sound);
   $("story").textContent=storyText()+(forced>=0?" • ⚠ ค่าพลังไม่พอ (ต้อง สวย "+req.beauty+" · อดทน "+req.energy+" · ฉลาด "+req.iq+" · ดวง "+req.luck+") บังคับเลือกทางที่เสี่ยงที่สุด!":"");
   if(!jail)showCast();
   const options=jail?[["⚖️","จ้างทนาย","เลือก 4 ระดับ"],["💸","ประกันตัว",num(legalFee(15000))+" ฿ · ฉลาด ≥40"],["🔒","รอปล่อยตัว","ข้าม 8 วัน"]]:
     p.ev==="lotto"?cfg.tickets.map(n=>["🎟️","ซื้อสลาก",num(n)+" ฿"]):eventOptions();
   html("cards",options.map((a,i)=>card(a,i,jail?"jailChoice":"act",
-     forced>=0 ? i!==forced : ((chapter()&&p.cash+a[2]<0)||(p.ev==="exposure"&&i===0&&!p.protection)||(p.ev==="audit"&&p.cash+a[2]<0)||(jail&&i===1&&(p.iq<40||p.cash<legalFee(15000)))||(p.ev==="lotto"&&p.cash<cfg.tickets[i])))).join(""));
+     forced>=0 ? i!==forced : ((chapter()&&p.cash+a[2]<0)||(p.ev==="wife_hunt"&&((i===0&&!canGuardWifeHunt())||(i===1&&p.cash<wifeHuntLawyerCost())))||(p.ev==="exposure"&&i===0&&!p.protection)||(p.ev==="audit"&&p.cash+a[2]<0)||(jail&&i===1&&(p.iq<40||p.cash<legalFee(15000)))||(p.ev==="lotto"&&p.cash<cfg.tickets[i])))).join(""));
 }
 function render() {
   modal.close();
@@ -359,6 +389,25 @@ function rest(i) {
     render();
     return menu(3);
   }
+  if (i === 3) {
+    if (p.ritual) return;
+    p.ritual = true;
+    p.luck = clamp(p.luck + 8);
+    p.iq = clamp(p.iq - 4);
+    p.note = "🔮 บูชาสายมู · ดวง +8 · ฉลาด −4";
+    render();
+    return menu(3);
+  }
+  if (i === 4) {
+    if (p.readNight || p.energy <= 5) return;
+    p.readNight = true;
+    p.iq = clamp(p.iq + 8);
+    p.energy = clamp(p.energy - 5);
+    p.beauty = clamp(p.beauty - 4);
+    p.note = "📖 อ่านหนังสือก่อนนอน · ฉลาด +8 · อดทน −5 · สวย −4";
+    render();
+    return menu(3);
+  }
   return nightfall(i);
 }
 async function nightfall(i){
@@ -409,7 +458,10 @@ function menu(i) {
     return show(
       "🌙 เข้านอน",
       (p.venue?esc(venueName(p.venue))+" • "+seatStatus()+"<br>":"")+"<div>เมื่อเปลี่ยนวัน อีเวนต์ที่ค้างอยู่จะถูกข้าม</div>" +
-        (p.lovers.length?"<p>💔 โอกาสรถไฟชนกัน "+bonds().chance+"% • เปลี่ยนวันแล้วสุ่มได้อีก "+B().limit+" ครั้ง</p>":"")+button("ดูแลตัวเอง · 500 ฿ สวย +12", "rest(1)", p.care || p.cash<500) +
+        (p.lovers.length?"<p>💔 โอกาสรถไฟชนกัน "+bonds().chance+"% • เปลี่ยนวันแล้วสุ่มได้อีก "+B().limit+" ครั้ง</p>":"")+
+        button("ดูแลตัวเอง · 500 ฿ สวย +12", "rest(1)", p.care || p.cash<500) +
+        button("🔮 บูชาสายมู · ดวง +8 ฉลาด −4", "rest(3)", p.ritual) +
+        button("📖 อ่านหนังสือก่อนนอน · ฉลาด +8 อดทน −5 สวย −4", "rest(4)", p.readNight || p.energy<=5) +
       restPreview() + button("เข้านอน (จบวัน) · อดทน +15", "rest(0)", false, "gold") +
         button("อดนอน · เสี่ยงสลบ 30% · ไม่ลดความเสี่ยง", "rest(2)"),
     );
@@ -466,7 +518,8 @@ function equip(j, tab) {
       p.charges = 3;
       p.acc = p.acc === 6 ? -1 : p.acc;
     }
-    sound("coin");
+    if(cfg.itemMedia?.[j]?.sound)playCustomSound(cfg.itemMedia[j].sound);
+    else sound("coin");
   }
   if (j < 6) p.dress = j;
   else if (j === 7) p.armor = !p.armor;
