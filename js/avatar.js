@@ -152,7 +152,6 @@ async function paint(canvas,pose,blink=false,model=p){
      g.beginPath();g.arc(u,v,5,0,Math.PI*2);g.fill()
     }
    }
-   drawEyes(g,m,blink||pose===7,ex,ey,fx,fy);
    if(pose===6){
     g.fillStyle='#'+complexions[m.skin];g.beginPath();g.ellipse(ex+29,chin-35,23,12,.12,0,7);g.fill();
     g.fillStyle='#953b3c';g.beginPath();g.ellipse(ex+29,chin-34,10,9,.12,0,7);g.fill()
@@ -161,63 +160,4 @@ async function paint(canvas,pose,blink=false,model=p){
   g.restore()
  }
  drawHead(false);g.drawImage(body,base-cx,0);drawHead(true);
-}
-// Local coordinates point outwards from the nose. Both irises have a common gaze.
-function drawEyes(g,m,closed,ex,ey,fx,fy){
- const shape=[0,1,2].includes(m.eyeStyle)?m.eyeStyle:1;
- const [w,top,bottom,corner,r,lash]=[[18.5,5.8,3.6,-1.5,7.8,2.5],[18,9.5,7.2,-1,9.2,2.8],[19,12.8,11,0,11.4,2.8]][shape];
- for(const [u,v,side] of [[ex,ey,-1],[fx,fy,1]]){
-  g.save();g.translate(u-(side===1?2.5:0),v+(side===1?.3:0));g.rotate(.125);g.scale(side*(side===1?.68:1),side===1?.94:1);
-  const base=complexions[m.skin||0];
-  g.save();g.scale(1,.69);
-  const mr=side===1?22:27,mx=side===1?-3:0;
-  const mask=g.createRadialGradient(mx,0,mr*.48,mx,0,mr);
-  mask.addColorStop(0,'#'+base);mask.addColorStop(.75,'#'+base);mask.addColorStop(1,'#'+base+'00');
-  g.fillStyle=mask;g.fillRect(mx-mr,-mr,mr*2-(side===1?4:0),mr*2);g.restore();
-  function line(path,color,width){
-   g.strokeStyle=color;g.lineWidth=width;g.stroke(path);
-  }
-  g.lineCap='round';
-  if(closed){
-   line(new Path2D('M-18 -2 Q0 11 21 -4 L25 -6'),'#482028',3);
-   g.restore();continue;
-  }
-  const arch=new Path2D();
-  arch.moveTo(-w,2);arch.bezierCurveTo(-w*.47,-top*1.18,w*.49,-top*1.52,w,corner);
-  const aperture=new Path2D(arch);
-  aperture.bezierCurveTo(w*.6,bottom*1.35,-w*.48,bottom*1.22,-w,2);
-  aperture.closePath();
-  g.save();g.translate(0,-4.4);line(arch,'#ac55543d',1.05);g.restore();
-  g.save();g.clip(aperture);
-  const white=g.createLinearGradient(0,-top,0,bottom);
-  white.addColorStop(0,'#d2acb1');white.addColorStop(.45,'#fff9f6');white.addColorStop(1,'#fffaf6');
-  g.fillStyle=white;g.fillRect(-28,-22,56,45);
-  const cx=-side*1.4,cy=shape===0?-.35:-1;
-  const color=irisPalette[m.eye||0];
-  function dot(x,y,size,fill){g.fillStyle=fill;g.beginPath();g.arc(x,y,size,0,7);g.fill()}
-  const iris=g.createLinearGradient(0,cy-r,0,cy+r);
-  iris.addColorStop(0,'#22101c');iris.addColorStop(.38,'#321c29');iris.addColorStop(.71,'#'+color);
-  iris.addColorStop(1,['#ecad60','#9ae9ff','#c2ec83','#e3baff','#ebe4ed'][m.eye||0]);
-  dot(cx,cy,r+1.15,'#411f26');dot(cx,cy,r,iris);
-  for(let i=0;i<11;i++){
-   const a=.4+i*.236;
-   dot(cx+Math.cos(a)*r*.8,cy+Math.sin(a)*r*.8,.48,'#fff4cc80');
-  }
-  dot(cx,cy,r*.52,'#210f19');
-  dot(cx-side*r*.39,cy-r*.32,r*.244,'#fffcf5');
-  dot(cx+side*r*.46,cy+r*.32,r*.115,'#fff6db');
-  g.restore();
-  line(arch,'#412027',lash);
-  const wing=side===1?3.5:5.5;
-  g.fillStyle='#42212a';g.beginPath();g.moveTo(w-7,corner-top*.51);g.quadraticCurveTo(w+1,corner,w+wing,corner-4.5);g.quadraticCurveTo(w+1.5,corner+1,w-1,corner+2);g.fill();
-  for(let i=0;i<shape+1;i++){
-   const t=.88-i*.105,s=1-t;
-   const x=-w*s*s*s-3*w*.47*s*s*t+3*w*.49*s*t*t+w*t*t*t;
-   const y=2*s*s*s-3*top*1.18*s*s*t-3*top*1.52*s*t*t+corner*t*t*t;
-   g.beginPath();g.moveTo(x-1.6,y);g.quadraticCurveTo(x+2,y-2,x+3.5-i,y-5);g.lineTo(x+.8,y);g.fill();
-  }
-  const lower=new Path2D();lower.moveTo(w,corner);lower.quadraticCurveTo(w*.79,bottom*.89,4,bottom*.94);
-  line(lower,'#773e42ba',1.15);
-  g.restore();
- }
 }

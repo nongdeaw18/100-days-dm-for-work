@@ -27,7 +27,6 @@ function creator(step=0){
  row("สีผิว","skin",colors(complexions),complexions.map((_,i)=>'โทนผิว '+(i+1)))+'</div>':
  '<div class="stylists">'+row("ทรงผม","hair",hairChoices,hairNames)+
  row("สีผม","tint",colors(hairPalette),['น้ำตาล','น้ำตาลเข้ม','ดำ','ทอง','แดง'])+
- row("ทรงตา","eyeStyle",["ตาหมวย","ตาปกติ","ตาโต"],["ตาหมวย","ตาปกติ","ตาโต"])+
  row("สีดวงตา","eye",[0,4,3,2,1].map(i=>artTile("start",698+80*i,754,59,58)),["น้ำตาล","ฟ้า","เขียว","ม่วง","เทา"])+'</div>')+
  '<div class="actions">'+button(body?"‹ กลับ":"🎲 สุ่ม",body?"creator(1)":"shuffleStyle()",false,"purple")+button(body?"ยืนยันลุคนี้ ›":"ปรับรูปร่าง ›",body?"applyStyle()":"creator(2)",false,"sun")+'</div>',"applyStyle(true)");
  $("dock").inert=true;
