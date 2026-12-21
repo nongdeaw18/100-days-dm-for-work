@@ -81,7 +81,9 @@ function services(){
  button("🏋️ ฟิตเนส +"+rule("gym"),"sideAction('gym')",p.trained)+
  button("🏥 คลินิก "+num(rule("clinic"))+" ฿","sideAction('clinic')",p.cash<rule("clinic"))+
  button("☕ ซื้อกาแฟ "+num(COFFEE_PRICE)+" ฿ (อดทน<10 • สวย−"+COFFEE_BEAUTY_LOSS+")","buyCoffee(0)",p.energy>=10||p.cash<COFFEE_PRICE)+
- button("☕ ดื่มกาแฟ +"+COFFEE_ENERGY+" อดทน ("+(p.coffee||0)+")","drinkCoffee(0)",!(p.coffee>0)||p.energy>=100)+"</div>"
+ button("☕ ดื่มกาแฟ +"+COFFEE_ENERGY+" อดทน ("+(p.coffee||0)+")","drinkCoffee(0)",!(p.coffee>0)||p.energy>=100)+
+ button("📸 ดาว OnlyFans"+(p.onlyfans?" (เปิดอยู่)":""),"onlyfansMenu()",false,"gold")+
+ button("💸 กู้นอกระบบ"+(p.loan?" (ค้าง "+num(p.loan.debt)+" ฿)":""),"loanMenu()")+"</div>"
 }
 function shop(tab=0,group=0){
  const items=cfg.items.map((s,j)=>{

@@ -57,6 +57,7 @@ const requests = [
   ["ไปต่างจังหวัดไหม?", 3600, 14],
 ];
 let focusedDM = null;
+let focusedLoan = false;
 const riskyDM = [
   ["เอ · ทรงเอ", "ไปงานดึกไหม?", 7000, 26, 8],
   ["บิ๊ก · เด็กแว้น", "ไปซิ่งกันไหม?", 6200, 24, 7],
@@ -240,13 +241,19 @@ function drawDM() {
   const invite=privateInvite(selected);
   $("scene").dataset.invite=invite;
   drawGauge(selected?.risk || 0);
-  $("dmAnswer").dataset.kind=selected?.kind||"normal";
+  const showLoan = !p.done && !p.loan && p.ev !== "jail" && p.cash < 5000;
+  if (!showLoan) focusedLoan = false;
+  const loanHtml = showLoan ? (
+    '<button type="button" class="msg loan-msg dm-danger' + (focusedLoan ? " active" : "") + '" onclick="selectLoanBubble()">' +
+    npc(14) + '<span><strong>💸 เจ้าหนี้นอกระบบ</strong><span>ขาดเงิน? กู้ด่วนไหม</span><b>+20,000 บาท</b></span></button>'
+  ) : "";
+  $("dmAnswer").dataset.kind=focusedLoan?"danger":(selected?.kind||"normal");
   $("receipt").hidden = true;
-  $("dmAnswer").hidden = !selected;
-  $("dmList").classList?.toggle("picked",!!selected);
+  $("dmAnswer").hidden = !selected && !focusedLoan;
+  $("dmList").classList?.toggle("picked",!!selected||focusedLoan);
   html(
     "dmList",
-    offers
+    loanHtml + offers
       .map((o) => {
         const pos = (o.kind === "venue" ? book().venueOffers : book().offers).indexOf(o),
           active = selected === o;
@@ -272,7 +279,9 @@ function drawDM() {
       })
       .join(""),
   );
-  if (selected) {
+  if (focusedLoan) {
+    loanBubble();
+  } else if (selected) {
     html(
       "dmAnswer",
       (invite?'<div class="privateTitle">✦ อีเวนต์พิเศษ · '+esc(invite)+'</div>':'') +
@@ -309,7 +318,14 @@ function clientNotice() {
 }
 function selectDM(id) {
   if (catchUp()) return render();
+  focusedLoan = false;
   focusedDM = focusedDM === id ? null : id;
+  drawDM();
+}
+function selectLoanBubble() {
+  if (catchUp()) return render();
+  focusedDM = null;
+  focusedLoan = !focusedLoan;
   drawDM();
 }
 function answerDM(id, day, accept) {

@@ -476,9 +476,7 @@ function menu(i) {
     );
   show(
     "เมนูเกม",
-    button("💸 กู้นอกระบบ" + (p.loan ? " (ค้าง " + num(p.loan.debt) + " ฿)" : ""), "loanMenu()", false, p.loan ? "" : "gold") +
-      button("📸 โหมดดาว OnlyFans" + (p.onlyfans ? " (เปิดอยู่)" : ""), "onlyfansMenu()", false, "gold") +
-      button("📖 สมุดชีวิต • การเรียน","journal()",false,"gold")+'<div class="profile"><canvas width="480" height="480" id="profileArt"></canvas></div><h3>'+esc(p.name)+'</h3><p>' +
+    button("📖 สมุดชีวิต • การเรียน","journal()",false,"gold")+'<div class="profile"><canvas width="480" height="480" id="profileArt"></canvas></div><h3>'+esc(p.name)+'</h3><p>' +
       esc(rank()) +
       " · " +
       score() +
