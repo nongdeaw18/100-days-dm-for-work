@@ -285,7 +285,7 @@ canvas,
   z-index: 2;
   inset: auto;
   background: #fffffffa;
-  color: #112944;
+  color: #091829;
   border: 1.6px solid #28435f;
   border-radius: 3cqw;
   padding: 2cqw;
@@ -763,8 +763,8 @@ textarea {
 .msg > span {
   display: block;
   flex: 1 1 0;
-  color: #233f57;
-  font-weight: 500;
+  color: #0b1c2e;
+  font-weight: 600;
   min-width: 0;
   max-width: 100%;
   overflow: hidden;
@@ -776,18 +776,19 @@ textarea {
   text-overflow: ellipsis;
   white-space: nowrap;
   max-width: 100%;
+  color: #0b1c2e;
 }
 .msg strong {
   display: block;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  color: #10243d;
+  color: #071526;
   letter-spacing: -0.05em;
 }
 .msg b {
   display: block;
-  color: #107755;
+  color: #08583d;
   font-size: 2.95cqw;
 }
 .slot0 {
@@ -856,11 +857,15 @@ textarea {
   font-size: 3.45cqw;
   font-weight: 700;
 }
+.dm-title {
+  color: #0c1d30;
+}
 .dm-title b {
-  color: #147a55;
+  color: #08583d;
 }
 #dmAnswer small {
-  color: #7d5140;
+  color: #3f2319;
+  font-weight: 600;
   font-size: 2.8cqw;
 }
 #dmAnswer button {
