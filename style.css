@@ -267,7 +267,7 @@ meter {
 }
 #actor {
   inset: 7% 0 auto;
-  animation: breathe 4s ease-in-out infinite;
+  animation: breathe 8s ease-in-out infinite;
   transform-origin: 50% 85%;
 }
 canvas,
@@ -374,16 +374,28 @@ nav span {
 }
 @keyframes breathe {
   0%, 100% {
-    transform: translate(0, 0) rotate(0deg) scaleY(1);
+    transform: translate(0, 0) scaleY(1);
+  }
+  12.5% {
+    transform: translate(-7%, -0.8%) scaleY(1.01);
   }
   25% {
-    transform: translate(-5%, -0.8%) rotate(-1.6deg) scaleY(1.014);
+    transform: translate(-14%, 0) scaleY(1);
+  }
+  37.5% {
+    transform: translate(-7%, -0.8%) scaleY(1.01);
   }
   50% {
-    transform: translate(0, 0.4%) rotate(0deg) scaleY(0.995);
+    transform: translate(0, 0) scaleY(1.012);
+  }
+  62.5% {
+    transform: translate(7%, -0.8%) scaleY(1.01);
   }
   75% {
-    transform: translate(5%, -0.8%) rotate(1.6deg) scaleY(1.014);
+    transform: translate(14%, 0) scaleY(1);
+  }
+  87.5% {
+    transform: translate(7%, -0.8%) scaleY(1.01);
   }
 }
 @keyframes float {
