@@ -220,6 +220,10 @@ function dailyDormCost(){
 function dailyPersonalCost(){
  return Math.round(500+(p.tier-1)*600+(p.unlockedVenue||0)*350);
 }
+function dailyChildCost(){
+ if(!p.singleMom)return 0;
+ return Math.round(((p.life?.house?0:dailyDormCost())+dailyPersonalCost())*0.5);
+}
 function partnerDailyCash(){
  if(!p.lovers?.length)return 0;
  const mult=(1+0.075*(p.tier-1))*(1+(typeof hasPair==='function'?hasPair(7):0)/100);
@@ -491,8 +495,17 @@ function advance(awake = false, locked = false) {
     const personal = dailyPersonalCost();
     p.cash -= personal;
     parts.push("🍱 ค่ากินอยู่ −" + num(personal) + " ฿");
+    const child = dailyChildCost();
+    if (child > 0) {
+      p.cash -= child;
+      parts.push("👶 ค่าเลี้ยงดูลูก −" + num(child) + " ฿");
+    }
     p.lastDailyCosts = parts.join(" · ");
     p.note += (p.note ? " · " : "") + p.lastDailyCosts;
+  }
+  if (p.singleMomPending) {
+    delete p.singleMomPending;
+    p.singleMomPopup = true;
   }
   const theme = rollDayTheme();
   if (theme.id !== "normal") p.note += (p.note ? " · " : "") + theme.label + (theme.note ? " (" + theme.note + ")" : "");

@@ -319,6 +319,12 @@ function render() {
     );
     paint($("up"), 7);
   }
+  if (p.singleMomPopup && !p.done && !modal.open) {
+    delete p.singleMomPopup;
+    if (typeof gameNotice === "function") {
+      gameNotice("👶 สุดท้ายเราก็เป็นแม่เลี้ยงเดี่ยว\nต้องทำงานหาเงินเลี้ยงลูกต่อไป! (ค่าเลี้ยงดูลูกเพิ่ม +50% ของค่าใช้จ่ายปกติ)");
+    }
+  }
   tick();
 }
 function ending() {
@@ -448,7 +454,13 @@ async function nightfall(i){
   }finally{
     shade.remove();
     modal.inert=main.inert=changingDay=false;
-    tick();
+    if (p.singleMomPopup && !p.done && !modal.open) {
+    delete p.singleMomPopup;
+    if (typeof gameNotice === "function") {
+      gameNotice("👶 สุดท้ายเราก็เป็นแม่เลี้ยงเดี่ยว\nต้องทำงานหาเงินเลี้ยงลูกต่อไป! (ค่าเลี้ยงดูลูกเพิ่ม +50% ของค่าใช้จ่ายปกติ)");
+    }
+  }
+  tick();
   }
   if (i === 0 && before > p.risk && !p.done && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
     $("risk").querySelector(".risk-now")?.animate(
@@ -471,7 +483,7 @@ function menu(i) {
         button("ดูแลตัวเอง · " + num(careCost()) + " ฿ สวย +12", "rest(1)", p.care || p.cash<careCost()) +
         button("🔮 บูชาสายมู · ดวง +8 ฉลาด −4", "rest(3)", p.ritual) +
         button("📖 อ่านหนังสือก่อนนอน · ฉลาด +8 อดทน −5 สวย −4", "rest(4)", p.readNight || p.energy<=5) +
-      restPreview() + '<p style="font-size:.82em;margin:.25em 0">💸 จบวันจ่าย: ' + (!p.life?.house ? '🏠 ค่าหอพัก ' + num(dailyDormCost()) + ' ฿ · ' : '') + '🍱 ค่ากินอยู่ ' + num(dailyPersonalCost()) + ' ฿</p>' + button("เข้านอน (จบวัน) · อดทน +15", "rest(0)", false, "gold") +
+      restPreview() + '<p style="font-size:.82em;margin:.25em 0">💸 จบวันจ่าย: ' + (!p.life?.house ? '🏠 ค่าหอพัก ' + num(dailyDormCost()) + ' ฿ · ' : '') + '🍱 ค่ากินอยู่ ' + num(dailyPersonalCost()) + ' ฿' + (p.singleMom ? ' · 👶 ค่าเลี้ยงดูลูก ' + num(dailyChildCost()) + ' ฿' : '') + '</p>' + button("เข้านอน (จบวัน) · อดทน +15", "rest(0)", false, "gold") +
         button("อดนอน · ลูกค้าเพิ่ม +2 · เสี่ยงสลบ 30% · ไม่ลดความเสี่ยง", "rest(2)"),
     );
   show(

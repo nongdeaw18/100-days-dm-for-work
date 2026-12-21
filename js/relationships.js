@@ -178,10 +178,12 @@ function showLink(j){
 async function haveBaby(j){
  if(catchUp())return render()
  const c=career(j),l=p.links[j],level=p.levels?.[j]||0
- if(!c||!l||![circles[0],circles[1]].includes(c.track)||level<6||l.away||p.done)return
+ if(!c||!l||![circles[0],circles[1]].includes(c.track)||level<6||l.away||p.done||p.singleMom)return
  if(!await gameConfirm("ตัดสินใจขอมีลูกกับ "+l.name+" ("+c.name+") ใช่ไหม?"))return
- p.done=10
- p.note="👶 สุดท้ายแล้วเราก็กลายเป็นแม่เลี้ยงเดี่ยว"
+ p.singleMom=true
+ p.singleMomPending=true
+ removePartner(j)
+ p.note="👶 กำลังจะกลายเป็นแม่เลี้ยงเดี่ยว (เมื่อจบวันนี้)"
  render()
 }
 async function unlinkNPC(j){
