@@ -168,10 +168,21 @@ function bindNPC(slot,kind){
 }
 function showLink(j){
  const c=career(j),l=p.links[j],level=p.levels?.[j]||0
+ const canBaby=c&&[circles[0],circles[1]].includes(c.track)&&level>=6&&!l.away
  html("matchBody",'<div class="meet">'+personIcon(j)+'<h3>'+esc(l.name)+' · '+(l.kind==="lover"?"แฟน":"กิ๊ก")+' +'+level+'</h3><b>'+esc(c?.name||cfg.jobs[j])+'</b><small>'+(l.away?"ไม่มาวันนี้":num(incomeDM(j))+" ฿/วัน")+'<br>'+effect(j,l.kind)+(influence(j)?'<br>⚠ อิทธิพล '+influence(j)+'%':'')+'</small></div><div class="matchActions">'+
  (c?button(l.talk===p.day?"คุยแล้ววันนี้":"💌 เปิดข้อความ","linkStory("+j+")",l.talk===p.day||l.away,"gold"):"")+
  button("เพิ่มเสน่ห์ · "+rule("plusPrice")+" ฿","sideAction("+j+")",level>=8||p.cash<rule("plusPrice"))+
+ (canBaby?button("👶 ขอมีลูกด้วย","haveBaby("+j+")",false,"gold"):"")+
  button("เลิกคุย","unlinkNPC("+j+")")+"</div>")
+}
+async function haveBaby(j){
+ if(catchUp())return render()
+ const c=career(j),l=p.links[j],level=p.levels?.[j]||0
+ if(!c||!l||![circles[0],circles[1]].includes(c.track)||level<6||l.away||p.done)return
+ if(!await gameConfirm("ตัดสินใจขอมีลูกกับ "+l.name+" ("+c.name+") ใช่ไหม?"))return
+ p.done=10
+ p.note="👶 สุดท้ายแล้วเราก็กลายเป็นแม่เลี้ยงเดี่ยว"
+ render()
 }
 async function unlinkNPC(j){
  if(!await gameConfirm("เลิกคุยกับ"+p.links[j].name+" และคืนช่องนี้ให้ว่าง?")||!p.lovers.includes(j))return
