@@ -267,7 +267,7 @@ meter {
 }
 #actor {
   inset: 7% 0 auto;
-  animation: breathe 8s ease-in-out infinite;
+  animation: breathe 16s ease-in-out infinite;
   transform-origin: 50% 85%;
 }
 canvas,
