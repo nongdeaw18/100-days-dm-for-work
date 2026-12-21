@@ -474,6 +474,10 @@ function advance(awake = false, locked = false) {
   p.ofPosted = false;
   p.fainted=false;
   p.note = salary ? "รับค่าประจำร้าน +"+num(salary)+" ฿" : "";
+  if (!locked && !p.life?.house) {
+    p.cash -= 5000;
+    p.note += (p.note ? " · " : "") + "🏠 ค่าหอ −5,000 ฿";
+  }
   const theme = rollDayTheme();
   if (theme.id !== "normal") p.note += (p.note ? " · " : "") + theme.label + (theme.note ? " (" + theme.note + ")" : "");
   if (beforeRest > p.risk) p.note += (p.note ? " · " : "") + "พักผ่อน ลดความเสี่ยง " + beforeRest + "% → " + p.risk + "%";

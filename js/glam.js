@@ -50,7 +50,7 @@ function venues(i=p.venue){
  screen("travel",'<h2>🌴 เลือกสถานที่ทำงาน</h2><div class="places">'+dailyPay.map((v,j)=>{
  const locked=j>p.unlockedVenue;
  return button((j<2?'<div class="tile venueArt '+(j?"karaoke":"beach")+'"></div>':artTile("map",1320,226+j*79,262,59))+'<strong><b>'+(j+1)+'</b> '+esc(j?venueName(j):"ชายหาด")+'</strong><span>'+(locked?'🔒':j===i?'✅':num(v)+' ฿')+'</span>',"venues("+j+")",false,i===j?"chosen":"")
- }).join("")+'</div><div class="caption">'+esc(i>p.unlockedVenue?(i>p.unlockedVenue+1?"ผ่านระดับก่อนหน้า • ":"")+venueRules()[i][1]:!venueDressCheck(i)[0]?"👗 ชุดไม่ตรงกติกา: "+venueDressCheck(i)[1]:i?"นั่งประจำ "+num(seatIncome(i))+" ฿/วัน • วันที่รับเงิน DM งดค่าประจำร้าน":"เลือกรับงานจาก DM")+(p.unlockedVenue>0?'<br>🛡️ ถอยกลับด่านเก่าได้ เพื่อลดความรุนแรงของเหตุการณ์อันตราย':'')+'</div>'+button("➤ เดินทาง","chooseSeat("+i+")",i>p.unlockedVenue||!venueDressCheck(i)[0],"sun"))
+ }).join("")+'</div><div class="caption">'+esc(i>p.unlockedVenue?(i>p.unlockedVenue+1?"ผ่านระดับก่อนหน้า • ":"")+venueRules()[i][1]:!venueDressCheck(i)[0]?"👗 ชุดไม่ตรงกติกา: "+venueDressCheck(i)[1]:i?"นั่งประจำ "+num(seatIncome(i))+" ฿/วัน • วันที่รับเงิน DM งดค่าประจำร้าน":"เลือกรับงานจาก DM")+(p.unlockedVenue>0?'<br>🛡️ ถอยกลับด่านเก่าได้ เพื่อลดความรุนแรงของเหตุการณ์อันตราย':'')+'</div>'+button(travelCost(i)?"➤ เดินทาง · "+num(travelCost(i))+" ฿":"อยู่ที่นี่แล้ว","chooseSeat("+i+")",i>p.unlockedVenue||!venueDressCheck(i)[0]||p.cash<travelCost(i)||i===p.venue,"sun"))
 }
 const COFFEE_PRICE=1500,COFFEE_ENERGY=20,COFFEE_BEAUTY_LOSS=8;
 function buyCoffee(tab=0){

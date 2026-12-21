@@ -60,6 +60,9 @@ function enforceVenueDress(){
  p.note='🚫 โดนไล่ออกจาก'+oldName+' กลับมารับงาน DM ('+reason+')'
  return true
 }
+function travelCost(i){
+ return i===p.venue?0:(i===0?150:200+i*150)
+}
 function chooseSeat(i){
  if(catchUp())return render()
  unlockVenues()
@@ -69,9 +72,15 @@ function chooseSeat(i){
   if(typeof gameNotice==='function')gameNotice('เข้า'+venueName(i)+'ไม่ได้: '+reason)
   return
  }
+ const fare=travelCost(i)
+ if(fare>0&&p.cash<fare){
+  if(typeof gameNotice==='function')gameNotice('ค่าเดินทางไม่พอ (ต้องใช้ '+num(fare)+' ฿)')
+  return
+ }
+ if(fare>0)p.cash-=fare
  if(p.venue!==i){p.streak=0;p.venueDay=p.day;if(p.rolls)p.rolls.cards={}}
  p.venue=i
- p.note=i?'นั่งประจำ'+venueName(i)+' • ต้องอยู่ร้านอย่างน้อย 1 วันถึงจะเจอเรื่องดีๆ':'เลือกงานจาก DM ได้แล้ว'
+ p.note=(i?'นั่งประจำ'+venueName(i)+' • ต้องอยู่ร้านอย่างน้อย 1 วันถึงจะเจอเรื่องดีๆ':'เลือกงานจาก DM ได้แล้ว')+(fare>0?' · ค่าเดินทาง −'+num(fare)+' ฿':'')
  render()
 }
 function workBar(){

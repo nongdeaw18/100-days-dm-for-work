@@ -50,7 +50,8 @@ function release(days, cost, risk = 35) {
 }
 function escapeCase(fake) {
   let cost = fake ? 65000 : 95000;
-  if (p.cash < cost || p.done || p.ev !== "jail") return;
+  if (p.escaped || p.cash < cost || p.done || p.ev !== "jail") return;
+  p.escaped = true;
   p.lovers = fake ? p.lovers.slice(Math.ceil(p.lovers.length * 0.6)) : [];
   if(typeof syncPartners==="function")syncPartners();
   if (!fake) p.penalty = 0.65;
