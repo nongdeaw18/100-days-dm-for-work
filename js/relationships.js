@@ -88,14 +88,14 @@ function rollState(){
 }
 function meetPool(){
  const tier=p.venue+1
- return cfg.careers.filter(c=>c.enabled&&(c.id!==1||tier===1)&&(c.tier===tier||c.tier===tier-1||c.tier===tier+1&&c.tier<7))
+ return cfg.careers.filter(c=>c.enabled&&(c.id!==1||tier===1)&&(c.tier===tier||c.tier===tier-1||(c.tier>=tier+1&&c.tier<=Math.min(7,tier+1+(p.venue>=3?1:0)))))
 }
 function rollNPC(slot){
  if(catchUp())return render()
  const r=rollState()
  if(p.done||p.ev==='jail'||slot>=slots()||p.lovers.some(j=>p.links[j].slot===slot)||r.used>=B().limit)return
  const pool=meetPool(),weights=B().tiers[p.venue?(p.streak>=3?2:1):0]
- const groups=[p.venue+1,p.venue,p.venue+2].map((tier,i)=>({list:pool.filter(c=>c.tier===tier),w:weights[i]})).filter(g=>g.list.length&&g.w)
+ const groups=[p.venue+1,p.venue,p.venue+2].map((tier,i)=>({list:pool.filter(c=>c.tier===tier),w:weights[i]+(p.venue>=3&&tier>p.venue?15:0)})).filter(g=>g.list.length&&g.w)
  if(!groups.length)return gameNotice("ไม่มีอาชีพที่เปิดใช้ในสถานที่นี้")
  let x=rand(groups.reduce((s,g)=>s+g.w,0)),list=groups.find(g=>(x-=g.w)<0).list
  const old=r.cards[slot]
@@ -141,7 +141,7 @@ function showLink(j){
  const c=career(j),l=p.links[j],level=p.levels?.[j]||0
  html("matchBody",'<div class="meet">'+personIcon(j)+'<h3>'+esc(l.name)+' · '+(l.kind==="lover"?"แฟน":"กิ๊ก")+' +'+level+'</h3><b>'+esc(c?.name||cfg.jobs[j])+'</b><small>'+(l.away?"ไม่มาวันนี้":num(incomeDM(j))+" ฿/วัน")+'<br>'+effect(j,l.kind)+(influence(j)?'<br>⚠ อิทธิพล '+influence(j)+'%':'')+'</small></div><div class="matchActions">'+
  (c?button(l.talk===p.day?"คุยแล้ววันนี้":"💌 เปิดข้อความ","linkStory("+j+")",l.talk===p.day||l.away,"gold"):"")+
- button("ตีบวก · "+rule("plusPrice")+" ฿","sideAction("+j+")",level>=8||p.cash<rule("plusPrice"))+
+ button("เพิ่มเสน่ห์ · "+rule("plusPrice")+" ฿","sideAction("+j+")",level>=8||p.cash<rule("plusPrice"))+
  button("เลิกคุย","unlinkNPC("+j+")")+"</div>")
 }
 async function unlinkNPC(j){

@@ -27,9 +27,11 @@ function unlockVenues(){
 function hasDMIncome(){return !!p.clients?.paid.some(v=>v.day===p.day)}
 function seatStatus(){
  if(noWork())return "พักรักษาตัว • งดค่าประจำร้าน"
- if(hasDMIncome())return p.day===100?'วันนี้รับเงิน DM แล้ว':'เริ่มรับเงินร้านวันพรุ่งนี้'
- if(p.fainted)return 'พักฟื้น • งดรายได้ร้านวันนี้'
- return 'เมื่อเปลี่ยนวัน +'+num(seatIncome(p.venue))+' ฿'
+ const stayed=p.day-(p.venueDay??1)
+ const stayHint=p.venue&&stayed<1?' • ⏳ ต้องอยู่ร้านอย่างน้อย 1 วันถึงจะเจอเรื่องดีๆ':' • ✦ อยู่ครบ '+stayed+' วันแล้ว'
+ if(hasDMIncome())return (p.day===100?'วันนี้รับเงิน DM แล้ว':'เริ่มรับเงินร้านวันพรุ่งนี้')+stayHint
+ if(p.fainted)return 'พักฟื้น • งดรายได้ร้านวันนี้'+stayHint
+ return 'เมื่อเปลี่ยนวัน +'+num(seatIncome(p.venue))+' ฿'+stayHint
 }
 function settleSeat(locked){
  if(noWork()||locked||!p.venue||p.ev==='jail'||p.fainted||p.energy<=0||hasDMIncome()||p.seatPaidDay===p.day)return 0
@@ -41,9 +43,9 @@ function chooseSeat(i){
  if(catchUp())return render()
  unlockVenues()
  if(p.ev==='jail'||p.done||!Number.isInteger(i)||i<0||i>p.unlockedVenue)return
- if(p.venue!==i){p.streak=0;if(p.rolls)p.rolls.cards={}}
+ if(p.venue!==i){p.streak=0;p.venueDay=p.day;if(p.rolls)p.rolls.cards={}}
  p.venue=i
- p.note=i?'นั่งประจำ'+venueName(i)+' • '+seatStatus():'เลือกงานจาก DM ได้แล้ว'
+ p.note=i?'นั่งประจำ'+venueName(i)+' • ต้องอยู่ร้านอย่างน้อย 1 วันถึงจะเจอเรื่องดีๆ':'เลือกงานจาก DM ได้แล้ว'
  render()
 }
 function workBar(){

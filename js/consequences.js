@@ -75,14 +75,12 @@ function storyEffects(i){
 }
 function clash(i){
  const pair=bonds().pair
+ if(i===0){removePartner(pair[0]);removePartner(pair[1]);p.note+=' • พูดความจริง ทั้งคู่บอกเลิก';return}
  if(i===1){removePartner(pair[1]);p.note+=' • เลิกคบคนที่สอง';return}
- const good=p.iq+p.luck+p.beauty+(i===0?40:0)+rand(40)
- const bad=p.risk+20*p.lovers.length+(i===2?90:0)+bonds().chance+rand(40)
- if(good>=bad){p.risk=clamp(p.risk-10);p.note+=' • เคลียร์ใจกันได้'}
- else{
-  removePartner(pair[1]);p.note+=' • เสียหนึ่งความสัมพันธ์'
-  if(i===2){removePartner(pair[0]);p.note+=' • ทั้งคู่จากไป';if(bad-good>=45)finish(2)}
- }
+ const leaver=pair[rand(2)]
+ const name=p.links[leaver]?.name||'คนรัก'
+ removePartner(leaver)
+ p.note+=' • ขอตัวออกไป '+name+' บอกเลิก'
 }
 function upgradeBond(c){
  if(!c?.events)return

@@ -53,13 +53,35 @@ function venues(i=p.venue){
  return button((j<2?'<div class="tile venueArt '+(j?"karaoke":"beach")+'"></div>':artTile("map",1320,226+j*79,262,59))+'<strong><b>'+(j+1)+'</b> '+esc(j?venueName(j):"ชายหาด")+'</strong><span>'+(locked?'🔒':j===i?'✅':num(v)+' ฿')+'</span>',"venues("+j+")",false,i===j?"chosen":"")
  }).join("")+'</div><div class="caption">'+esc(i>p.unlockedVenue?(i>p.unlockedVenue+1?"ผ่านระดับก่อนหน้า • ":"")+venueRules()[i][1]:i?"นั่งประจำ "+num(seatIncome(i))+" ฿/วัน • วันที่รับเงิน DM งดค่าประจำร้าน":"เลือกรับงานจาก DM")+'</div>'+button("➤ เดินทาง","chooseSeat("+i+")",i>p.unlockedVenue,"sun"))
 }
+const COFFEE_PRICE=250,COFFEE_ENERGY=20;
+function buyCoffee(tab=0){
+ if(p.done||p.cash<COFFEE_PRICE)return;
+ p.cash-=COFFEE_PRICE;
+ p.coffee=(p.coffee||0)+1;
+ p.note="☕ ซื้อกาแฟ 1 แก้ว · เหลือ "+p.coffee+" แก้ว";
+ sound("coin");
+ render();
+ shop(tab);
+}
+function drinkCoffee(tab=0){
+ if(p.done||!(p.coffee>0)||p.energy>=100)return;
+ const before=p.energy;
+ p.coffee--;
+ p.energy=clamp(p.energy+COFFEE_ENERGY);
+ p.note="☕ ดื่มกาแฟ · ความอดทน +"+(p.energy-before)+" (เหลือ "+p.coffee+" แก้ว)";
+ sound("tap");
+ render();
+ shop(tab);
+}
 const shopTabs=tab=>'<div class="tabs">'+["🛒 ร้านค้า","📦 คลัง","👗 แต่งตัว"].map((n,j)=>button(n,"shop("+j+")",false,tab===j?"sun":"")).join("")+'</div>';
 function services(){
  return '<div class="services">'+
  button("📖 สมุดชีวิต • เรียนและทำงาน","journal()",false,"gold")+button("🩺 สุขภาพ • "+(p.rose?"กุหลาบดำ":healthNames[p.health||0]),"healthShop()")+button("💞 คู่สัมพันธ์","relationships()")+button("🪞 ปรับลุค","creator()")+
  button("🎟️ มินิเกมหวย","lotto()",p.ticket||!cfg.events.lotto[0]||p.ev==="jail")+
  button("🏋️ ฟิตเนส +"+rule("gym"),"sideAction('gym')",p.trained)+
- button("🏥 คลินิก "+num(rule("clinic"))+" ฿","sideAction('clinic')",p.cash<rule("clinic"))+"</div>"
+ button("🏥 คลินิก "+num(rule("clinic"))+" ฿","sideAction('clinic')",p.cash<rule("clinic"))+
+ button("☕ ซื้อกาแฟ "+num(COFFEE_PRICE)+" ฿ (มี "+(p.coffee||0)+")","buyCoffee(0)",p.cash<COFFEE_PRICE)+
+ button("☕ ดื่มกาแฟ +"+COFFEE_ENERGY+" อดทน ("+(p.coffee||0)+")","drinkCoffee(0)",!(p.coffee>0)||p.energy>=100)+"</div>"
 }
 function shop(tab=0,group=0){
  const items=cfg.items.map((s,j)=>{
@@ -69,7 +91,7 @@ function shop(tab=0,group=0){
  return button(photo+'<strong>'+esc(s)+'</strong><small>'+(j<6?(owned?"มีแล้ว":"💰 "+num(cfg.prices[j])+" บาท"):["กันเตือน 3 ครั้ง","ลดเหตุร้าย "+cfg.armor+"%","ความสวย +10"][j-6])+'</small><b>'+(buy?(j<6?"🛒 ซื้อ":num(cfg.prices[j])+" ฿"):active?(j<6?"สวมอยู่":"ถอด"):"สวมใส่")+'</b>',"equip("+j+","+tab+")",buy&&p.cash<cfg.prices[j],"product")
  }).join("");
  if(tab===2)return wardrobe(p.dress);
- screen("boutique",shopTabs(tab)+(tab===0?services():"")+(tab===1?'<div class="ownedLook"><canvas id="inventoryFace" width="480" height="480"></canvas><div>✦ ชุดที่สวมอยู่<h2>'+esc(cfg.items[p.dress])+'</h2>'+button("เปลี่ยนชุด","shop(2)",false,"sun")+'</div></div>':"")+(tab===0?'<div class="groups">'+button("ชุดแฟชั่น","shop(0)",false,!group?"sun":"")+button("เครื่องประดับ","shop(0,1)",false,group?"sun":"")+button("ตัวช่วย","helpers()")+'</div>':'<div class="caption">เครื่องประดับ • '+esc(cfg.items[p.acc]||"ว่าง")+'　กันเตือน '+p.charges+' ครั้ง</div>')+'<div class="shelf">'+items+'</div>');if(tab===1)paint($('inventoryFace'),7)
+ screen("boutique",shopTabs(tab)+(tab===0?services():"")+(tab===1?'<div class="ownedLook"><canvas id="inventoryFace" width="480" height="480"></canvas><div>✦ ชุดที่สวมอยู่<h2>'+esc(cfg.items[p.dress])+'</h2>'+button("เปลี่ยนชุด","shop(2)",false,"sun")+'</div></div><div class="caption">☕ กาแฟเสริมพลัง • มี '+(p.coffee||0)+' แก้ว '+button("ดื่มกาแฟ +"+COFFEE_ENERGY+" อดทน","drinkCoffee(1)",!(p.coffee>0)||p.energy>=100,"sun")+'</div>':"")+(tab===0?'<div class="groups">'+button("ชุดแฟชั่น","shop(0)",false,!group?"sun":"")+button("เครื่องประดับ","shop(0,1)",false,group?"sun":"")+button("ตัวช่วย","helpers()")+'</div>':'<div class="caption">เครื่องประดับ • '+esc(cfg.items[p.acc]||"ว่าง")+'　กันเตือน '+p.charges+' ครั้ง</div>')+'<div class="shelf">'+items+'</div>');if(tab===1)paint($('inventoryFace'),7)
 }
 function wardrobe(j){
  const owned=p.owned.filter(x=>x<6),i=owned.indexOf(j);

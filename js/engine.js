@@ -13,7 +13,7 @@ let cfg,
   key,
   upgrade = false;
 const period = () => cfg.minutes * 60000,
-  slots = () => Math.min(5, p.tier + 2),
+  slots = () => 5,
   score = () =>
     Math.floor(
       (p.day * 8 + (p.life?.karma||0)*3 + (p.life?.degree?150:0) + (p.life?.love?70:0) + (p.life?.house?100:0) +
@@ -78,6 +78,8 @@ function fresh(name) {
     played: false,
     note: "",
     tier: 1,
+    venue: 0,
+    venueDay: 1,
     lovers: [],
     owned: [0],
     dress: 0,
@@ -100,6 +102,70 @@ function eventOptions(){
  const [icon,label,,...effects]=choices[0];
  return [[icon,label+" (จ้างแล้ว)",0,...effects],...choices.slice(1)]
 }
+function incomingCustomerCareer() {
+  const activePartners = (p.lovers || [])
+    .filter((j) => !p.links?.[j]?.away)
+    .map((j) => ({
+      c: typeof career === "function" ? career(j) : null,
+      label: (p.links?.[j]?.kind === "fling" ? "กิ๊ก " : "แฟน ") + (p.links?.[j]?.name || ""),
+      here: p.links?.[j]?.place === p.venue,
+    }))
+    .filter((x) => x.c);
+  const herePartners = activePartners.filter((x) => x.here);
+  if (herePartners.length) return herePartners[rand(herePartners.length)];
+  if (activePartners.length && rand(100) < 60) return activePartners[rand(activePartners.length)];
+  const offerCareerIds = (p.clients?.offers || [])
+    .map((o) => ({ danger: [1101, 101, 124, 120], gold: [142, 147, 131], referral: [139, 140, 131] })[o.kind]?.[o.index])
+    .filter(Boolean);
+  const cardIds = Object.values(p.rolls?.cards || {}).map((x) => x?.j).filter(Boolean);
+  const pool = [...offerCareerIds, ...cardIds]
+    .map((j) => ({ c: typeof career === "function" ? career(j) : null, label: "" }))
+    .filter((x) => x.c);
+  if (pool.length) return pool[rand(pool.length)];
+  const venuePool = typeof meetPool === "function" ? meetPool() : [];
+  const highPool = venuePool.filter((c) => c.tier >= (p.venue || 0) + 1);
+  const pickFrom = highPool.length && (p.venue || 0) >= 2 ? highPool : venuePool;
+  return pickFrom.length ? { c: pickFrom[rand(pickFrom.length)], label: "" } : null;
+}
+function pickVenueCareerEvent(specials) {
+  const stayedDays = p.day - (p.venueDay ?? 1);
+  if (stayedDays < 1 || !specials.length) return "";
+  const v = p.venue || 0;
+  const info = incomingCustomerCareer();
+  const c = info?.c;
+  const track = c?.track || "";
+  const venuePrefs = {
+    0: ["lotto", "mule", "storm", "ponzi"],
+    1: ["danger", "lotto", "mule", "ponzi"],
+    2: ["danger", "mule", "scam", "ponzi"],
+    3: ["gift", "scam", "ponzi", "danger"],
+    4: ["gift", "audit", "scam", "cross"],
+    5: ["gift", "danger", "audit", "scam"],
+    6: ["gift", "audit", "danger", "cross"],
+  }[v] || [];
+  const trackPrefs = {
+    "สายลุย": ["danger", "mule", "lotto", "storm"],
+    "ท้องถิ่นและอิทธิพล": ["danger", "storm", "mule", "scam"],
+    "ธุรกิจและบันเทิง": ["gift", "scam", "ponzi", "audit"],
+    "วิชาการ": ["audit", "gift", "cross", "scam"],
+    "มูและความเชื่อ": ["lotto", "gift", "cross", "storm"],
+  }[track] || [];
+  const weighted = specials.map((k) => {
+    let w = 1;
+    if (venuePrefs.includes(k)) w += 3;
+    if (trackPrefs.includes(k)) w += 3;
+    if (c?.tier >= 5 && ["gift", "audit", "scam"].includes(k)) w += 2;
+    return [k, w];
+  });
+  let total = weighted.reduce((s, [, w]) => s + w, 0);
+  let r = rand(total);
+  const picked = weighted.find(([, w]) => (r -= w) < 0)?.[0] || specials[0];
+  if (c && typeof venueName === "function") {
+    const who = info.label ? info.label + " (" + c.name + ")" : c.name;
+    p.note += (p.note ? " · " : "") + "เหตุการณ์จาก" + who + " ที่" + venueName(v);
+  }
+  return picked;
+}
 function chooseEvent() {
   const special=nextStory() || (typeof pickLife==="function"?pickLife():"")
   let pool = Object.keys(cfg.events).filter((k) => {
@@ -116,7 +182,9 @@ function chooseEvent() {
     );
   });
   const specials=pool.filter(k=>k!=="dm");
-  p.ev = special || (!p.played && specials.length && rand(100)<25 ? specials[rand(specials.length)] : "dm");
+  const stayedDays = p.day - (p.venueDay ?? 1);
+  const specialChance = p.venue > 0 ? (stayedDays <= 3 ? 70 : 45) : 25;
+  p.ev = special || (!p.played && stayedDays >= 1 && specials.length && rand(100)<specialChance ? pickVenueCareerEvent(specials) : "dm");
   if(!special&&cfg.events[p.ev][4]&&strongMystic()&&rand(100)<30){p.note+=" • มีคนเตือนล่วงหน้า";p.ev="dm"}
   delete p.deferredEvent;
   if (cfg.events[p.ev][4]) p.last = p.day;
@@ -143,7 +211,11 @@ function advance(awake = false, locked = false) {
   p.note = salary ? "รับค่าประจำร้าน +"+num(salary)+" ฿" : "";
   if (beforeRest > p.risk) p.note += (p.note ? " · " : "") + "พักผ่อน ลดความเสี่ยง " + beforeRest + "% → " + p.risk + "%";
   p.beauty = clamp(p.beauty - 3 - rand(3) - (awake ? 8 + rand(5) : 0));
-  p.energy = clamp(p.energy + (awake ? -8 - rand(5) : 12));
+  const beforeEnergy = p.energy;
+  p.energy = clamp(p.energy + (awake ? -8 - rand(5) : 15));
+  if (!awake && p.energy > beforeEnergy) {
+    p.note += (p.note ? " · " : "") + "ความอดทน +" + (p.energy - beforeEnergy);
+  }
   if (awake && rand(100) < 30) {
     p.fainted=true;
     p.energy = clamp(p.energy - 20);
