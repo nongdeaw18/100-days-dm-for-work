@@ -422,6 +422,7 @@ function menu(i) {
       ' คะแนน</p><div class="grid">' +
       button("ออกจากเกม", "leaveGame()",false,"gold") +
       button("เริ่มรอบใหม่", "restart()") +
+      button("⚙ ตั้งค่าแดชบอร์ด", "openAdminAuth()") +
       "</div>",
   );
   paint($("profileArt"),7);

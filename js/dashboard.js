@@ -63,9 +63,8 @@ function valid(c) {
   }
 }
 let draft, page;
-$("admin").onclick=()=>{
- if(!$("welcome").offsetWidth)return;
- show("⚙ ตั้งค่าแอดมิน",'<form id="auth" autocomplete="off">'+
+function openAdminAuth(){
+ show("⚙ ตั้งค่าแดชบอร์ด",'<form id="auth" autocomplete="off">'+
  (cloudEnabled?'<input name="owner" required placeholder="ชื่อบัญชีผู้ดูแล" maxlength="22"><input type="password" required name="secret" placeholder="รหัสบัญชีผู้ดูแล" autocomplete="off">':'')+
  '<input type="password" name="pin" required placeholder="รหัสแอดมิน" inputmode="numeric" maxlength="128" autocomplete="off"><button class="gold">เข้าสู่แดชบอร์ด</button></form>');
  const form=$("auth");
@@ -81,7 +80,8 @@ $("admin").onclick=()=>{
   form.querySelector('button').disabled=false;
   gameNotice('เข้าไม่ได้ กรุณาตรวจรหัสแอดมินและสิทธิ์บัญชี');
  };
-};
+}
+$("admin").onclick=()=>{if($("welcome").offsetWidth)openAdminAuth()};
 modal.addEventListener('close',()=>{if(!modal.open&&main.hidden){account=null;draft=null;panel.replaceChildren()}});
 function field(label, path, val, locked = false) {
   let type =
