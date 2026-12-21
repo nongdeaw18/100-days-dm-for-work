@@ -368,6 +368,15 @@ dialog.notice form{border:none;padding:0;background:none}
 #scene[data-emotion="live"] .npcLine b{color:#ffcb70}
 @media (max-aspect-ratio: 9/15){#scene #eventPop.lifeStage .episode{max-height:58%}}
 #welcome .brand{position:absolute;top:0;left:0;width:100%;height:25.1%;margin:0;display:flex;align-items:center;justify-content:center;flex-direction:column;line-height:.93;font:italic 900 12cqw/.94 Georgia,serif;letter-spacing:-.06em;color:#ffda74;text-shadow:0 2px #b7611e,0 4px #632847,0 0 17px #ffad50aa;transform:rotate(-5deg);pointer-events:none}
+button,a,input,select{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+#modal,#pageView{-webkit-overflow-scrolling:touch}
+@media (max-width:520px){
+  :root{--game-w:100vw;--game-h:100dvh}
+  body main,#welcome{width:100vw;height:100dvh;margin:0;border-radius:0;box-shadow:none}
+  .top{padding-top:max(1.2cqw,env(safe-area-inset-top))}
+  #dock{padding-bottom:max(1.8cqw,env(safe-area-inset-bottom))}
+  body #modal,body dialog.notice{width:94vw;height:88dvh}
+}
 .brand b{font-size:19cqw;color:#ffe9f0;text-shadow:0 2px #ff80a4,0 5px #c22963,0 7px #681349,0 0 20px #ff5eae}
 .brand b:before,.brand b:after{content:"✦";font:normal 6cqw Georgia;color:#fff5bc;margin:0 5cqw;vertical-align:middle}
 .brand em{font-size:7cqw;background:linear-gradient(#ffe7a3,#ffb449,#fff1ab);padding:.4cqw 6cqw 1cqw;color:#47213d;letter-spacing:-.025em;text-shadow:0 1px white;border:1px solid #fff3ac;border-radius:100px;box-shadow:0 3px #a64830,0 0 12px #ffb973;margin-top:1cqw}
