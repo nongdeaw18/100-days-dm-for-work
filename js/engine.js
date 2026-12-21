@@ -522,21 +522,22 @@ function advance(awake = false, locked = false) {
     p.note += (p.note ? " · " : "") + "📸 ดาว OnlyFans +" + num(ofPay) + " ฿";
   }
   if (p.loan && !locked) {
+    const lender = p.loan.lender || "แก๊งทวงหนี้";
     if (p.day >= p.loan.dueDay) {
       if (p.cash >= p.loan.debt) {
         p.cash -= p.loan.debt;
-        p.note += (p.note ? " · " : "") + "💸 หักหนี้นอกระบบครบ " + num(p.loan.debt) + " ฿";
+        p.note += (p.note ? " · " : "") + lender + " หักหนี้ครบ " + num(p.loan.debt) + " ฿";
         delete p.loan;
       } else if (p.day > 20) {
         p.done = 8;
-        p.note = "🚨 คืนหนี้นอกระบบไม่ทันภายใน 7 วัน · โดนแก๊งทวงหนี้จับไปขายไต!";
+        p.note = "🚨 คืนหนี้" + lender + " ไม่ทันภายใน 7 วัน · โดนจับไปขายไต!";
         return;
       } else {
-        p.note += (p.note ? " · " : "") + "⚠ เกินกำหนดหนี้ 7 วัน! รีบคืนก่อนวันที่ 21 ไม่งั้นโดนขายไต";
+        p.note += (p.note ? " · " : "") + "⚠ เกินกำหนดหนี้" + lender + " 7 วัน! รีบคืนก่อนวันที่ 21";
       }
     } else {
       p.risk = clamp(p.risk + 4);
-      p.note += (p.note ? " · " : "") + "💸 หนี้นอกระบบเหลือ " + (p.loan.dueDay - p.day) + " วัน";
+      p.note += (p.note ? " · " : "") + lender + " เหลือ " + (p.loan.dueDay - p.day) + " วัน";
     }
   }
   clientDay(locked);

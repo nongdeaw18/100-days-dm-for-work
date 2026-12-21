@@ -243,11 +243,12 @@ function drawDM() {
   drawGauge(selected?.risk || 0);
   const showLoan = !p.done && p.ev !== "jail" && (!!p.loan || p.cash < 5000);
   if (!showLoan) focusedLoan = false;
+  const lender = showLoan && typeof currentLender === "function" ? currentLender() : "💸 เจ้าหนี้นอกระบบ";
   const loanHtml = showLoan ? (
     '<button type="button" class="msg loan-msg' + (focusedLoan ? " active" : "") + '" onclick="selectLoanBubble()">' +
     npc(14) + (p.loan
-      ? '<span><strong>💸 ทวงหนี้นอกระบบ</strong><span>เหลือ ' + Math.max(0, p.loan.dueDay - p.day) + ' วัน · กดคืนหนี้</span><b>−' + num(p.loan.debt) + ' บาท</b></span>'
-      : '<span><strong>💸 เจ้าหนี้นอกระบบ</strong><span>ขาดเงิน? กู้ด่วนไหม</span><b>+20,000 บาท</b></span>') + '</button>'
+      ? '<span><strong>' + esc(lender) + '</strong><span>ทวงหนี้ · เหลือ ' + Math.max(0, p.loan.dueDay - p.day) + ' วัน</span><b>−' + num(p.loan.debt) + ' บาท</b></span>'
+      : '<span><strong>' + esc(lender) + '</strong><span>ขาดเงิน? กู้ด่วนไหม</span><b>+20,000 บาท</b></span>') + '</button>'
   ) : "";
   $("dmAnswer").dataset.kind=focusedLoan?"loan":(selected?.kind||"normal");
   $("receipt").hidden = true;

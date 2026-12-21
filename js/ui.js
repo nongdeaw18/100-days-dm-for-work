@@ -488,58 +488,70 @@ function menu(i) {
   );
   paint($("profileArt"),7);
 }
+const loanGangs = ["🏍️ แก๊งหมวกกันน็อก", "🛻 กระบะเก็บหนี้", "🕶️ มาเฟียประจำถิ่น"];
+function currentLender(){
+  if (p.loan?.lender) return p.loan.lender;
+  if (!p.loanOfferName || !loanGangs.includes(p.loanOfferName)) {
+    p.loanOfferName = typeof drawFromBag === "function" ? drawFromBag("lenders", loanGangs) : loanGangs[rand(loanGangs.length)];
+  }
+  return p.loanOfferName;
+}
 function loanBubble(){
   const box = $("dmAnswer");
   if (!box) return loanMenu(true);
+  const lender = currentLender();
   box.hidden = false;
   box.dataset.kind = "loan";
   if (p.loan) {
     const daysLeft = Math.max(0, p.loan.dueDay - p.day);
     html("dmAnswer",
-      '<div class="dm-title"><b>💸 ทวงหนี้นอกระบบ · ค้าง ' + num(p.loan.debt) + ' ฿</b><br>เหลือเวลาคืน ' + daysLeft + ' วัน (ครบกำหนดวันที่ ' + p.loan.dueDay + ')</div>' +
+      '<div class="dm-title"><b>' + esc(lender) + ' · ทวงหนี้ ' + num(p.loan.debt) + ' ฿</b><br>เหลือเวลาคืน ' + daysLeft + ' วัน (ครบกำหนดวันที่ ' + p.loan.dueDay + ')</div>' +
       '<small>ระหว่างเป็นหนี้: ทำงานหนักขึ้น 2 เท่า • คืนไม่ทันภายใน 7 วันอาจโดนขายไต!</small>' +
       '<div>' + button("ยังไม่คืน", "focusedLoan=false;drawDM()") + button("💳 คืนหนี้ " + num(p.loan.debt) + " ฿", "focusedLoan=false;repayLoan()", p.cash < p.loan.debt) + '</div>'
     );
     return;
   }
   html("dmAnswer",
-    '<div class="dm-title"><b>💸 เจ้าหนี้นอกระบบ · +20,000 ฿</b><br>เงินสดเหลือ ' + num(p.cash) + ' ฿ (ต่ำกว่า 5,000 ฿)</div>' +
+    '<div class="dm-title"><b>' + esc(lender) + ' · กู้นอกระบบ +20,000 ฿</b><br>เงินสดเหลือ ' + num(p.cash) + ' ฿ (ต่ำกว่า 5,000 ฿)</div>' +
     '<small>คืน 28,000 ฿ ภายใน 7 วัน · ทำงานหนักขึ้น 2 เท่า · คืนไม่ทันอาจโดนขายไต!</small>' +
     '<div>' + button("ไม่เอา", "focusedLoan=false;drawDM()") + button("เอาเงิน +20,000 ฿", "focusedLoan=false;takeLoan()") + '</div>'
   );
 }
 function loanMenu(fromWarn = false){
   const l = p.loan;
+  const lender = currentLender();
   const daysLeft = l ? Math.max(0, l.dueDay - p.day) : 0;
   show(
-    l ? "💸 หนี้นอกระบบ" : (fromWarn ? "⚠️ เงินสดต่ำกว่า 5,000 ฿ · กู้นอกระบบ?" : "💸 กู้นอกระบบ"),
+    l ? lender + " · ทวงหนี้" : (fromWarn ? "⚠️ เงินสดต่ำกว่า 5,000 ฿ · " + lender : "💸 กู้นอกระบบ (" + lender + ")"),
     '<div class="lifeSummary">' +
     (l
-      ? '<b>⚠ ติดหนี้นอกระบบ ' + num(l.debt) + ' ฿</b><br>เหลือเวลาคืน <b>' + daysLeft + ' วัน</b> (ครบกำหนดวันที่ ' + l.dueDay + ')<br><small>ระหว่างเป็นหนี้: ทำงานหนักขึ้น 2 เท่า (อดทน −20/งาน) • ถ้าคืนไม่ทันภายใน 7 วันอาจโดนจับไปขายไต!</small>'
-      : '<b>เงินสดตอนนี้ ' + num(p.cash) + ' ฿</b><br><small>กู้ด่วน +20,000 ฿ (ยอดคืน 28,000 ฿ ภายใน 7 วัน)<br>⚠ ระหว่างเป็นหนี้ต้องทำงานหนักขึ้น 2 เท่า และหากคืนไม่ทันอาจโดนขายไต!</small>') +
+      ? '<b>⚠ ติดหนี้' + esc(lender) + ' ' + num(l.debt) + ' ฿</b><br>เหลือเวลาคืน <b>' + daysLeft + ' วัน</b> (ครบกำหนดวันที่ ' + l.dueDay + ')<br><small>ระหว่างเป็นหนี้: ทำงานหนักขึ้น 2 เท่า (อดทน −20/งาน) • ถ้าคืนไม่ทันภายใน 7 วันอาจโดนจับไปขายไต!</small>'
+      : '<b>' + esc(lender) + ' · เงินสดตอนนี้ ' + num(p.cash) + ' ฿</b><br><small>กู้ด่วน +20,000 ฿ (ยอดคืน 28,000 ฿ ภายใน 7 วัน)<br>⚠ ระหว่างเป็นหนี้ต้องทำงานหนักขึ้น 2 เท่า และหากคืนไม่ทันอาจโดนขายไต!</small>') +
     '</div>' +
     (l
       ? button("💳 คืนหนี้ทั้งหมด · " + num(l.debt) + " ฿", "repayLoan()", p.done || p.cash < l.debt, "gold")
-      : button("💸 กู้นอกระบบ +20,000 ฿ (คืน 28,000 ฿ ใน 7 วัน)", "takeLoan()", p.done || p.ev === "jail", "gold") +
-        button(fromWarn ? "ไม่กู้ (หาเงินเอง)" : "ปิด", "modal.close()"))
+      : button("💸 กู้กับ" + esc(lender) + " +20,000 ฿", "takeLoan()", p.done || p.ev === "jail", "gold") +
+        button(fromWarn ? "ไม่เอา (หาเงินเอง)" : "ปิด", "modal.close()"))
   );
 }
 function takeLoan(){
   if (catchUp()) return render();
   if (p.done || p.ev === "jail" || p.loan) return;
+  const lender = currentLender();
   p.cash += 20000;
-  p.loan = { debt: 28000, dueDay: p.day + 7 };
-  p.note = "💸 กู้นอกระบบ +20,000 ฿ (คืน 28,000 ฿ ภายในวันที่ " + p.loan.dueDay + " · ทำงานหนักขึ้น 2 เท่า)";
+  p.loan = { lender, debt: 28000, dueDay: p.day + 7 };
+  delete p.loanOfferName;
+  p.note = lender + " โอนแล้ว +20,000 ฿ (คืน 28,000 ฿ ภายในวันที่ " + p.loan.dueDay + " · ทำงานหนักขึ้น 2 เท่า)";
   sound("coin");
   render();
 }
 function repayLoan(){
   if (catchUp()) return render();
   if (!p.loan || p.cash < p.loan.debt || p.done) return;
-  const paid = p.loan.debt;
+  const paid = p.loan.debt, lender = p.loan.lender || "เจ้าหนี้นอกระบบ";
   p.cash -= paid;
   delete p.loan;
-  p.note = "✅ คืนหนี้นอกระบบครบ " + num(paid) + " ฿ แล้ว";
+  p.note = "✅ คืนหนี้" + lender + " ครบ " + num(paid) + " ฿ แล้ว";
   sound("coin");
   render();
 }
