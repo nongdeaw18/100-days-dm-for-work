@@ -338,7 +338,7 @@ canvas,
 #cards button:nth-child(2) {
   background: linear-gradient(#85afd6 32%, #eaf5ff 33%);
   border-color: #7099bb;
-  color: #234868;
+  color: #000000;
 }
 #cards button:nth-child(3) {
   background: linear-gradient(#ff945f 32%, #ffefdf 33%);
@@ -348,7 +348,7 @@ canvas,
 #cards small {
   color: inherit;
   font-size: 2.72cqw;
-  font-weight: 500;
+  font-weight: 600;
 }
 em {
   font: normal 7.4cqw/1.1 system-ui;

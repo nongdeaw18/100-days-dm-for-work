@@ -138,7 +138,7 @@ async function paint(canvas,pose,blink=false,model=p){
  const g=canvas.getContext('2d');g.scale(2,2);g.translate(W/2,151);
  // Long locks sit behind the shoulders. Chin and earrings render above the neck.
  function drawHead(front){
-  g.save();g.translate(0,32);
+  g.save();g.translate(0,38);
   g.rotate(pose===6?-.095:pose===7?.055:0);
   g.scale(.46,.46);g.translate(-neck,-chin);
   if(front){
