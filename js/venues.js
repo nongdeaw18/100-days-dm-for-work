@@ -39,10 +39,36 @@ function settleSeat(locked){
  p.seatPaidDay=p.day;p.cash+=amount;p.seatTotal=(p.seatTotal||0)+amount
  return amount
 }
+function venueDressCheck(i){
+ switch(i){
+  case 1:return [p.dress!==5,'ห้ามใส่ชุดกีฬา'];
+  case 2:return [p.dress!==5,'ห้ามใส่ชุดกีฬา'];
+  case 3:return [[0,1].includes(p.dress),'ต้องใส่สูทชมพูหรือเดรสปาร์ตี้'];
+  case 4:return [[0,1,3,4].includes(p.dress),'ต้องใส่ชุดสุภาพ/ลำลอง/ปาร์ตี้ (ห้ามชุดกีฬา/เจ้าหญิง)'];
+  case 5:return [p.dress===2,'ต้องใส่ชุดเจ้าหญิง VIP'];
+  case 6:return [[2,4].includes(p.dress)&&p.acc===8,'ต้องใส่สูทผู้บริหารหรือเจ้าหญิง VIP และสร้อยไข่มุก'];
+  default:return [true,''];
+ }
+}
+function enforceVenueDress(){
+ if(!p||!p.venue)return false
+ const [ok,reason]=venueDressCheck(p.venue)
+ if(ok)return false
+ const oldName=venueName(p.venue)
+ p.venue=0;p.streak=0;p.venueDay=p.day
+ if(p.rolls)p.rolls.cards={}
+ p.note='🚫 โดนไล่ออกจาก'+oldName+' กลับมารับงาน DM ('+reason+')'
+ return true
+}
 function chooseSeat(i){
  if(catchUp())return render()
  unlockVenues()
  if(p.ev==='jail'||p.done||!Number.isInteger(i)||i<0||i>p.unlockedVenue)return
+ const [dressOk,reason]=venueDressCheck(i)
+ if(!dressOk){
+  if(typeof gameNotice==='function')gameNotice('เข้า'+venueName(i)+'ไม่ได้: '+reason)
+  return
+ }
  if(p.venue!==i){p.streak=0;p.venueDay=p.day;if(p.rolls)p.rolls.cards={}}
  p.venue=i
  p.note=i?'นั่งประจำ'+venueName(i)+' • ต้องอยู่ร้านอย่างน้อย 1 วันถึงจะเจอเรื่องดีๆ':'เลือกงานจาก DM ได้แล้ว'
@@ -87,7 +113,8 @@ function takeQueue(day){
  for(const offer of jobs){
   if(p.done||p.ev==='jail'||p.energy<=10||book().answers[offer.id])break
   decideDM(offer,true);total+=workPay(offer);count++
+  if(p.ev!=='dm'&&!p.played)break
  }
- if(count&&!p.done){p.note='รับตามคิว '+count+' งาน • +'+num(total)+' ฿'+(book().referral!=null?' • ได้งานแนะนำพรุ่งนี้':'');sound('coin')}
+ if(count&&!p.done&&p.ev==='dm'){p.note='รับตามคิว '+count+' งาน • +'+num(total)+' ฿'+(book().referral!=null?' • ได้งานแนะนำพรุ่งนี้':'');sound('coin')}
  render()
 }

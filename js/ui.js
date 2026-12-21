@@ -234,9 +234,10 @@ function drawSpecial(){
   const evArt=media.img?'<img class="head" src="'+esc(media.img)+'" alt="" style="object-fit:cover">':(p.ev==="audit"?"":(p.ev==="collision"?bonds().pair.map(personIcon).join(""):(["wife_hunt","bar_fight","gossip"].includes(p.ev)?'<img class="head" src="assets/gifs/characters/'+(p.ev==="wife_hunt"?"crisis_office":p.ev==="bar_fight"?"alert_office":"idle_office")+'.gif" alt="">':(jail||p.ev==="gift"||!p.lovers.length?npc(jail?15:p.ev==="gift"?14:p.day%14):personIcon(p.lovers[0])))));
   html("bubble", evArt+esc(e[2]));
   if(media.sound)playCustomSound(media.sound);
-  $("story").textContent=storyText()+(forced>=0?" • ⚠ ค่าพลังไม่พอ (ต้อง สวย "+req.beauty+" · อดทน "+req.energy+" · ฉลาด "+req.iq+" · ดวง "+req.luck+") บังคับเลือกทางที่เสี่ยงที่สุด!":"");
+  const courtRound = jail && p.arrests === 5;
+  $("story").textContent=(courtRound?"⚖️ คุณต้องไปขึ้นศาลและเคลียร์คดี (โดนจับครบ 5 ครั้ง เสีย 10 วันโดยไม่มีเงื่อนไข)":storyText()+(jail?" • ⚖️ โดนจับ "+((p.arrests||0)>5?(p.arrests-5)+"/5 (รอบที่ 2/2)":(p.arrests||0)+"/5 (รอบที่ 1/2)"):""))+(forced>=0?" • ⚠ ค่าพลังไม่พอ (ต้อง สวย "+req.beauty+" · อดทน "+req.energy+" · ฉลาด "+req.iq+" · ดวง "+req.luck+") บังคับเลือกทางที่เสี่ยงที่สุด!":"");
   if(!jail)showCast();
-  const options=jail?[["⚖️","จ้างทนาย","เลือก 4 ระดับ"],["💸","ประกันตัว",num(legalFee(15000))+" ฿ · ฉลาด ≥40"],["🔒","รอปล่อยตัว","ข้าม 8 วัน"]]:
+  const options=courtRound?[["⚖️","คุณต้องไปขึ้นศาลและเคลียร์คดี","เสีย 10 วัน (ไม่มีเงื่อนไข)"]]:jail?[["⚖️","จ้างทนาย","เลือก 4 ระดับ"],["💸","ประกันตัว",num(legalFee(15000))+" ฿ · ฉลาด ≥40"],["🔒","รอปล่อยตัว","ข้าม 8 วัน"]]:
     p.ev==="lotto"?cfg.tickets.map(n=>["🎟️","ซื้อสลาก",num(n)+" ฿"]):eventOptions();
   html("cards",options.map((a,i)=>card(a,i,jail?"jailChoice":"act",
      forced>=0 ? i!==forced : ((chapter()&&p.cash+a[2]<0)||(p.ev==="wife_hunt"&&((i===0&&!canGuardWifeHunt())||(i===1&&p.cash<wifeHuntLawyerCost())))||(p.ev==="exposure"&&i===0&&!p.protection)||(p.ev==="audit"&&p.cash+a[2]<0)||(jail&&i===1&&(p.iq<40||p.cash<legalFee(15000)))||(p.ev==="lotto"&&p.cash<cfg.tickets[i])))).join(""));
@@ -251,6 +252,7 @@ function render() {
   soundState();
   workBar();
   bgm();
+  if (typeof enforceVenueDress === "function") enforceVenueDress();
   let k = p.ev,
     e = cfg.events[k],
     jail = k === "jail";
@@ -258,7 +260,9 @@ function render() {
     p.ev = "dm";
     return render();
   }
-  html("day", p.day + " <small>/ 100</small>");
+  const themeInfo = typeof currentTheme === "function" && currentTheme().id !== "normal" ? "<small>" + esc(currentTheme().label) + "</small>" : "";
+  const arrestInfo = (p.arrests || 0) > 0 ? "<small>⚖️ จับ " + (p.arrests >= 5 ? (p.arrests - 5) + "/5 รอบ 2" : p.arrests + "/5") + "</small>" : "";
+  html("day", p.day + " <small>/ 100</small>" + themeInfo + arrestInfo);
   $("fight").hidden=previewMode||!rule("pvp")||!!p.done;$("fight").innerHTML="⚔ PvP"+(p.badge?"<small>"+esc(p.badge)+"</small>":"");
   html("cash", num(p.cash) + " บาท");
   drawGauge();
@@ -336,6 +340,7 @@ async function restart() {
   }
 }
 function jailChoice(i) {
+  if (p.arrests === 5) return release(10, 0);
   if (i === 2) return release(8, 0);
   if (i === 1 && p.iq >= 40) return release(2, legalFee(15000));
   show(

@@ -82,6 +82,8 @@ function partnerDay(){
  }
  ;['energy','iq','luck','beauty'].forEach((k,i)=>p[k]=clamp(p[k]+delta[i]))
  p.lastBuff=delta
+ const buffSummary=['อดทน','ฉลาด','ดวง','สวย'].map((lbl,i)=>delta[i]?lbl+(delta[i]>0?' +':' ')+delta[i]:'').filter(Boolean).join(' · ')
+ if(buffSummary)p.note=(p.note?p.note+' · ':'')+'แฟน/กิ๊ก: '+buffSummary
 }
 function rollState(){
  if(p.rolls?.day!==p.day)p.rolls={day:p.day,used:0,cards:{}}
@@ -101,7 +103,8 @@ function rollNPC(slot){
  let x=rand(groups.reduce((s,g)=>s+g.w,0)),list=groups.find(g=>(x-=g.w)<0).list
  const old=r.cards[slot]
  if(list.length>1)list=list.filter(c=>c.id!==old?.id)
- const weightedList=list.flatMap(c=>Array(1+Math.min(3,p.venueTracks?.[c.track]||0)).fill(c))
+ const trackPull=typeof partnerTrackCounts==='function'?partnerTrackCounts():{}
+ const weightedList=list.flatMap(c=>Array(1+Math.min(3,p.venueTracks?.[c.track]||0)+(trackPull[c.track]||0)*2).fill(c))
  const c=weightedList[rand(weightedList.length)]
  let id=c.id+100
  while(p.lovers.includes(id))id+=1000

@@ -91,13 +91,21 @@ function kindLabel(o) {
 }
 function makeVenueOffers() {
   const pool = typeof meetPool === "function" ? meetPool() : (cfg.careers || []).filter((c) => c.enabled);
+  const trackCounts = typeof partnerTrackCounts === "function" ? partnerTrackCounts() : {};
+  const weightedPool = pool.flatMap((c) => Array(1 + (trackCounts[c.track] || 0) * 2).fill(c));
+  const ids = typeof shuffleArray === "function"
+    ? shuffleArray(Array.from({ length: 14 }, (_, k) => k))
+    : Array.from({ length: 14 }, (_, k) => k);
+  const reqs = typeof shuffleArray === "function" ? shuffleArray(venueRequests) : venueRequests;
   return Array.from({ length: 4 }, (_, i) => {
-    const [ask, rate, risk] = venueRequests[(p.day + i + rand(venueRequests.length)) % venueRequests.length];
-    const cid = (p.day * 3 + i) % 14;
+    const [ask, baseRate, baseRisk] = reqs[i % reqs.length];
+    const cid = ids[i % ids.length];
     const cname = cfg.names?.[cid] || clientNames[cid] || "แขก";
-    const c = pool.length ? pool[rand(pool.length)] : null;
+    const c = weightedPool.length ? weightedPool[rand(weightedPool.length)] : null;
     const prefix = ask.includes("เสี่ย") ? "เสี่ย" : "";
     const jobTitle = c ? c.name : (cfg.jobs?.[cid] || "ขาประจำ");
+    const rate = Math.max(300, Math.round(baseRate * (0.85 + rand(36) / 100) / 50) * 50);
+    const risk = Math.max(1, Math.round(baseRisk * (0.85 + rand(36) / 100)));
     return {
       id: 40000 + i,
       kind: "venue",
@@ -122,14 +130,19 @@ function book() {
     ledger.venueOffers = makeVenueOffers();
     scheduleDM(ledger);
     const specialCount=ledger.offers.length;
-    const order = [4, 3, 2, 7, 0, 9, 12, 5, 1, 8, 13, 11, 10, 6,...cfg.jobs.slice(14).map((_,i)=>i+14)];
-    for (let i = 0; i < order.length && ledger.offers.length < 4; i++) {
-      const id = order[((p.day - 1) * 4 + i) % order.length];
+    const rawOrder = [4, 3, 2, 7, 0, 9, 12, 5, 1, 8, 13, 11, 10, 6,...cfg.jobs.slice(14).map((_,i)=>i+14)];
+    const order = typeof shuffleArray === "function" ? shuffleArray(rawOrder) : rawOrder;
+    const reqList = cfg.requests || requests;
+    const targetOffers = Math.max(3, Math.min(order.length, 4 + rand(3) + (typeof currentTheme === "function" && currentTheme().id === "quiet" ? -1 : 0)));
+    for (let i = 0; i < order.length && ledger.offers.length < targetOffers; i++) {
+      const id = order[i];
       if (ledger.jobs.some((j) => j.id === id && j.until >= p.day)) continue;
-      const [ask, rate, risk] =
+      const [ask, baseRate, baseRisk] =
         id === 11
           ? ["ช่วยติวไหม?", 850, 1]
-          : (cfg.requests||requests)[(p.day - 1 + i) % requests.length];
+          : reqList[rand(reqList.length)];
+      const rate = Math.max(200, Math.round(baseRate * (0.85 + rand(36) / 100) / 50) * 50);
+      const risk = Math.max(1, Math.round(baseRisk * (0.85 + rand(36) / 100)));
       ledger.offers.push({ id, ask, rate, risk });
     }
     if(p.rose&&roseDay()>=7)ledger.offers=ledger.offers.slice(0,roseDay()>=15?0:roseDay()>=11?1:2)
@@ -173,7 +186,10 @@ function clientName(id) {
     (id === 2 && cfg.jobs[id] === "หมอ" ? "หมอ" : cfg.jobs[id])
   );
 }
-function workPay(o){return Math.floor(o.rate*(1+(p.lovers?.length?hasPair(5):0)/100))}
+function workPay(o){
+ const themeMult=typeof currentTheme==="function"?currentTheme().payMult:1;
+ return Math.floor(o.rate*(1+(p.lovers?.length?hasPair(5):0)/100)*themeMult)
+}
 function currentOffers() {
   if (noWork() || p.done || p.ev === "jail") return [];
   const ledger = book();
@@ -306,7 +322,8 @@ function decideDM(offer,accept) {
     if(offer.kind!=="venue"&&typeof workStory==="function")workStory(offer);
     p.contacts=(p.contacts||0)+rule("connect");p.cash += workPay(offer);
     p.energy -= 10;
-    p.risk = clamp(p.risk + offer.risk);
+    const themeRiskMult = typeof currentTheme === "function" ? currentTheme().riskMult : 1;
+    p.risk = clamp(p.risk + Math.max(1, Math.round(offer.risk * themeRiskMult)));
     if (offer.kind === "venue") {
       ledger.venuePaid ??= [];
       ledger.venuePaid.push({ day: p.day, id, amount: workPay(offer), careerId: offer.careerId, track: offer.track });
@@ -326,6 +343,13 @@ function decideDM(offer,accept) {
       " จ่ายแล้ว +" +
       num(workPay(offer)) +
       " ฿" + (offer.kind==="venue" ? " • งานนั่งร้าน" : " · งานวันนี้ " + num(todayPay()) + " ฿" + (offer.kind==="gold" ? (p.day<100?" • ได้งานแนะนำวันถัดไป":" • คอนเนคชั่น +2"):""));
+    p.workBurst = (p.workBurst || 0) + 1;
+    p.workBurstTarget ??= 2 + rand(2);
+    if (p.workBurst >= p.workBurstTarget && !p.done && p.ev !== "jail" && typeof triggerWorkEvent === "function") {
+      p.workBurst = 0;
+      p.workBurstTarget = 2 + rand(2);
+      triggerWorkEvent(offer);
+    }
     check();
   } else p.note = "ปฏิเสธคำชวนของ" + clientName(id) + " แล้ว";
 }

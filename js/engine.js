@@ -5,7 +5,32 @@ const $ = (id) => document.getElementById(id),
       .replaceAll("&", "&amp;")
       .replaceAll("<", "&lt;")
       .replaceAll('"', "&quot;"),
-  rand = (n) => Math.floor(Math.random() * n),
+  rand = (n) => {
+    if (n <= 1) return 0;
+    if (typeof crypto !== "undefined" && crypto.getRandomValues) {
+      const buf = new Uint32Array(1);
+      crypto.getRandomValues(buf);
+      return Math.floor((buf[0] / 4294967296) * n);
+    }
+    return Math.floor(Math.random() * n);
+  },
+  shuffleArray = (arr) => {
+    const a = [...arr];
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = rand(i + 1);
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  },
+  drawFromBag = (name, items) => {
+    if (!items.length) return null;
+    p.bags ??= {};
+    let bag = (p.bags[name] || []).filter((x) => items.includes(x));
+    if (!bag.length) bag = shuffleArray(items);
+    const pick = bag.pop();
+    p.bags[name] = bag;
+    return pick;
+  },
   clamp = (n) => Math.max(0, Math.min(100, n));
 let cfg,
   seed,
@@ -138,19 +163,79 @@ function wifeHuntLawyerCost() {
   const base = 6000 + (p.venue || 0) * 2000;
   return typeof legalFee === "function" ? legalFee(base) : base;
 }
+function dangerScale(){
+ const unlocked=p.unlockedVenue||0;
+ const current=p.venue||0;
+ const retreating=current<unlocked;
+ const escLevel=p.dangerEscalation||0;
+ if(retreating){
+  return {
+   retreating:true,
+   cashMult:1+current*0.2+escLevel*0.08,
+   statMult:1+current*0.15+escLevel*0.05,
+   riskMult:1+current*0.1,
+   badWeightMult:current===0?0.25:0.5,
+  };
+ }
+ return {
+  retreating:false,
+  cashMult:1+unlocked*0.35+escLevel*0.25,
+  statMult:1+unlocked*0.25+escLevel*0.2,
+  riskMult:1+unlocked*0.15+escLevel*0.1,
+  badWeightMult:1+unlocked*0.35+escLevel*0.25,
+ };
+}
+function scaleChoice(choice){
+ const [icon,label,m,r,a=0,b=0,c=0,d=0,end]=choice;
+ const bad=!!cfg.events[p.ev]?.[4];
+ if(!bad&&!p.workEventActive)return choice;
+ const s=dangerScale();
+ const sm=typeof m==="number"&&m<0?Math.round(m*s.cashMult):m;
+ const sr=typeof r==="number"&&r>0?Math.round(r*s.riskMult):r;
+ const stats=[a,b,c,d].map(v=>v<0?Math.round(v*s.statMult):v);
+ return [icon,label,sm,sr,...stats,end];
+}
 function eventOptions(){
  const choices=cfg.events[p.ev][6];
+ let out=choices;
  if(p.ev==="wife_hunt"){
   const cost=wifeHuntLawyerCost();
-  return [
+  out=[
    [choices[0][0], choices[0][1]+(p.armor?" (มีบอดี้การ์ด)":hasInfluencerForVenue()?" (มีผู้มีอิทธิพล)":" (ต้องมีบอดี้การ์ด/ผู้มีอิทธิพล ระดับ "+((p.venue||0)+1)+"+)"), 0, ...choices[0].slice(3)],
    [choices[1][0], choices[1][1]+" ("+num(cost)+" ฿)", -cost, ...choices[1].slice(3)],
    choices[2]
   ];
+ }else if(p.ev==="audit"&&p.accountant){
+  const [icon,label,,...effects]=choices[0];
+  out=[[icon,label+" (จ้างแล้ว)",0,...effects],...choices.slice(1)];
  }
- if(p.ev!=="audit"||!p.accountant)return choices;
- const [icon,label,,...effects]=choices[0];
- return [[icon,label+" (จ้างแล้ว)",0,...effects],...choices.slice(1)]
+ return out.map(scaleChoice);
+}
+const dayThemes = [
+  { id: "normal", label: "🌤️ วันปกติ", payMult: 1, riskMult: 1, note: "" },
+  { id: "payday", label: "💸 วันแขกกระเป๋าหนัก", payMult: 1.25, riskMult: 1, note: "ค่าจ้าง +25%" },
+  { id: "checkpoint", label: "🚨 วันตำรวจตั้งด่าน", payMult: 1.05, riskMult: 1.25, note: "ความเสี่ยง +25%" },
+  { id: "vip", label: "✨ คืนแขก VIP", payMult: 1.2, riskMult: 1.15, note: "ค่าจ้าง +20% · เสี่ยง +15%" },
+  { id: "quiet", label: "🌧️ วันฝนตกงานเงียบ", payMult: 0.9, riskMult: 0.8, note: "ค่าจ้าง -10% · เสี่ยง -20%" },
+  { id: "lucky", label: "🍀 วันดวงเปิด", payMult: 1.1, riskMult: 0.85, note: "ค่าจ้าง +10% · เสี่ยง -15%" },
+];
+function currentTheme() {
+  return dayThemes.find((t) => t.id === p?.dayTheme) || dayThemes[0];
+}
+function rollDayTheme() {
+  const pick = drawFromBag("themes", dayThemes.map((t) => t.id)) || "normal";
+  p.dayTheme = pick;
+  return currentTheme();
+}
+function partnerTrackCounts() {
+  const counts = {};
+  if ((p.day - (p.venueDay ?? 1)) < 1) return counts;
+  for (const j of (p.lovers || [])) {
+    if (p.links?.[j]?.away) continue;
+    const c = typeof career === "function" ? career(j) : null;
+    if (c?.track) counts[c.track] = (counts[c.track] || 0) + 1;
+  }
+  return counts;
 }
 function incomingCustomerCareer() {
   const activePartners = (p.lovers || [])
@@ -161,6 +246,16 @@ function incomingCustomerCareer() {
       here: p.links?.[j]?.place === p.venue,
     }))
     .filter((x) => x.c);
+  const trackCounts = partnerTrackCounts();
+  const pulledTracks = Object.keys(trackCounts);
+  if (pulledTracks.length) {
+    const venuePool = typeof meetPool === "function" ? meetPool() : [];
+    const sameTrackPool = venuePool.filter((c) => trackCounts[c.track]);
+    if (sameTrackPool.length && rand(100) < Math.min(75, 30 + pulledTracks.length * 15)) {
+      const c = sameTrackPool[rand(sameTrackPool.length)];
+      return { c, label: "คนสาย" + c.track };
+    }
+  }
   const herePartners = activePartners.filter((x) => x.here);
   if (herePartners.length) return herePartners[rand(herePartners.length)];
   if (activePartners.length && rand(100) < 60) return activePartners[rand(activePartners.length)];
@@ -201,7 +296,9 @@ function pickVenueCareerEvent(specials) {
     "วิชาการ": ["audit", "gift", "cross", "scam"],
     "มูและความเชื่อ": ["lotto", "gift", "cross", "storm"],
   }[track] || [];
-  const weighted = specials.map((k) => {
+  const freshPool = specials.filter((k) => k !== p.lastPickedEv);
+  const pickPool = freshPool.length ? freshPool : specials;
+  const weighted = pickPool.map((k) => {
     let w = 1;
     if (venuePrefs.includes(k)) w += 3;
     if (trackPrefs.includes(k)) w += 3;
@@ -213,7 +310,8 @@ function pickVenueCareerEvent(specials) {
   });
   let total = weighted.reduce((s, [, w]) => s + w, 0);
   let r = rand(total);
-  const picked = weighted.find(([, w]) => (r -= w) < 0)?.[0] || specials[0];
+  const picked = weighted.find(([, w]) => (r -= w) < 0)?.[0] || pickPool[0];
+  p.lastPickedEv = picked;
   if (c && typeof venueName === "function") {
     const who = info.label ? info.label + " (" + c.name + ")" : c.name;
     p.note += (p.note ? " · " : "") + "เหตุการณ์จาก" + who + " ที่" + venueName(v);
@@ -243,7 +341,68 @@ function chooseEvent() {
   if (p.ev !== "dm") p.venueBonusEvents = 0;
   if(!special&&cfg.events[p.ev][4]&&strongMystic()&&rand(100)<30){p.note+=" • มีคนเตือนล่วงหน้า";p.ev="dm"}
   delete p.deferredEvent;
+  delete p.workEventActive;
   if (cfg.events[p.ev][4]) p.last = p.day;
+}
+function triggerWorkEvent(offer) {
+  if (p.done || p.ev === "jail") return;
+  const s = dangerScale();
+  const prevPlayed = p.played;
+  p.played = false;
+  const storyEv = nextStory() || (typeof pickLife === "function" ? pickLife() : "");
+  let pool = Object.keys(cfg.events).filter((k) => {
+    let [on, , , , bad] = cfg.events[k];
+    return (
+      on && k !== "dm" && k !== "jail" && !cfg.paths?.[k] &&
+      !["pressure", "milestone", "faith", "collision", "exposure"].includes(k) &&
+      (k !== "audit" || p.cash >= 4000) &&
+      (!["wife_hunt", "bar_fight", "gossip"].includes(k) || p.venue > 0) &&
+      (!bad || !p.armor || rand(100) >= cfg.armor) &&
+      (k !== "collision" || p.lovers.filter((j) => p.links?.[j]?.kind !== "fling").length >= 2) &&
+      (k !== "cross" || new Set(p.lovers.map((j) => career(j)?.track ?? j % 4)).size > 1) &&
+      (k !== "scam" || p.cash >= Math.min(cfg.scamMin, 3000))
+    );
+  });
+  if (s.retreating && pool.some((k) => !cfg.events[k]?.[4])) {
+    const safePool = pool.filter((k) => !cfg.events[k]?.[4]);
+    if (rand(100) < (p.venue === 0 ? 70 : 45)) pool = safePool;
+  }
+  let picked = "";
+  if (storyEv && (!s.retreating || !cfg.events[storyEv]?.[4] || rand(100) < 40)) {
+    picked = storyEv;
+  } else if (pool.length) {
+    const bagPool = pool.filter((k) => k !== p.lastPickedEv);
+    const activePool = bagPool.length ? bagPool : pool;
+    const weighted = activePool.map((k) => {
+      const bad = !!cfg.events[k]?.[4];
+      let w = bad ? Math.max(1, Math.round(4 * s.badWeightMult)) : (s.retreating ? 6 : 2);
+      if (offer?.kind === "danger" && bad) w += 4;
+      if (offer?.kind === "venue" && ["wife_hunt", "bar_fight", "gossip"].includes(k)) w += 3;
+      return [k, w];
+    });
+    let total = weighted.reduce((sum, [, w]) => sum + w, 0);
+    let r = rand(total);
+    picked = weighted.find(([, w]) => (r -= w) < 0)?.[0] || activePool[0];
+    p.lastPickedEv = picked;
+  }
+  if (!picked) {
+    p.played = prevPlayed;
+    return;
+  }
+  if (s.retreating) {
+    p.dangerEscalation = Math.max(0, (p.dangerEscalation || 0) - 1);
+  } else if (cfg.events[picked]?.[4] || (p.unlockedVenue || 0) > 0) {
+    p.dangerEscalation = (p.dangerEscalation || 0) + 1;
+  }
+  p.ev = picked;
+  p.played = false;
+  p.workEventActive = true;
+  delete p.deferredEvent;
+  if (cfg.events[picked]?.[4]) p.last = p.day;
+  const stageTag = s.retreating
+    ? "🛡️ ถอยมาอยู่" + (typeof venueName === "function" ? venueName(p.venue) : "ด่านเก่า") + " ช่วยลดความรุนแรง"
+    : "⚠ เหตุการณ์ระหว่างรับงาน (ระดับความรุนแรง " + ((p.dangerEscalation || 0) + (p.unlockedVenue || 0)) + ")";
+  p.note = (p.note ? p.note + " · " : "") + stageTag;
 }
 const restedRisk = () => clamp(p.risk - 10);
 function advance(awake = false, locked = false) {
@@ -267,6 +426,8 @@ function advance(awake = false, locked = false) {
   p.readNight = false;
   p.fainted=false;
   p.note = salary ? "รับค่าประจำร้าน +"+num(salary)+" ฿" : "";
+  const theme = rollDayTheme();
+  if (theme.id !== "normal") p.note += (p.note ? " · " : "") + theme.label + (theme.note ? " (" + theme.note + ")" : "");
   if (beforeRest > p.risk) p.note += (p.note ? " · " : "") + "พักผ่อน ลดความเสี่ยง " + beforeRest + "% → " + p.risk + "%";
   p.beauty = clamp(p.beauty - 3 - rand(3) - (awake ? 8 + rand(5) : 0));
   const beforeEnergy = p.energy;
@@ -297,6 +458,7 @@ function advance(awake = false, locked = false) {
     upgrade = true;
   }
   unlockVenues();
+  if (typeof enforceVenueDress === "function") enforceVenueDress();
   check();
 }
 function catchUp() {
@@ -340,6 +502,7 @@ function act(i) {
     if(i===0)p.accountant=false;
   }
   p.played = true;
+  delete p.workEventActive;
   p.cash += m;
   p.risk = clamp(p.risk + r);
   p.note = label + " · " + (m >= 0 ? "+" : "") + num(m) + " บาท";

@@ -50,7 +50,7 @@ function venues(i=p.venue){
  screen("travel",'<h2>🌴 เลือกสถานที่ทำงาน</h2><div class="places">'+dailyPay.map((v,j)=>{
  const locked=j>p.unlockedVenue;
  return button((j<2?'<div class="tile venueArt '+(j?"karaoke":"beach")+'"></div>':artTile("map",1320,226+j*79,262,59))+'<strong><b>'+(j+1)+'</b> '+esc(j?venueName(j):"ชายหาด")+'</strong><span>'+(locked?'🔒':j===i?'✅':num(v)+' ฿')+'</span>',"venues("+j+")",false,i===j?"chosen":"")
- }).join("")+'</div><div class="caption">'+esc(i>p.unlockedVenue?(i>p.unlockedVenue+1?"ผ่านระดับก่อนหน้า • ":"")+venueRules()[i][1]:i?"นั่งประจำ "+num(seatIncome(i))+" ฿/วัน • วันที่รับเงิน DM งดค่าประจำร้าน":"เลือกรับงานจาก DM")+'</div>'+button("➤ เดินทาง","chooseSeat("+i+")",i>p.unlockedVenue,"sun"))
+ }).join("")+'</div><div class="caption">'+esc(i>p.unlockedVenue?(i>p.unlockedVenue+1?"ผ่านระดับก่อนหน้า • ":"")+venueRules()[i][1]:!venueDressCheck(i)[0]?"👗 ชุดไม่ตรงกติกา: "+venueDressCheck(i)[1]:i?"นั่งประจำ "+num(seatIncome(i))+" ฿/วัน • วันที่รับเงิน DM งดค่าประจำร้าน":"เลือกรับงานจาก DM")+(p.unlockedVenue>0?'<br>🛡️ ถอยกลับด่านเก่าได้ เพื่อลดความรุนแรงของเหตุการณ์อันตราย':'')+'</div>'+button("➤ เดินทาง","chooseSeat("+i+")",i>p.unlockedVenue||!venueDressCheck(i)[0],"sun"))
 }
 const COFFEE_PRICE=1500,COFFEE_ENERGY=20,COFFEE_BEAUTY_LOSS=8;
 function buyCoffee(tab=0){
@@ -98,7 +98,7 @@ function wardrobe(j){
  screen("closet",shopTabs(2)+'<canvas width="480" height="480" id="model"></canvas><div class="rack">'+owned.map(x=>button(artTile("fashion",579+179*(x%3),216+309*Math.floor(x/3),159,170),"wardrobe("+x+")",false,j===x?"chosen":"")).join("")+'</div><div class="actions">'+button("❮","wardrobe("+owned[(i+owned.length-1)%owned.length]+")")+button("บันทึก • "+esc(cfg.items[j]),"wear("+j+")",false,"sun")+button("❯","wardrobe("+owned[(i+1)%owned.length]+")")+'</div>');
  paint($("model"),8,false,{...p,dress:j})
 }
-function wear(j){if(p.owned.includes(j))p.dress=j;render()}
+function wear(j){if(p.owned.includes(j))p.dress=j;if(typeof enforceVenueDress==="function")enforceVenueDress();render()}
 function lotto(){
  screen("raffle",artTile("luck",1,137,552,497)+'<div class="slip"><strong>🎟 เลือกราคาสลาก</strong>'+cfg.tickets.map((v,j)=>button(num(v)+" ฿","draw("+j+")",p.cash<v||p.ticket,"green")).join("")+button("ดูโอกาสถูกรางวัล","lottoDetails()")+'</div>')
 }

@@ -14,20 +14,30 @@ function check() {
     return;
   if (p.strikes >= 3) p.strikes = 0;
   if (p.risk >= 100 && cfg.events.jail[0]) {
+    if (p.ev !== "jail") {
+      p.arrests = (p.arrests || 0) + 1;
+      if (p.arrests >= 10) {
+        p.done = 5;
+        p.note = "โดนจับครบ 10 ครั้ง (รอบที่ 2) · คุณต้องไปขึ้นศาลและไม่สามารถเล่นต่อได้";
+        return;
+      }
+    }
     p.ev = "jail";
     p.played = false;
   }
 }
 function release(days, cost, risk = 35) {
   if (p.done || p.ev !== "jail" || p.cash < cost) return;
+  const mustCourt = p.arrests === 5;
+  const actualDays = mustCourt ? Math.max(10, days) : days;
   p.cash -= cost;
   p.risk = risk;
   p.played = true;
   p.ev = "dm";
-  p.note = "พ้นการควบคุม · ข้าม " + days + " วัน";
-  if (p.day + days > 100 && finish(5)) return render();
-  for (let i = 0; i < days && !p.done; i++) advance(false, true);
-  if (!p.done) p.note = "พ้นการควบคุม · ข้าม " + days + " วัน";
+  p.note = (mustCourt ? "คุณต้องไปขึ้นศาลและเคลียร์คดี · เสีย " : "พ้นการควบคุม · ข้าม ") + actualDays + " วัน";
+  if (p.day + actualDays > 100 && finish(5)) return render();
+  for (let i = 0; i < actualDays && !p.done; i++) advance(false, true);
+  if (!p.done) p.note = (mustCourt ? "คุณต้องไปขึ้นศาลและเคลียร์คดี · เสีย " : "พ้นการควบคุม · ข้าม ") + actualDays + " วัน";
   p.next = Date.now() + period();
   render();
 }
