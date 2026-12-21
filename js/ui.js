@@ -442,7 +442,7 @@ async function nightfall(i){
       modal.inert=true;
       modal.append(shade);
     }
-    shade.innerHTML='<div>✦<br><strong>'+(p.done?'สิ้นสุดการเดินทาง':'วันที่ '+p.day)+'</strong><br>'+(p.done?'':i===2?'ผ่านคืนที่ไม่ได้นอน':'เช้าวันใหม่')+'</div>';
+    shade.innerHTML='<div>✦<br><strong>'+(p.done?'สิ้นสุดการเดินทาง':'วันที่ '+p.day)+'</strong><br>'+(p.done?'':i===2?'ผ่านคืนที่ไม่ได้นอน':'เช้าวันใหม่')+(p.lastDailyCosts?'<br><small style="font-size:.78em;opacity:.9">'+esc(p.lastDailyCosts)+'</small>':'')+'</div>';
     await new Promise(resolve=>setTimeout(resolve,short?220:700));
     await fade(1,0,650);
   }finally{
@@ -471,7 +471,7 @@ function menu(i) {
         button("ดูแลตัวเอง · " + num(careCost()) + " ฿ สวย +12", "rest(1)", p.care || p.cash<careCost()) +
         button("🔮 บูชาสายมู · ดวง +8 ฉลาด −4", "rest(3)", p.ritual) +
         button("📖 อ่านหนังสือก่อนนอน · ฉลาด +8 อดทน −5 สวย −4", "rest(4)", p.readNight || p.energy<=5) +
-      restPreview() + button("เข้านอน (จบวัน) · อดทน +15", "rest(0)", false, "gold") +
+      restPreview() + '<p style="font-size:.9em;margin:.4em 0">💸 จบวันจ่าย: ' + (!p.life?.house ? '🏠 ค่าหอ ' + num(dailyDormCost()) + ' ฿ · ' : '') + '💄 ส่วนตัว ' + num(dailyPersonalCost()) + ' ฿</p>' + button("เข้านอน (จบวัน) · อดทน +15", "rest(0)", false, "gold") +
         button("อดนอน · เสี่ยงสลบ 30% · ไม่ลดความเสี่ยง", "rest(2)"),
     );
   show(

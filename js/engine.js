@@ -480,15 +480,19 @@ function advance(awake = false, locked = false) {
   p.ofPosted = false;
   p.fainted=false;
   p.note = salary ? "รับค่าประจำร้าน +"+num(salary)+" ฿" : "";
+  p.lastDailyCosts = "";
   if (!locked) {
+    const parts = [];
     if (!p.life?.house) {
       const dorm = dailyDormCost();
       p.cash -= dorm;
-      p.note += (p.note ? " · " : "") + "🏠 ค่าหอ −" + num(dorm) + " ฿";
+      parts.push("🏠 ค่าหอ −" + num(dorm) + " ฿");
     }
     const personal = dailyPersonalCost();
     p.cash -= personal;
-    p.note += (p.note ? " · " : "") + "💄 ค่าใช้จ่ายส่วนตัว −" + num(personal) + " ฿";
+    parts.push("💄 ค่าใช้จ่ายส่วนตัว −" + num(personal) + " ฿");
+    p.lastDailyCosts = parts.join(" · ");
+    p.note += (p.note ? " · " : "") + p.lastDailyCosts;
   }
   const theme = rollDayTheme();
   if (theme.id !== "normal") p.note += (p.note ? " · " : "") + theme.label + (theme.note ? " (" + theme.note + ")" : "");
