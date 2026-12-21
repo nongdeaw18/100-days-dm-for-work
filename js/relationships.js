@@ -36,12 +36,13 @@ function hasPair(n){
  return [x,y].every(id=>p.lovers.some(j=>career(j)?.id===id&&!p.links?.[j]?.away))?B().combos[n][3]:0
 }
 function bonds(){
- let score=B().base[p.lovers.length],worst=-1,pair=[],notes=[]
- if(p.lovers.length<2)return {chance:0,pair,notes}
- const tracks=new Set(p.lovers.map(j=>career(j)?.track))
- score+=(tracks.size-1)*B().cross+Math.floor(p.lovers.reduce((s,j)=>s+lv(j),0)/2)-Math.floor(p.iq/40)
- for(let i=0;i<p.lovers.length;i++)for(let k of p.lovers.slice(i+1)){
-  const j=p.lovers[i],d=duo(j,k),a=p.links[j],b=p.links[k]
+ const serious=p.lovers.filter(j=>p.links?.[j]?.kind!=='fling')
+ let score=B().base[serious.length]||0,worst=-1,pair=[],notes=[]
+ if(serious.length<2)return {chance:0,pair,notes}
+ const tracks=new Set(serious.map(j=>career(j)?.track))
+ score+=(tracks.size-1)*B().cross+Math.floor(serious.reduce((s,j)=>s+lv(j),0)/2)-Math.floor(p.iq/40)
+ for(let i=0;i<serious.length;i++)for(let k of serious.slice(i+1)){
+  const j=serious[i],d=duo(j,k),a=p.links[j],b=p.links[k]
   const extra=d.risk+(a.place!=null&&a.place===b.place?B().place:0)
   score+=extra
   if(extra>worst){worst=extra;pair=[j,k]}

@@ -230,7 +230,7 @@ function chooseEvent() {
       (!["wife_hunt", "bar_fight", "gossip"].includes(k) || p.venue > 0) &&
       k !== "jail" &&
       (!bad || !p.armor || rand(100) >= cfg.armor) &&
-      (k !== "collision" || p.lovers.length >= 2) &&
+      (k !== "collision" || p.lovers.filter((j) => p.links?.[j]?.kind !== "fling").length >= 2) &&
       (k !== "cross" || new Set(p.lovers.map((j) => career(j)?.track??j%4)).size > 1) &&
       (k !== "scam" || p.cash >= Math.min(cfg.scamMin, 3000))
     );

@@ -52,7 +52,7 @@ function nextStory(){
 }
 function removePartner(j){p.lovers=p.lovers.filter(k=>k!==j);syncPartners()}
 function staleStory(){
- return (['pressure','milestone'].includes(p.ev)&&!p.lovers.includes(p.source))||(p.ev==='collision'&&p.lovers.length<2)
+ return (['pressure','milestone'].includes(p.ev)&&!p.lovers.includes(p.source))||(p.ev==='collision'&&bonds().pair.length<2)
 }
 function storyText(){
  const j=p.source
