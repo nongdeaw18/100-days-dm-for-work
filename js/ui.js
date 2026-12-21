@@ -488,7 +488,7 @@ function menu(i) {
   );
   paint($("profileArt"),7);
 }
-const loanGangs = ["🏍️ แก๊งหมวกกันน็อก", "🛻 กระบะเก็บหนี้", "🕶️ มาเฟียประจำถิ่น"];
+const loanGangs = ["🏍️ แก๊งหมวกกันน็อก", "🛻 กระบะเก็บหนี้", "🕶️ มาเฟียประจำถิ่น", "💋 ทรงซ้อลายล้น"];
 function currentLender(){
   if (p.loan?.lender) return p.loan.lender;
   if (!p.loanOfferName || !loanGangs.includes(p.loanOfferName)) {
