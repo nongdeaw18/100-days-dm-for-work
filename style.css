@@ -374,28 +374,34 @@ nav span {
 }
 @keyframes breathe {
   0%, 100% {
-    transform: translate(0, 0) scaleY(1);
+    transform: translate(0, 0) scaleX(1) scaleY(1);
   }
-  12.5% {
-    transform: translate(-7%, -0.8%) scaleY(1.01);
+  12% {
+    transform: translate(7%, -0.8%) scaleX(1) scaleY(1.01);
   }
-  25% {
-    transform: translate(-14%, 0) scaleY(1);
+  24% {
+    transform: translate(14%, 0) scaleX(1) scaleY(1);
   }
-  37.5% {
-    transform: translate(-7%, -0.8%) scaleY(1.01);
+  26% {
+    transform: translate(14%, 0) scaleX(-1) scaleY(1);
+  }
+  38% {
+    transform: translate(7%, -0.8%) scaleX(-1) scaleY(1.01);
   }
   50% {
-    transform: translate(0, 0) scaleY(1.012);
+    transform: translate(0, 0) scaleX(-1) scaleY(1.012);
   }
-  62.5% {
-    transform: translate(7%, -0.8%) scaleY(1.01);
+  62% {
+    transform: translate(-7%, -0.8%) scaleX(-1) scaleY(1.01);
   }
-  75% {
-    transform: translate(14%, 0) scaleY(1);
+  74% {
+    transform: translate(-14%, 0) scaleX(-1) scaleY(1);
   }
-  87.5% {
-    transform: translate(7%, -0.8%) scaleY(1.01);
+  76% {
+    transform: translate(-14%, 0) scaleX(1) scaleY(1);
+  }
+  88% {
+    transform: translate(-7%, -0.8%) scaleX(1) scaleY(1.01);
   }
 }
 @keyframes float {
