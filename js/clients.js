@@ -92,7 +92,7 @@ function scheduleDM(ledger) {
   if(playable && ledger.referral!=null) {
     specialDM(ledger,"referral",ledger.referral,referralsDM);
     delete ledger.referral;
-  } else if(playable && p.day-(ledger.lastGold??-99)>=4 && rand(100)<8+(p.lovers?.length?(hasMystic()?4:0)+hasPair(8):0)) {
+  } else if(playable && p.day-(ledger.lastGold??-99)>=4 && rand(100)<8+(p.luck>95?20:0)+(p.lovers?.length?(hasMystic()?4:0)+hasPair(8):0)) {
     specialDM(ledger,"gold",rand(goldenDM.length),goldenDM);
     ledger.lastGold=p.day;
   }
@@ -103,7 +103,8 @@ function kindLabel(o) {
 function makeVenueOffers() {
   const pool = typeof meetPool === "function" ? meetPool() : (cfg.careers || []).filter((c) => c.enabled);
   const trackCounts = typeof partnerTrackCounts === "function" ? partnerTrackCounts() : {};
-  const weightedPool = pool.flatMap((c) => Array(1 + (trackCounts[c.track] || 0) * 2).fill(c));
+  const acadBonus = typeof academicPull === "function" ? academicPull() : 0;
+  const weightedPool = pool.flatMap((c) => Array(1 + (trackCounts[c.track] || 0) * 2 + (c.track === "วิชาการ" ? acadBonus : 0)).fill(c));
   const ids = typeof shuffleArray === "function"
     ? shuffleArray(Array.from({ length: 14 }, (_, k) => k))
     : Array.from({ length: 14 }, (_, k) => k);
@@ -384,7 +385,8 @@ function decideDM(offer,accept) {
   }
   if (accept) {
     if(offer.kind!=="venue"&&typeof workStory==="function")workStory(offer);
-    const scamChance = (offer.kind === "gold" || offer.kind === "referral") ? 0 : (offer.kind === "danger" ? 24 : offer.kind === "venue" ? 18 : 15);
+    const baseScamChance = (offer.kind === "gold" || offer.kind === "referral") ? 0 : (offer.kind === "danger" ? 24 : offer.kind === "venue" ? 18 : 15);
+    const scamChance = p.iq >= 90 ? Math.round(baseScamChance * 0.6) : baseScamChance;
     const cheated = scamChance > 0 && rand(100) < scamChance;
     const payAmount = cheated ? 0 : workPay(offer);
     p.contacts=(p.contacts||0)+rule("connect");p.cash += payAmount;

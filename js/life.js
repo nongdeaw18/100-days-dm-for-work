@@ -101,7 +101,8 @@ function pickLife(){
  for(let n=1;n<=60;n++){
   if(!eligible(n)||!open(n)||s.seen[n]&&(n>=37||p.day-s.seen[n]<12))continue
   const bad=!!cfg.events[pathKey(n)]?.[4]
-  let weight=bad?(roughMode?12:4):4
+  let weight=bad?(roughMode?12:4):(p.luck>95?9:4)
+  if(bad&&p.iq>=90)weight*=0.8
   if(bad&&p.armor)weight*=Math.max(0,1-cfg.armor/100)
   if(n>=25&&n<=32&&(roughMode||greyLink()!=null))weight*=3
   if([8,20,23,24].includes(n)&&roughMode)weight*=3
@@ -155,7 +156,8 @@ function dailyStudyCost(){
  if(!s.classes||s.degree)return 0
  let maxIdx=-1
  for(let i=0;i<courses.length;i++)if(s.school[i]>0)maxIdx=i
- return maxIdx>=0?dailyTuition[maxIdx]:0
+ const base=maxIdx>=0?dailyTuition[maxIdx]:0
+ return (typeof hasAcademicPartner==='function'&&hasAcademicPartner())?Math.round(base*0.8):base
 }
 function courseRule(j){
  const s=life()
@@ -218,6 +220,7 @@ function journal(){
   return button(esc(title)+' · '+(cost?num(cost)+' ฿':'ฟรี')+sub,'learn('+i+')',p.done||s.actionDay===p.day||p.energy<=6||p.cash<cost||!ok)
  }).join('')+customBtns+'</details>'+
  '<p>เรียนภาษาช่วยเปิดงานล่าม เรียนการตลาดหรือบริหารเพื่อเริ่มร้านค้า เรียนครบ 10 ครั้งรวมมหาวิทยาลัยเพื่อรับโอกาสจบปริญญา</p><h3>บันทึกการตัดสินใจ</h3>'+s.log.map(([d,t])=>'<p>วันที่ '+d+' · '+esc(t)+'</p>').join(''))
+ if(typeof modalToast==='function')modalToast('📚 ยิ่งเรียนมาก ยิ่งถูกหลอกยาก')
 }
 function migrateLife(c){
  if(!c?.events)return

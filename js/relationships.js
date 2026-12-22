@@ -107,6 +107,12 @@ function buffs(j,kind){
  return arr.map(x=>lv(j)>=4?Math.round(x*1.5):x)
 }
 function effect(j,k){return buffs(j,k).map((v,i)=>v?['อดทน','ฉลาด','ดวง','สวย'][i]+(v>0?' +':' ')+v:'').filter(Boolean).join(' · ')}
+function academicPull(){
+ return p.iq>=85?4:p.iq>=65||(p.life?.classes||0)>=3?2:0
+}
+function hasAcademicPartner(){
+ return (p.lovers||[]).some(j=>!p.links?.[j]?.away&&career(j)?.track===circles[3])
+}
 function partnerDay(){
  syncPartners()
  const delta=[hasPair(0),hasPair(3),hasPair(1),0]
@@ -120,6 +126,10 @@ function partnerDay(){
    const countered=v>0&&p.lovers.some(k=>k!==j&&!p.links?.[k]?.away&&trackMatchup(c.track,career(k)?.track)===-1)
    delta[i]+=countered?Math.floor(v*.5):v
   })
+  if(c.track===circles[3]&&(p.iq>=65||(p.life?.classes||0)>=3)){
+   delta[1]+=2
+   p.cash+=500
+  }
   if(rand(100)<(l.kind==='lover'?55:25)+(lv(j)>=2?10:0))p.contacts=(p.contacts||0)+c.tier
   if(lv(j)&&rand(100)<15){p.cash+=100*lv(j);if(lv(j)>=7)p.charges=(p.charges||0)+1}
   if(lv(j)>=5&&rand(100)<12)book().referral=rand(3)
@@ -149,7 +159,8 @@ function rollNPC(slot){
  const old=r.cards[slot]
  if(list.length>1)list=list.filter(c=>c.id!==old?.id)
  const trackPull=typeof partnerTrackCounts==='function'?partnerTrackCounts():{}
- const weightedList=list.flatMap(c=>Array(1+Math.min(3,p.venueTracks?.[c.track]||0)+(trackPull[c.track]||0)*2).fill(c))
+ const acadBonus=academicPull()
+ const weightedList=list.flatMap(c=>Array(1+Math.min(3,p.venueTracks?.[c.track]||0)+(trackPull[c.track]||0)*2+(c.track===circles[3]?acadBonus:0)).fill(c))
  const c=weightedList[rand(weightedList.length)]
  let id=c.id+100
  while(p.lovers.includes(id))id+=1000

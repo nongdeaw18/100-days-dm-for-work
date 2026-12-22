@@ -683,6 +683,18 @@ function soundState(){
  btn.title=on?"ปิดเสียง":"เปิดเสียง";
  btn.setAttribute("aria-label",btn.title);
 }
+let _toastTimer;
+function modalToast(msg){
+  const host = $("panel");
+  if (!host) return;
+  host.querySelectorAll(".modalToast").forEach((el) => el.remove());
+  const el = document.createElement("div");
+  el.className = "modalToast";
+  el.textContent = msg;
+  host.prepend(el);
+  clearTimeout(_toastTimer);
+  _toastTimer = setTimeout(() => el.remove(), 2850);
+}
 function lottoDetails() {
   show(
     "🎟️ ลุ้นโชคประจำวัน",
@@ -700,6 +712,7 @@ function lottoDetails() {
         )
         .join(""),
   );
+  modalToast("🔮 ยิ่งบูชา จะนำพาโชค");
 }
 function equip(j, tab) {
   if (p.done) return;

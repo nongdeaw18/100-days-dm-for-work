@@ -976,5 +976,7 @@ textarea {
 .restCard strong{display:block;text-align:center;font-size:inherit;margin:3px 0}
 .restTrack{display:flex;background:#081b30;height:8px;border-radius:9px;overflow:hidden}
 #modal:has(.restCard) #panel>button:not(.close){margin:.32em auto;padding:.48em .8em;font-size:.92em}
+.modalToast{position:sticky;top:3.2em;z-index:20;margin:0 auto .5em;width:fit-content;max-width:92%;padding:8px 16px;border-radius:999px;background:rgba(12,24,44,.94);color:#ffe49e;border:1px solid #ffcf54;box-shadow:0 4px 16px rgba(0,0,0,.45);font-size:14px;font-weight:600;text-align:center;pointer-events:none;animation:toastFade 2.8s ease forwards}
+@keyframes toastFade{0%{opacity:0;transform:translateY(-6px)}12%,78%{opacity:1;transform:translateY(0)}100%{opacity:0;transform:translateY(-6px)}}
 .restTrack div{background:linear-gradient(90deg,#19ad94,#7df3ba)}
 .restTrack i{background:repeating-linear-gradient(120deg,#fdab75 0 3px,#ab604a 3px 6px)}
