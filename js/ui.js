@@ -518,7 +518,7 @@ function menu(i) {
         button("🔮 บูชาสายมู · ดวง +8 ฉลาด −4", "rest(3)", p.ritual) +
         button("📖 อ่านหนังสือก่อนนอน · ฉลาด +8 อดทน −5 สวย −4", "rest(4)", p.readNight || p.energy<=5) +
         customSleepHtml +
-      restPreview() + '<p style="font-size:.82em;margin:.25em 0">💸 จบวันจ่าย: ' + (!p.life?.house ? '🏠 ค่าหอพัก ' + num(dailyDormCost()) + ' ฿ · ' : '') + '🍱 ค่ากินอยู่ ' + num(dailyPersonalCost()) + ' ฿' + (p.singleMom ? ' · 👶 ค่าเลี้ยงดูลูก ' + num(dailyChildCost()) + ' ฿' : '') + '</p>' + button("เข้านอน (จบวัน) · อดทน +15", "rest(0)", false, "gold") +
+      restPreview() + '<p style="font-size:.82em;margin:.25em 0">💸 จบวันจ่าย: ' + (!p.life?.house ? '🏠 ค่าหอพัก ' + num(dailyDormCost()) + ' ฿ · ' : '') + '🍱 ค่ากินอยู่ ' + num(dailyPersonalCost()) + ' ฿' + (p.singleMom ? ' · 👶 ค่าเลี้ยงดูลูก ' + num(dailyChildCost()) + ' ฿' : '') + (typeof dailyStudyCost === 'function' && dailyStudyCost() > 0 ? ' · 📚 ค่าเรียนรายวัน ' + num(dailyStudyCost()) + ' ฿' : '') + '</p>' + button("เข้านอน (จบวัน) · อดทน +15", "rest(0)", false, "gold") +
         button("อดนอน · ลูกค้าเพิ่ม +2 · เสี่ยงสลบ 30% · ไม่ลดความเสี่ยง", "rest(2)"),
     );
   }

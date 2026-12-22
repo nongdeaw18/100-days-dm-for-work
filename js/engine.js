@@ -501,6 +501,11 @@ function advance(awake = false, locked = false) {
       p.cash -= child;
       parts.push("👶 ค่าเลี้ยงดูลูก −" + num(child) + " ฿");
     }
+    const study = typeof dailyStudyCost === "function" ? dailyStudyCost() : 0;
+    if (study > 0) {
+      p.cash -= study;
+      parts.push("📚 ค่าเรียนรายวัน −" + num(study) + " ฿");
+    }
     p.lastDailyCosts = parts.join(" · ");
     p.note += (p.note ? " · " : "") + p.lastDailyCosts;
   }
