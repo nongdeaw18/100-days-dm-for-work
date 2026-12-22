@@ -69,7 +69,15 @@ function staleStory(){
 }
 function storyText(){
  const j=p.source
- if(p.ev==='collision')return bonds().pair.map(k=>p.links[k].name+' ('+(career(k)?.name||cfg.jobs[k])+')').join(' กับ ')+' เจอกันแล้ว! ทางเลือกสุดท้ายอาจจบเกม'
+ if(p.ev==='collision'){
+  const names=bonds().pair.map(k=>p.links[k].name+' ('+(career(k)?.name||cfg.jobs[k])+')')
+  const cs=typeof activeCollisionStory==='function'?activeCollisionStory():null
+  if(cs?.story){
+   const a=names[0]||'คนรักคนที่ 1',b=names[1]||'คนรักคนที่ 2'
+   return cs.story.includes('{A}')||cs.story.includes('{B}')?cs.story.replaceAll('{A}',a).replaceAll('{B}',b):names.join(' กับ ')+' • '+cs.story
+  }
+  return names.join(' กับ ')+' เจอกันแล้ว! ทางเลือกสุดท้ายอาจจบเกม'
+ }
  if(p.ev==='pressure')return p.links[j].name+' • '+pressureText[p.threat]+' • อิทธิพล '+influence(j)+'%'+(p.threat>=4?' ยอมทำตามอาจจบเกม':'')
  if(p.ev==='milestone')return p.links[j].name+' • '+({13:'ยื่นข้อเสนอร่วมเปิดกิจการ',67:'แนะนำทุนเรียนต่อ',53:'ช่วยเตือนเรื่องความเสี่ยง'}[career(j)?.id]||'พร้อมสนับสนุนอนาคตของคุณ')
  if(p.ev==='adultery_suit'){
@@ -93,6 +101,8 @@ function storyEffects(i){
 }
 function clash(i){
  const pair=bonds().pair
+ const cs=typeof activeCollisionStory==='function'?activeCollisionStory():null
+ if(cs?.extraRisk)p.risk=clamp(p.risk+Number(cs.extraRisk))
  if(i===0){removePartner(pair[0]);removePartner(pair[1]);p.note+=' • พูดความจริง ทั้งคู่บอกเลิก';return}
  if(i===1){removePartner(pair[1]);p.note+=' • เลิกคบคนที่สอง';return}
  const leaver=pair[rand(2)]

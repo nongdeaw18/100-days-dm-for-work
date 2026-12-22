@@ -1,15 +1,38 @@
 // Index 0 is manual work at the beach. Higher unlocks are permanent per save.
 const venueLabels=['ใต้ต้นมะพร้าว','ร้านคาราโอเกะ','ร้านเหล้าต่างจังหวัด','ร้านกินดื่มในเมือง','สปา','เลานจ์ไฮโซ','โรงแรม VVIP'];
 const dailyPay=[0,900,1500,2300,3400,4600,6500];
-function seatIncome(i){return Math.round(dailyPay[i]*(1+hasPair(6)/100))}
+function activeCustomVenues(){
+ return (cfg?.customVenues||[]).filter(v=>v&&v.enabled!==false);
+}
+function allVenueCount(){
+ return 7+activeCustomVenues().length;
+}
+function customVenueAt(i){
+ return i>=7?activeCustomVenues()[i-7]||null:null;
+}
+function venueBg(i){
+ const cv=customVenueAt(i);
+ return cv?(cv.bg||''):(cfg?.venueMedia?.[i]?.bg||'');
+}
+function venueImg(i){
+ const cv=customVenueAt(i);
+ return cv?(cv.img||''):(cfg?.venueMedia?.[i]?.img||'');
+}
+function seatIncome(i){
+ const cv=customVenueAt(i);
+ const base=cv?Number(cv.pay||0):(cfg?.venuePay?.[i]??dailyPay[i]??0);
+ return Math.round(base*(1+hasPair(6)/100));
+}
 function venueName(i){
+ const cv=customVenueAt(i);
+ if(cv)return cv.name||'สถานที่พิเศษ';
  const old=['ชายหาด','คาราโอเกะ','ร้านเหล้า','ร้านกินดื่ม','สปา','เลานจ์','โรงแรม VVIP']
  const name=cfg.places?.[i]
  return !name||name===old[i]?venueLabels[i]:name
 }
 function venueRules(){
  const jobs=(p.clients?.paid?.length||0)+(p.clients?.venuePaid?.length||0)
- return [
+ const base=[
  [true,'เลือกงานจาก DM'],
  [jobs>=3||p.tier>=2,'รับงาน/ดูแลลูกค้า '+Math.min(jobs,3)+'/3 ครั้ง หรือคลาส 2'],
  [p.beauty>=45&&p.tier>=2,'สวย 45 • คลาส 2'],
@@ -17,12 +40,26 @@ function venueRules(){
  [p.beauty>=65&&p.energy>=50&&p.cash>=5000,'สวย 65 • อดทน 50 • มีเงิน 5,000 ฿'],
  [p.beauty>=75&&p.iq>=55&&p.dress===2,'สวย 75 • ฉลาด 55 • ชุดเจ้าหญิง'],
  [p.beauty>=85&&p.iq>=70&&[2,4].includes(p.dress)&&p.acc===8,'สวย 85 • ฉลาด 70 • ชุดผู้บริหารหรือเจ้าหญิง • สร้อยไข่มุก']
- ]
+ ];
+ activeCustomVenues().forEach(v=>{
+  const ok=p.beauty>=(v.reqBeauty||0)&&p.iq>=(v.reqIq||0)&&p.energy>=(v.reqEnergy||0)&&p.cash>=(v.reqCash||0)&&p.tier>=(v.reqTier||1);
+  const parts=[];
+  if(v.reqBeauty)parts.push('สวย '+v.reqBeauty);
+  if(v.reqIq)parts.push('ฉลาด '+v.reqIq);
+  if(v.reqEnergy)parts.push('อดทน '+v.reqEnergy);
+  if(v.reqCash)parts.push('มีเงิน '+num(v.reqCash)+' ฿');
+  if((v.reqTier||1)>1)parts.push('คลาส '+v.reqTier);
+  base.push([ok,parts.join(' • ')||'เข้าได้ทันที']);
+ });
+ return base;
 }
 function unlockVenues(){
  p.venue??=0;p.unlockedVenue??=0
- const tests=venueRules();if(p.lovers.some(j=>lv(j)>=6)&&p.unlockedVenue<1)p.unlockedVenue=1
- while(p.unlockedVenue<6&&tests[p.unlockedVenue+1][0])p.unlockedVenue++
+ const tests=venueRules(),maxIdx=tests.length-1;
+ if(p.venue>maxIdx)p.venue=0;
+ if(p.unlockedVenue>maxIdx)p.unlockedVenue=maxIdx;
+ if(p.lovers.some(j=>lv(j)>=6)&&p.unlockedVenue<1)p.unlockedVenue=1
+ while(p.unlockedVenue<maxIdx&&tests[p.unlockedVenue+1]?.[0])p.unlockedVenue++
 }
 function hasDMIncome(){return !!p.clients?.paid.some(v=>v.day===p.day)}
 function seatStatus(){
@@ -61,7 +98,10 @@ function enforceVenueDress(){
  return true
 }
 function travelCost(i){
- return i===p.venue?0:(i===0?150:200+i*150)+(p.tier-1)*100
+ if(i===p.venue)return 0;
+ const cv=customVenueAt(i);
+ const base=cv?Number(cv.fare||0):(cfg?.venueFare?.[i]??(i===0?150:200+i*150));
+ return base+(p.tier-1)*100;
 }
 function chooseSeat(i){
  if(catchUp())return render()

@@ -19,9 +19,11 @@ const originalIcon = (j) =>
   (Math.floor(j / 4) * 100) / 3 +
   '%"></div>';
 function npc(j){
- const id=[16,51,80,26,0,55,21,4,12,8,11,50,35,36,13,26][j]
+ const customPhoto=typeof cfg!=="undefined"?cfg?.personPhotos?.[j]:"";
+ if(customPhoto)return '<img class="head" src="'+esc(customPhoto)+'" alt="" style="object-fit:cover">';
+ const id=[16,51,80,26,0,55,21,4,12,8,11,50,35,36,13,26][j%16]
  const c=id&&career(100+id)
- return c?careerIcon(c):originalIcon(j)
+ return c?careerIcon(c):originalIcon(j%16)
 }
 function gameNotice(message, ask=false){
   const dialog=document.createElement("dialog");
@@ -100,22 +102,36 @@ function art() {
   let pose = p.rose&&roseDay()>=4?6:happy ? 7 : bad ? 6 : 8,
     area = p.venue&&k==="dm"?1:e[5],
     file = ["day", "night", "jail", "closet"][area];
-  $("room").style.backgroundPosition =
-    (area % 2) * 100 + "% " + Math.floor(area / 2) * 100 + "%";
-  $("room").style.backgroundImage = "url(assets/backgrounds/rooms.webp)";
-  $("room").style.backgroundSize = "200% 200%";
+  const customVenueBg = !eventVisible() && typeof venueBg === "function" ? venueBg(p.venue) : "";
+  if (customVenueBg) {
+    $("room").style.backgroundImage = "url(" + customVenueBg + ")";
+    $("room").style.backgroundSize = "cover";
+    $("room").style.backgroundPosition = "center";
+  } else {
+    $("room").style.backgroundPosition =
+      (area % 2) * 100 + "% " + Math.floor(area / 2) * 100 + "%";
+    $("room").style.backgroundImage = "url(assets/backgrounds/rooms.webp)";
+    $("room").style.backgroundSize = "200% 200%";
+  }
   let bg = new Image();
   bg.onload = () => {
-    if ((eventVisible()?p.ev:"dm") === k) {
+    if ((eventVisible()?p.ev:"dm") === k && !customVenueBg) {
       $("room").style.backgroundImage = "url(" + bg.src + ")";
       $("room").style.backgroundSize = "cover";
     }
   };
-  if(window.useCustomBackgrounds) bg.src = "assets/backgrounds/bg_" + file + ".png";
+  if(window.useCustomBackgrounds && !customVenueBg) bg.src = "assets/backgrounds/bg_" + file + ".png";
   const moodKey = k === "jail" ? "hurt" : happy ? "happy" : bad ? "crisis" : "idle";
   const customMood = cfg?.moodMedia?.[moodKey];
-  if (customMood) {
-    $("gif").src = customMood;
+  const dressCharImg = p.customDress
+    ? (cfg?.customItems || []).find((x) => x.id === p.customDress)?.charImg
+    : cfg?.itemMedia?.[p.dress]?.charImg;
+  const selectedCharImg = p.customChar
+    ? (cfg?.customChars || []).find((x) => x.id === p.customChar && x.enabled !== false)?.img
+    : "";
+  const stageImg = customMood || dressCharImg || selectedCharImg;
+  if (stageImg) {
+    $("gif").src = stageImg;
     $("gif").hidden = false;
   } else {
     $("gif").hidden = true;
@@ -214,7 +230,9 @@ function drawSpecial(){
   }
   const e=cfg.events[p.ev];
   if(!e)return;
-  const media=cfg.eventMedia?.[p.ev]||{};
+  const colStory=p.ev==="collision"&&typeof activeCollisionStory==="function"?activeCollisionStory():null;
+  const baseMedia=cfg.eventMedia?.[p.ev]||{};
+  const media={...baseMedia,img:colStory?.img||baseMedia.img,bg:colStory?.bg||baseMedia.bg};
   const forced=forcedWorstChoice();
   const req=specialStatReq();
   pop.dataset.tone=media.bubbleTone||(e[4]||forced>=0?"bad":"good");
@@ -231,9 +249,9 @@ function drawSpecial(){
     pop.style.backgroundImage='';
   }
   $("later").hidden=jail||["pressure","collision"].includes(p.ev)||forced>=0;
-  $("tag").textContent=e[1];
+  $("tag").textContent=colStory?.title||e[1];
   const evArt=media.img?'<img class="head" src="'+esc(media.img)+'" alt="" style="object-fit:cover">':(p.ev==="audit"?"":(p.ev==="collision"?bonds().pair.map(personIcon).join(""):(["wife_hunt","bar_fight","gossip"].includes(p.ev)?'<img class="head" src="assets/gifs/characters/'+(p.ev==="wife_hunt"?"crisis_office":p.ev==="bar_fight"?"alert_office":"idle_office")+'.gif" alt="">':(jail||p.ev==="gift"||!p.lovers.length?npc(jail?15:p.ev==="gift"?14:p.day%14):personIcon(p.lovers[0])))));
-  html("bubble", evArt+esc(e[2]));
+  html("bubble", evArt+esc(colStory?.bubble||e[2]));
   if(media.sound)playCustomSound(media.sound);
   const courtRound = jail && p.arrests === 5;
   const tm = typeof eventTrackMod === "function" ? eventTrackMod() : 1;
@@ -330,8 +348,10 @@ function render() {
   tick();
 }
 function ending() {
+  const endImg = p.done > 0 && p.done <= 8 ? cfg.endingMedia?.[p.done - 1] : "";
   show(
     "บทสรุป · วันที่ " + p.day,
+    (endImg ? '<img class="dashPreview" src="' + esc(endImg) + '" alt="" style="max-height:220px;margin:0 auto 10px">' : "") +
     "<h2>" +
       esc(p.note) + " • "+moodPath() +
       "</h2>"+(p.done===100&&p.future?"เส้นทางใหม่กับ"+esc(p.future)+"<br>":"") +
@@ -655,7 +675,10 @@ function equip(j, tab) {
     if(cfg.itemMedia?.[j]?.sound)playCustomSound(cfg.itemMedia[j].sound);
     else sound("coin");
   }
-  if (j < 6) p.dress = j;
+  if (j < 6) {
+    p.dress = j;
+    p.customDress = "";
+  }
   else if (j === 7) p.armor = !p.armor;
   else {
     if (p.acc === 8) p.beauty = clamp(p.beauty - p.bonus);

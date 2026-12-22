@@ -24,7 +24,7 @@ function valid(c) {
       c.armor <= 100 &&
       c.stormRisk <= 100 &&
       array(c.items, 9, str) &&
-      Array.isArray(c.jobs) && c.jobs.length>=14 && c.jobs.every(str) && (!c.names||array(c.names,c.jobs.length,str)) && (!c.requests||array(c.requests,6,a=>str(a[0])&&positive(a[1])&&positive(a[2]))) && (!c.rules||Object.entries(c.rules).every(([k,v])=>k==="pvp"?typeof v==="boolean":positive(v))) &&
+      Array.isArray(c.jobs) && c.jobs.length>=14 && c.jobs.every(str) && (!c.names||array(c.names,c.jobs.length,str)) && (!c.requests||(Array.isArray(c.requests)&&c.requests.length>=1&&c.requests.every(a=>Array.isArray(a)&&a.length>=3&&str(a[0])&&positive(a[1])&&positive(a[2])))) && (!c.rules||Object.entries(c.rules).every(([k,v])=>k==="pvp"?typeof v==="boolean":positive(v))) &&
       array(c.ends, 8, str) &&
       array(c.enabled, 8, (x) => typeof x === "boolean") &&
       array(c.prices, 9, positive) &&
@@ -131,7 +131,10 @@ panel.addEventListener("input", (e) => {
   if (!el.dataset.field) return;
   let a = el.dataset.field.split("."),
     k = a.pop(),
-    o = a.reduce((s, x) => s[x], draft);
+    o = a.reduce((s, x) => {
+      if (s[x] == null) s[x] = /^\d+$/.test(x) ? [] : {};
+      return s[x];
+    }, draft);
   o[k] =
     el.type === "checkbox"
       ? el.checked
@@ -347,43 +350,38 @@ function toolsPage(i,d,f,box){
  [["เปิดใช้","enabled",c.enabled],["อาชีพ","name",c.name],["สถานที่ 1–7","tier",c.tier],["เสี่ยง 0–5","danger",c.danger],["แฟน / วัน","income.lover",c.income.lover],["กิ๊ก / ครั้ง","income.fling",c.income.fling]].map(([l,k,v])=>f(l,path+k,v)).join(""))
  }).join("");
  }
- case 4:return button('＋ เพิ่มตัวละคร / อาชีพ','addPerson()')+d.jobs.map((s,j)=>box(s,npc(j%14)+f('ชื่อ','names.'+j,d.names[j])+f('อาชีพ','jobs.'+j,s))).join('')
- case 6:d.requests??=structuredClone(requests);return d.requests.map((a,j)=>box('DM '+(j+1),a.map((v,n)=>f(['ข้อความ','ค่าจ้าง','ความเสี่ยง'][n],'requests.'+j+'.'+n,v)).join(''))).join('')
+ case 4:{
+ d.personPhotos??={};
+ return button('＋ เพิ่มตัวละคร / อาชีพ','addPerson()',false,'gold')+d.jobs.map((s,j)=>box(s,npc(j)+f('ชื่อ','names.'+j,d.names[j])+f('อาชีพ','jobs.'+j,s)+imgField('รูปตัวละคร (URL/อัปโหลด)','personPhotos.'+j,d.personPhotos[j])+(j>=14?button('🗑 ลบตัวละคร','deletePerson('+j+')',false,'danger'):''))).join('');
+ }
+ case 6:{
+ d.requests??=structuredClone(requests);d.requestMedia??={};
+ return button('＋ เพิ่มข้อความ DM','addDMRequest()',false,'gold')+d.requests.map((a,j)=>box('DM '+(j+1),(d.requests.length>1?button('🗑 ลบ DM','deleteDMRequest('+j+')',false,'danger'):'')+a.map((v,n)=>f(['ข้อความ','ค่าจ้าง','ความเสี่ยง'][n],'requests.'+j+'.'+n,v)).join('')+imgField('รูปประกอบ DM (ไม่บังคับ)','requestMedia.'+j,d.requestMedia[j]))).join('');
+ }
  case 7:val=fields(['income','รายได้พื้นฐานต่อวัน']);break
  case 8:val=fields(['plusPrice','ราคาต่อขั้น'],['plusIncome','รายได้เพิ่มต่อขั้น']);break
  case 9:val=fields(['connect','แต้มต่อการรับ DM']);break
- case 10:val=list('places','ระดับ');break
- case 11:d.itemMedia??={};return box('ไอเทมและราคา',list('items','ชื่อ')+list('prices','ราคา')+d.items.map((s,j)=>{d.itemMedia[j]??={};return f('เสียง '+s,'itemMedia.'+j+'.sound',d.itemMedia[j].sound||'')+'<input type="file" accept="audio/*" onchange="uploadMedia(this,\'itemMedia.'+j+'.sound\',250)">'}).join(''));
- case 12:val=button('ทดลองแต่งตัว','adminStyle()');break
- case 13:val=fields(['gym','อดทนเพิ่มต่อวันฝึก']);break
- case 14:val=fields(['clinic','ราคาในเกม'],['bonus','โบนัสความสวย']);break
- case 15:val=d.events.collision?f('เปิด','events.collision.0',d.events.collision[0])+f('เนื้อเรื่อง','events.collision.3',d.events.collision[3])+button('ทดสอบ','tryEvent(&quot;collision&quot;)'):'<small>อีเวนต์รถไฟชนกันถูกลบแล้ว</small>';break
- case 16:val=list('tickets','ราคาหวย')+button('ตั้งค่า RNG','dash(0)');break
- case 17:val=f('เกราะ %','armor',d.armor)+button('ตั้งค่าทนาย','dash(0)');break
- case 18:val=fields(['days','จำนวนวันต่อคลาส'])+list('ends','ตอนจบ');break
+ case 10:return venuesAdmin(d,f,box)
+ case 11:return itemsAdmin(d,f,box)
+ case 12:return charactersAdmin(d,f,box)
+ case 13:return gymAdmin(d,f,box)
+ case 14:return clinicAdmin(d,f,box)
+ case 15:return collisionAdmin(d,f,box)
+ case 16:return minigamesAdmin(d,f,box)
+ case 17:return helpersAdmin(d,f,box)
+ case 18:{
+ d.endingMedia??={};
+ return box('คลาสและฉากจบ',fields(['days','จำนวนวันต่อคลาส'])+d.ends.map((s,j)=>f('ตอนจบ '+(j+1),'ends.'+j,s)+imgField('รูปฉากจบ '+(j+1),'endingMedia.'+j,d.endingMedia[j])).join(''));
+ }
  case 19:
   d.moodMedia??={};d.charAudio??={};
-  return box('ภาพแสดงอารมณ์ตัวละคร',['idle','happy','crisis','hurt'].map(m=>f('รูปอารมณ์ '+m,'moodMedia.'+m,d.moodMedia[m]||'')+'<input type="file" accept="image/*" onchange="uploadMedia(this,\'moodMedia.'+m+'\',250)">').join(''))+
+  return box('ภาพแสดงอารมณ์ตัวละคร',['idle','happy','crisis','hurt'].map(m=>imgField('รูปอารมณ์ '+m,'moodMedia.'+m,d.moodMedia[m])).join(''))+
    box('เสียงตัวละคร / เกม',['tap','coin','alert','siren','lottery','bgm_day','bgm_crisis'].map(s=>f('เสียง '+s,'charAudio.'+s,d.charAudio[s]||'')+'<input type="file" accept="audio/*" onchange="uploadMedia(this,\'charAudio.'+s+'\',350)">'+button('🔊 ทดลอง','testSound(&quot;'+s+'&quot;)')).join(''))+
    ['idle_office','alert_office','crisis_office','happy_office','walk_office'].map(k=>box(k,'<img width="150" src="assets/gifs/characters/'+k+'.gif">')).join('')
  case 20:return Object.entries(d.events).map(([k,e])=>box(e[1],button('Preview / Test Event','tryEvent(&quot;'+k+'&quot;)'))).join('')
- case 21:val=fields(['pvp','เปิดสนาม'])+'<p>1v1 • 2v2　4 / 30 / 60 วินาที</p>'+button('เปิดล็อบบี้','duels.open()');break
+ case 21:d.pvpMedia??={};val=fields(['pvp','เปิดสนาม'])+imgField('รูปพื้นหลังสนาม PvP','pvpMedia.bg',d.pvpMedia.bg)+'<p>1v1 • 2v2　4 / 30 / 60 วินาที</p>'+button('เปิดล็อบบี้','duels.open()');break
  }
  return box(toolsTabs[i-4],val)
-}
-function uploadMedia(input,path,maxKB=250){
- const file=input.files?.[0];
- if(!file)return;
- if(file.size>maxKB*1024){input.value='';return gameNotice('ไฟล์ต้องไม่เกิน '+maxKB+' KB');}
- const reader=new FileReader();
- reader.onload=()=>{
-  const parts=path.split('.'),k=parts.pop();
-  let o=draft;
-  for(const x of parts){o[x]??={};o=o[x];}
-  o[k]=reader.result;
-  dash(page);
- };
- reader.readAsDataURL(file);
 }
 function testSound(name){
  const custom=draft?.charAudio?.[name];

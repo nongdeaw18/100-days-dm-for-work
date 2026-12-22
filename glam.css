@@ -70,8 +70,8 @@ main .top{display:grid;grid-template-columns:25% 1fr 16%;padding:0 3cqw;gap:3cqw
 .bodyPanel strong{width:100%}
 #pageView.bodyStep #model{left:-19%;top:24%;width:89%}
 #pageView.bodyStep .styles button{width:11cqw;height:11cqw}
-.places{display:grid;grid-template-rows:repeat(7,1fr);height:72%;gap:1.25cqw}
-#pageView .places button{position:relative;overflow:hidden;padding:0}
+.places{display:flex;flex-direction:column;height:72%;overflow-y:auto;gap:1.25cqw}
+#pageView .places button{position:relative;overflow:hidden;padding:0;flex:1 0 15.5cqw;min-height:15.5cqw}
 .places .tile{position:absolute;inset:0;height:100%;filter:brightness(.75)}
 .places strong,.places span{position:absolute;top:0;height:100%;display:flex;align-items:center;font-size:4cqw;text-shadow:0 2px 3px #000;gap:2cqw}
 .places strong{left:0;padding-left:2cqw;background:linear-gradient(90deg,#080e20e8,transparent);width:85%}
@@ -405,3 +405,44 @@ button.danger{background:linear-gradient(#c53348,#932c42);border-color:#e06878;c
 .pillWrap{display:flex;flex-wrap:wrap;gap:6px}
 .counterPill{display:inline-block;padding:4px 8px;border-radius:999px;background:#1d3556;border:1px solid #4d739e;font-size:.82em;color:#eaf4ff}
 .counterPill b{color:#ff8ea1}
+.activityBanner{position:relative;display:grid;gap:10px;justify-items:center;padding:18px 14px;border-radius:16px;border:1px solid #6b91ba;background:linear-gradient(135deg,#243f63,#13233b);background-size:cover;background-position:center;margin-bottom:12px;text-align:center;min-height:118px;align-content:center}
+.activityBanner.gymBanner{background:linear-gradient(135deg,#1d4b59,#10253a);background-size:cover;background-position:center}
+.activityBanner.clinicBanner{background:linear-gradient(135deg,#5a2c5f,#1e183a);background-size:cover;background-position:center}
+.bannerArt{max-width:100%;max-height:140px;border-radius:12px;object-fit:cover;box-shadow:0 6px 16px #0006}
+.bannerMeta strong{display:block;font-size:1.1em;color:#ffdf8b;text-shadow:0 1px 4px #000}
+.bannerMeta small{color:#e6f2ff;text-shadow:0 1px 3px #000}
+.actList{display:grid;gap:8px}
+.actCard{display:grid;grid-template-columns:54px 1fr auto;gap:10px;align-items:center;padding:10px;border-radius:14px;background:#162944;border:1px solid #486990;text-align:left}
+.actThumb{width:54px;height:54px;border-radius:10px;object-fit:cover;border:1px solid #ffffff33}
+.actIcon{width:54px;height:54px;border-radius:10px;display:grid;place-items:center;font-size:28px;background:#0f1f36;border:1px solid #3f5e84}
+.actIcon.lg{width:76px;height:76px;font-size:40px}
+.actInfo strong{display:block;color:#ffdf8a;font-size:.98em}
+.actInfo small{color:#cfe2f7;font-size:.82em;line-height:1.35}
+.actCard button{width:auto!important;min-width:86px;padding:.55em .8em;font-size:.9em}
+.bacTable{display:grid;gap:10px;padding:14px;border-radius:16px;border:2px solid #d4a84c;background:radial-gradient(circle at 50% 30%,#145c43,#092b21);background-size:cover;background-position:center;margin-bottom:10px}
+.bacStatus{font-size:.9em;color:#ffeaad;font-weight:700;text-shadow:0 1px 3px #000}
+.bacHands{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.bacSide{background:#00000044;border:1px solid #ffffff28;border-radius:12px;padding:8px}
+.bacSide b{display:block;font-size:.9em;margin-bottom:6px;color:#fff}
+.cardRow{display:flex;justify-content:center;gap:5px;flex-wrap:wrap}
+.playCard{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;width:42px;height:58px;border-radius:7px;background:#fff;color:#1b2230;border:1px solid #ccc;box-shadow:0 3px 6px #0005;font-weight:800;line-height:1.1}
+.playCard.red{color:#c91f37}
+.playCard b{font-size:15px;color:inherit}
+.playCard i{font-style:normal;font-size:17px}
+.bacPlaceholder{padding:12px 0;font-size:34px}
+.bacPlaceholder p{font-size:14px;margin:6px 0 0;color:#e7f6ee}
+.bacOutcome{padding:8px 10px;border-radius:10px;font-weight:700;font-size:.94em}
+.bacOutcome.win{background:#125937cc;border:1px solid #59e39d;color:#d6ffea}
+.bacOutcome.lose{background:#661d2fcc;border:1px solid #f07b92;color:#ffe2e8}
+.chipRow{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.chipRow button{flex:1 1 auto;min-width:64px;padding:.45em .5em;font-size:.86em}
+.bacActions{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:10px 0}
+.bacActions button{padding:.6em .35em;line-height:1.2}
+.bacActions button small{color:#fff;opacity:.9;font-size:.8em}
+.bacActions button.bacBlue{background:linear-gradient(#2c7be5,#194da3);border-color:#7cb6ff}
+.bacActions button.bacGreen{background:linear-gradient(#1f9d63,#0e6b40);border-color:#72e0a8}
+.bacActions button.bacRed{background:linear-gradient(#d8384c,#961b2c);border-color:#ff8a98}
+.dashPreview{display:block;max-width:100%;max-height:120px;border-radius:10px;object-fit:cover;margin:4px auto;border:1px solid #5c80aa}
+.itemCustomImg{width:100%;aspect-ratio:159/170;object-fit:cover;border-radius:10px}
+.helperImg{width:100%;max-height:110px;object-fit:cover;border-radius:10px}
+.lottoHero{max-width:85%;max-height:38%;object-fit:contain;border-radius:12px;margin:0 auto}

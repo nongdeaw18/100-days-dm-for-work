@@ -6,6 +6,8 @@ const myPvpTrack=()=>((p.lovers||[]).filter(j=>!p.links?.[j]?.away).map(j=>typeo
 function open(){
  if(p.done&&!p.match)return
  modal.close();el.hidden=false;stage='';practice=false;control={};r=null
+ if(cfg?.pvpMedia?.bg){el.style.backgroundImage='linear-gradient(rgba(10,14,26,.55),rgba(10,14,26,.82)),url('+cfg.pvpMedia.bg+')';el.style.backgroundSize='cover';el.style.backgroundPosition='center'}
+ else el.style.backgroundImage=''
  if(p.match){waitRoom();poll();return}
  lobby()
 }
