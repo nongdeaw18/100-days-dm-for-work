@@ -390,7 +390,10 @@ button,a,input,select{-webkit-tap-highlight-color:transparent;touch-action:manip
 #welcome .hint{font-size:3cqw;line-height:1.45}
 #admin[hidden]{display:none!important}
 
-#welcome #admin{z-index:5;top:1.4%;right:2.2%;padding:1.35cqw 2cqw;color:#ffe7ad;border:1px solid #ebc57799;border-radius:2cqw;background:linear-gradient(#354365,#182442);font-size:3cqw;min-height:8.5cqw}
+#welcome #admin{position:absolute;z-index:12;top:1.8%;right:2.6%;width:11cqw;height:11cqw;min-width:0;min-height:0;padding:0;border-radius:50%;display:grid;place-items:center;color:#ffe7ad;border:2px solid #f0cb78cc;background:linear-gradient(135deg,#3b4c73,#172442);font-size:6cqw;line-height:1;box-shadow:0 4px 14px #0007}
+.top .dateTools #adminInGame{position:static;min-width:0;width:6.3cqw;height:5.9cqw;font-size:3.9cqw;line-height:1;padding:0;border-radius:1.45cqw;color:#ffe7ad;border-color:#ebc57799}
+.customLoginLogo{max-width:84%;max-height:22cqw;object-fit:contain;display:block;margin:0 auto}
+#redeemForm{display:grid;gap:8px;margin:.6em 0}
 #demoMenu{padding:0 1cqw;font-size:3.5cqw}
 #demoMenu[hidden]{display:none}
 #auth{display:grid;gap:10px;margin:1em auto}#auth input{width:100%;min-width:0}#auth button{margin:0}

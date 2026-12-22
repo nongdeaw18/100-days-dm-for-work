@@ -72,7 +72,8 @@ document.addEventListener("click", (e) => {
 });
 function bgm() {
   const isCrisis = eventVisible() && cfg.events[p.ev]?.[4];
-  const custom = typeof cfg !== "undefined" ? cfg?.charAudio?.[isCrisis ? "bgm_crisis" : "bgm_day"] : "";
+  const venueTrack = !isCrisis && typeof cfg !== "undefined" ? cfg?.venueBgm?.[p?.venue] : "";
+  const custom = venueTrack || (typeof cfg !== "undefined" ? cfg?.charAudio?.[isCrisis ? "bgm_crisis" : "bgm_day"] : "");
   let file = custom || ("assets/audio/bgm/bgm_" + (isCrisis ? "crisis" : "day") + ".mp3");
   if (!music.src.endsWith(file) && music.src !== file) music.src = file;
   if (localStorage.quiet === "1") music.pause();
@@ -497,42 +498,65 @@ function menu(i) {
   if (i === 0) return p.health||p.rose?healthShop():dmInbox();
   if(i===1)return relationships();
   if (i === 2) return shop(0);
-  if (i === 3)
+  if (i === 3) {
+    const sm = cfg.sleepMedia || {};
+    const sleepBanner = (sm.bg || sm.img)
+      ? '<div class="activityBanner"' + (sm.bg ? ' style="background-image:linear-gradient(rgba(12,16,36,.52),rgba(12,16,36,.84)),url(' + esc(sm.bg) + ')"' : '') + '>' + (sm.img ? '<img class="bannerArt" src="' + esc(sm.img) + '" alt="">' : '') + '<div class="bannerMeta"><strong>🌙 พักผ่อนก่อนจบวัน</strong></div></div>'
+      : '';
+    const customSleepHtml = (cfg.customSleepActions || []).filter((a) => a && a.enabled !== false).map((a) => {
+      const done = a.oncePerDay && p.sleepDone?.[a.id] === p.day;
+      const cost = Number(a.price || 0);
+      const stats = formatStatTags(a);
+      return button((a.icon || "🌙") + " " + esc(a.name) + (cost ? " · " + num(cost) + " ฿" : "") + (stats ? " · " + esc(stats) : ""), "runCustomSleep('" + esc(a.id) + "')", done || p.cash < cost);
+    }).join("");
     return show(
       "🌙 เข้านอน",
+      sleepBanner +
       (p.venue?esc(venueName(p.venue))+" • "+seatStatus()+"<br>":"")+"<div>เมื่อเปลี่ยนวัน อีเวนต์ที่ค้างอยู่จะถูกข้าม</div>" +
         (p.lovers.length?"<p>💔 โอกาสรถไฟชนกัน "+bonds().chance+"% • เปลี่ยนวันแล้วสุ่มได้อีก "+B().limit+" ครั้ง</p>":"")+
         button("ดูแลตัวเอง · " + num(careCost()) + " ฿ สวย +12", "rest(1)", p.care || p.cash<careCost()) +
         button("🔮 บูชาสายมู · ดวง +8 ฉลาด −4", "rest(3)", p.ritual) +
         button("📖 อ่านหนังสือก่อนนอน · ฉลาด +8 อดทน −5 สวย −4", "rest(4)", p.readNight || p.energy<=5) +
+        customSleepHtml +
       restPreview() + '<p style="font-size:.82em;margin:.25em 0">💸 จบวันจ่าย: ' + (!p.life?.house ? '🏠 ค่าหอพัก ' + num(dailyDormCost()) + ' ฿ · ' : '') + '🍱 ค่ากินอยู่ ' + num(dailyPersonalCost()) + ' ฿' + (p.singleMom ? ' · 👶 ค่าเลี้ยงดูลูก ' + num(dailyChildCost()) + ' ฿' : '') + '</p>' + button("เข้านอน (จบวัน) · อดทน +15", "rest(0)", false, "gold") +
         button("อดนอน · ลูกค้าเพิ่ม +2 · เสี่ยงสลบ 30% · ไม่ลดความเสี่ยง", "rest(2)"),
     );
+  }
   show(
     "เมนูเกม",
-    button("📖 สมุดชีวิต • การเรียน","journal()",false,"gold")+'<div class="profile"><canvas width="480" height="480" id="profileArt"></canvas></div><h3>'+esc(p.name)+'</h3><p>' +
+    button("📖 สมุดชีวิต • การเรียน","journal()",false,"gold")+button("🎁 กรอกโค้ดรับรางวัล","openRedeemModal()")+'<div class="profile"><canvas width="480" height="480" id="profileArt"></canvas></div><h3>'+esc(p.name)+'</h3><p>' +
       esc(rank()) +
       " · " +
       score() +
       ' คะแนน</p><div class="grid">' +
       button("ออกจากเกม", "leaveGame()",false,"gold") +
       button("เริ่มรอบใหม่", "restart()") +
-      button("⚙ ตั้งค่าแดชบอร์ด", "openAdminAuth()") +
+      button("⚙ แดชบอร์ดแอดมิน", "openAdminAuth()") +
       "</div>",
   );
   paint($("profileArt"),7);
 }
 const loanGangs = ["🏍️ แก๊งหมวกกันน็อก", "🛻 กระบะเก็บหนี้", "🕶️ มาเฟียประจำถิ่น", "💋 ทรงซ้อลายล้น"];
-function currentLender(){
-  if (p.loan?.lender) return p.loan.lender;
-  if (!p.loanOfferName || !loanGangs.includes(p.loanOfferName)) {
-    p.loanOfferName = typeof drawFromBag === "function" ? drawFromBag("lenders", loanGangs) : loanGangs[rand(loanGangs.length)];
+function activeLoanGangs(){
+  const lc = typeof defaultLoanConfig === "function" ? defaultLoanConfig(cfg) : null;
+  return lc?.gangs?.length ? lc.gangs : loanGangs.map((name) => ({ name, img: "" }));
+}
+function currentLenderObj(){
+  const list = activeLoanGangs();
+  const names = list.map((g) => g.name);
+  if (p.loan?.lender) return list.find((g) => g.name === p.loan.lender) || { name: p.loan.lender, img: "" };
+  if (!p.loanOfferName || !names.includes(p.loanOfferName)) {
+    p.loanOfferName = typeof drawFromBag === "function" ? drawFromBag("lenders", names) : names[rand(names.length)];
   }
-  return p.loanOfferName;
+  return list.find((g) => g.name === p.loanOfferName) || list[0];
+}
+function currentLender(){
+  return currentLenderObj().name;
 }
 function loanBubble(){
   const box = $("dmAnswer");
   if (!box) return loanMenu(true);
+  const lc = typeof defaultLoanConfig === "function" ? defaultLoanConfig(cfg) : { amount: 20000, repay: 28000, days: 7, triggerCash: 5000 };
   const lender = currentLender();
   box.hidden = false;
   box.dataset.kind = "loan";
@@ -540,42 +564,49 @@ function loanBubble(){
     const daysLeft = Math.max(0, p.loan.dueDay - p.day);
     html("dmAnswer",
       '<div class="dm-title"><b>' + esc(lender) + ' · ทวงหนี้ ' + num(p.loan.debt) + ' ฿</b><br>เหลือเวลาคืน ' + daysLeft + ' วัน (ครบกำหนดวันที่ ' + p.loan.dueDay + ')</div>' +
-      '<small>ระหว่างเป็นหนี้: ทำงานหนักขึ้น 2 เท่า • คืนไม่ทันภายใน 7 วันอาจโดนขายไต!</small>' +
+      '<small>ระหว่างเป็นหนี้: ทำงานหนักขึ้น 2 เท่า • คืนไม่ทันอาจโดนขายไต!</small>' +
       '<div>' + button("ยังไม่คืน", "focusedLoan=false;drawDM()") + button("💳 คืนหนี้ " + num(p.loan.debt) + " ฿", "focusedLoan=false;repayLoan()", p.cash < p.loan.debt) + '</div>'
     );
     return;
   }
   html("dmAnswer",
-    '<div class="dm-title"><b>' + esc(lender) + ' · กู้นอกระบบ +20,000 ฿</b><br>เงินสดเหลือ ' + num(p.cash) + ' ฿ (ต่ำกว่า 5,000 ฿)</div>' +
-    '<small>คืน 28,000 ฿ ภายใน 7 วัน · ทำงานหนักขึ้น 2 เท่า · คืนไม่ทันอาจโดนขายไต!</small>' +
-    '<div>' + button("ไม่เอา", "focusedLoan=false;drawDM()") + button("เอาเงิน +20,000 ฿", "focusedLoan=false;takeLoan()") + '</div>'
+    '<div class="dm-title"><b>' + esc(lender) + ' · กู้นอกระบบ +' + num(lc.amount) + ' ฿</b><br>เงินสดเหลือ ' + num(p.cash) + ' ฿ (ต่ำกว่า ' + num(lc.triggerCash) + ' ฿)</div>' +
+    '<small>คืน ' + num(lc.repay) + ' ฿ ภายใน ' + lc.days + ' วัน · ทำงานหนักขึ้น 2 เท่า · คืนไม่ทันอาจโดนขายไต!</small>' +
+    '<div>' + button("ไม่เอา", "focusedLoan=false;drawDM()") + button("เอาเงิน +" + num(lc.amount) + " ฿", "focusedLoan=false;takeLoan()") + '</div>'
   );
 }
 function loanMenu(fromWarn = false){
+  const lc = typeof defaultLoanConfig === "function" ? defaultLoanConfig(cfg) : { enabled: true, amount: 20000, repay: 28000, days: 7, triggerCash: 5000, bg: "" };
+  if (lc.enabled === false && !p.loan) return gameNotice("ระบบกู้นอกระบบถูกปิดอยู่");
   const l = p.loan;
-  const lender = currentLender();
+  const gObj = currentLenderObj();
+  const lender = gObj.name;
   const daysLeft = l ? Math.max(0, l.dueDay - p.day) : 0;
+  const banner = (lc.bg || gObj.img)
+    ? '<div class="activityBanner"' + (lc.bg ? ' style="background-image:linear-gradient(rgba(16,12,20,.58),rgba(16,12,20,.88)),url(' + esc(lc.bg) + ')"' : '') + '>' + (gObj.img ? '<img class="bannerArt" src="' + esc(gObj.img) + '" alt="">' : '') + '<div class="bannerMeta"><strong>' + esc(lender) + '</strong></div></div>'
+    : '';
   show(
-    l ? lender + " · ทวงหนี้" : (fromWarn ? "⚠️ เงินสดต่ำกว่า 5,000 ฿ · " + lender : "💸 กู้นอกระบบ (" + lender + ")"),
-    '<div class="lifeSummary">' +
+    l ? lender + " · ทวงหนี้" : (fromWarn ? "⚠️ เงินสดต่ำกว่า " + num(lc.triggerCash) + " ฿ · " + lender : "💸 กู้นอกระบบ (" + lender + ")"),
+    banner + '<div class="lifeSummary">' +
     (l
-      ? '<b>⚠ ติดหนี้' + esc(lender) + ' ' + num(l.debt) + ' ฿</b><br>เหลือเวลาคืน <b>' + daysLeft + ' วัน</b> (ครบกำหนดวันที่ ' + l.dueDay + ')<br><small>ระหว่างเป็นหนี้: ทำงานหนักขึ้น 2 เท่า (อดทน −20/งาน) • ถ้าคืนไม่ทันภายใน 7 วันอาจโดนจับไปขายไต!</small>'
-      : '<b>' + esc(lender) + ' · เงินสดตอนนี้ ' + num(p.cash) + ' ฿</b><br><small>กู้ด่วน +20,000 ฿ (ยอดคืน 28,000 ฿ ภายใน 7 วัน)<br>⚠ ระหว่างเป็นหนี้ต้องทำงานหนักขึ้น 2 เท่า และหากคืนไม่ทันอาจโดนขายไต!</small>') +
+      ? '<b>⚠ ติดหนี้' + esc(lender) + ' ' + num(l.debt) + ' ฿</b><br>เหลือเวลาคืน <b>' + daysLeft + ' วัน</b> (ครบกำหนดวันที่ ' + l.dueDay + ')<br><small>ระหว่างเป็นหนี้: ทำงานหนักขึ้น 2 เท่า (อดทน −20/งาน) • ถ้าคืนไม่ทันอาจโดนจับไปขายไต!</small>'
+      : '<b>' + esc(lender) + ' · เงินสดตอนนี้ ' + num(p.cash) + ' ฿</b><br><small>กู้ด่วน +' + num(lc.amount) + ' ฿ (ยอดคืน ' + num(lc.repay) + ' ฿ ภายใน ' + lc.days + ' วัน)<br>⚠ ระหว่างเป็นหนี้ต้องทำงานหนักขึ้น 2 เท่า และหากคืนไม่ทันอาจโดนขายไต!</small>') +
     '</div>' +
     (l
       ? button("💳 คืนหนี้ทั้งหมด · " + num(l.debt) + " ฿", "repayLoan()", p.done || p.cash < l.debt, "gold")
-      : button("💸 กู้กับ" + esc(lender) + " +20,000 ฿", "takeLoan()", p.done || p.ev === "jail", "gold") +
+      : button("💸 กู้กับ" + esc(lender) + " +" + num(lc.amount) + " ฿", "takeLoan()", p.done || p.ev === "jail", "gold") +
         button(fromWarn ? "ไม่เอา (หาเงินเอง)" : "ปิด", "modal.close()"))
   );
 }
 function takeLoan(){
   if (catchUp()) return render();
-  if (p.done || p.ev === "jail" || p.loan) return;
+  const lc = typeof defaultLoanConfig === "function" ? defaultLoanConfig(cfg) : { enabled: true, amount: 20000, repay: 28000, days: 7 };
+  if (lc.enabled === false || p.done || p.ev === "jail" || p.loan) return;
   const lender = currentLender();
-  p.cash += 20000;
-  p.loan = { lender, debt: 28000, dueDay: p.day + 7 };
+  p.cash += Number(lc.amount || 20000);
+  p.loan = { lender, debt: Number(lc.repay || 28000), dueDay: p.day + Math.max(1, Number(lc.days || 7)) };
   delete p.loanOfferName;
-  p.note = lender + " โอนแล้ว +20,000 ฿ (คืน 28,000 ฿ ภายในวันที่ " + p.loan.dueDay + " · ทำงานหนักขึ้น 2 เท่า)";
+  p.note = lender + " โอนแล้ว +" + num(lc.amount) + " ฿ (คืน " + num(p.loan.debt) + " ฿ ภายในวันที่ " + p.loan.dueDay + " · ทำงานหนักขึ้น 2 เท่า)";
   sound("coin");
   render();
 }
@@ -590,19 +621,25 @@ function repayLoan(){
   render();
 }
 function ofDailyIncome(){
-  return Math.floor(1500 + (p.ofSubs || 0) * 28 * Math.max(0.7, 1 + ((p.beauty || 50) - 50) / 100));
+  const oc = typeof defaultOnlyfansConfig === "function" ? defaultOnlyfansConfig(cfg) : { baseDaily: 1500, perSubRate: 28 };
+  return Math.floor(Number(oc.baseDaily || 0) + (p.ofSubs || 0) * Number(oc.perSubRate || 0) * Math.max(0.7, 1 + ((p.beauty || 50) - 50) / 100));
 }
 function onlyfansMenu(){
+  const oc = typeof defaultOnlyfansConfig === "function" ? defaultOnlyfansConfig(cfg) : { enabled: true, postMin: 3500, postMax: 7000, postEnergy: 10, postRisk: 6, liveMin: 6500, liveMax: 12000, liveEnergy: 15, liveRisk: 12, bg: "", img: "" };
+  if (oc.enabled === false && !p.onlyfans) return gameNotice("โหมดดาว OnlyFans ถูกปิดอยู่");
   const active = !!p.onlyfans;
+  const banner = (oc.bg || oc.img)
+    ? '<div class="activityBanner"' + (oc.bg ? ' style="background-image:linear-gradient(rgba(20,10,34,.52),rgba(20,10,34,.86)),url(' + esc(oc.bg) + ')"' : '') + '>' + (oc.img ? '<img class="bannerArt" src="' + esc(oc.img) + '" alt="">' : '') + '<div class="bannerMeta"><strong>📸 โหมดดาว OnlyFans</strong></div></div>'
+    : '';
   show(
     "📸 โหมดดาว OnlyFans",
-    '<div class="lifeSummary"><b>' + (active ? "⭐ สถานะ: ดาว OnlyFans (เปิดช่องแล้ว)" : "ยังไม่เปิดช่อง OnlyFans") + "</b><br>" +
+    banner + '<div class="lifeSummary"><b>' + (active ? "⭐ สถานะ: ดาว OnlyFans (เปิดช่องแล้ว)" : "ยังไม่เปิดช่อง OnlyFans") + "</b><br>" +
     (active ? "ผู้ติดตาม " + num(p.ofSubs || 0) + " คน · รายได้ประจำวัน " + num(ofDailyIncome()) + " ฿/วัน<br>" : "") +
     "<small>กติกา: รายได้สูงมาก แต่เกิดอีเวนต์ไม่ดีบ่อยขึ้น • มีแฟนได้แค่ 1 คน (ยกเว้นข้าราชการ/พยาบาล) และห้ามมีกิ๊ก</small></div>" +
     (!active
       ? button("⭐ สมัครเป็นดาว OnlyFans", "onlyfansToggle(true)", p.done || p.ev === "jail", "gold")
-      : button("📸 โพสต์คอนเทนต์วันนี้ · +3,500~7,000 ฿ (อดทน −10 · เสี่ยง +6)", "onlyfansAct(0)", p.done || p.ev === "jail" || p.ofPosted || p.energy <= 10, "gold") +
-        button("🔴 ไลฟ์สดพิเศษ · +6,500~12,000 ฿ (อดทน −15 · เสี่ยง +12)", "onlyfansAct(1)", p.done || p.ev === "jail" || p.ofPosted || p.energy <= 15) +
+      : button("📸 โพสต์คอนเทนต์วันนี้ · +" + num(oc.postMin) + "~" + num(oc.postMax) + " ฿ (อดทน −" + oc.postEnergy + " · เสี่ยง +" + oc.postRisk + ")", "onlyfansAct(0)", p.done || p.ev === "jail" || p.ofPosted || p.energy <= oc.postEnergy, "gold") +
+        button("🔴 ไลฟ์สดพิเศษ · +" + num(oc.liveMin) + "~" + num(oc.liveMax) + " ฿ (อดทน −" + oc.liveEnergy + " · เสี่ยง +" + oc.liveRisk + ")", "onlyfansAct(1)", p.done || p.ev === "jail" || p.ofPosted || p.energy <= oc.liveEnergy) +
         button("ปิดโหมดดาว OnlyFans", "onlyfansToggle(false)"))
   );
 }
@@ -617,13 +654,15 @@ function onlyfansToggle(on){
 }
 function onlyfansAct(mode){
   if (catchUp()) return render();
-  const cost = mode ? 15 : 10;
+  const oc = typeof defaultOnlyfansConfig === "function" ? defaultOnlyfansConfig(cfg) : { postMin: 3500, postMax: 7000, postEnergy: 10, postRisk: 6, liveMin: 6500, liveMax: 12000, liveEnergy: 15, liveRisk: 12 };
+  const cost = Number(mode ? oc.liveEnergy : oc.postEnergy);
   if (!p.onlyfans || p.ofPosted || p.done || p.ev === "jail" || p.energy <= cost) return;
   p.ofPosted = true;
   p.energy = clamp(p.energy - cost);
   const subs = mode ? 50 + rand(51) : 25 + rand(31);
-  const pay = mode ? 6500 + rand(5501) : 3500 + rand(3501);
-  const riskAdd = mode ? 12 : 6;
+  const lo = Number(mode ? oc.liveMin : oc.postMin), hi = Math.max(lo, Number(mode ? oc.liveMax : oc.postMax));
+  const pay = lo + rand(hi - lo + 1);
+  const riskAdd = Number(mode ? oc.liveRisk : oc.postRisk);
   p.ofSubs = (p.ofSubs || 0) + subs;
   p.cash += pay;
   p.risk = clamp(p.risk + riskAdd);
@@ -716,6 +755,7 @@ async function init() {
     }
   } catch {}
   if (typeof syncTrackGlobals === "function") syncTrackGlobals(cfg);
+  if (typeof applyLoginTheme === "function") applyLoginTheme(cfg);
   paint($("cover"), 7, false, { dress: 0 });
   const renderBoard = (rows) =>
     html(

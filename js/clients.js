@@ -241,14 +241,17 @@ function drawDM() {
   const invite=privateInvite(selected);
   $("scene").dataset.invite=invite;
   drawGauge(selected?.risk || 0);
-  const showLoan = !p.done && p.ev !== "jail" && (!!p.loan || p.cash < 5000);
+  const lc = typeof defaultLoanConfig === "function" ? defaultLoanConfig(cfg) : { enabled: true, amount: 20000, triggerCash: 5000 };
+  const showLoan = !p.done && p.ev !== "jail" && (!!p.loan || (lc.enabled !== false && p.cash < Number(lc.triggerCash ?? 5000)));
   if (!showLoan) focusedLoan = false;
-  const lender = showLoan && typeof currentLender === "function" ? currentLender() : "💸 เจ้าหนี้นอกระบบ";
+  const lenderObj = showLoan && typeof currentLenderObj === "function" ? currentLenderObj() : { name: "💸 เจ้าหนี้นอกระบบ", img: "" };
+  const lender = lenderObj.name;
+  const loanArt = lenderObj.img ? '<img class="head" src="' + esc(lenderObj.img) + '" alt="" style="object-fit:cover">' : npc(14);
   const loanHtml = showLoan ? (
     '<button type="button" class="msg loan-msg' + (focusedLoan ? " active" : "") + '" onclick="selectLoanBubble()">' +
-    npc(14) + (p.loan
+    loanArt + (p.loan
       ? '<span><strong>' + esc(lender) + '</strong><span>ทวงหนี้ · เหลือ ' + Math.max(0, p.loan.dueDay - p.day) + ' วัน</span><b>−' + num(p.loan.debt) + ' บาท</b></span>'
-      : '<span><strong>' + esc(lender) + '</strong><span>ขาดเงิน? กู้ด่วนไหม</span><b>+20,000 บาท</b></span>') + '</button>'
+      : '<span><strong>' + esc(lender) + '</strong><span>ขาดเงิน? กู้ด่วนไหม</span><b>+' + num(lc.amount || 20000) + ' บาท</b></span>') + '</button>'
   ) : "";
   $("dmAnswer").dataset.kind=focusedLoan?"loan":(selected?.kind||"normal");
   $("receipt").hidden = true;

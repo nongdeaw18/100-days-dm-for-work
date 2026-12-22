@@ -90,7 +90,7 @@ function openAdminAuth(){
   gameNotice('เข้าไม่ได้ กรุณาตรวจรหัสแอดมินและสิทธิ์บัญชี');
  };
 }
-$("admin").onclick=()=>{if($("welcome").offsetWidth)openAdminAuth()};
+$("admin").onclick=()=>openAdminAuth();
 modal.addEventListener('close',()=>{if(!modal.open&&main.hidden){account=null;draft=null;panel.replaceChildren()}});
 function field(label, path, val, locked = false) {
   let type =
@@ -323,6 +323,7 @@ async function commit() {
   try{localStorage.dmCfg = JSON.stringify(c)}catch{return gameNotice("พื้นที่ไม่พอ กรุณาลดขนาดรูป")}
   cfg = c;
   if (typeof syncTrackGlobals === "function") syncTrackGlobals(cfg);
+  if (typeof applyLoginTheme === "function") applyLoginTheme(cfg);
   if(main.hidden){modal.close();account=null;draft=null;return gameNotice(synced?"☁ บันทึกและซิงก์การตั้งค่าออนไลน์ทุกเครื่องแล้ว":"บันทึกการตั้งค่าในเครื่องแล้ว")}
   if (typeof p !== "undefined" && p && !cfg.events[p.ev]?.[0] && !p.done) p.ev = "dm";
   if (typeof p !== "undefined" && p) p.note = synced ? "☁ บันทึกและซิงก์การตั้งค่าออนไลน์ทุกเครื่องแล้ว" : "💾 บันทึกการตั้งค่าในเครื่องแล้ว";
@@ -330,7 +331,7 @@ async function commit() {
   render();
   if ((cloudEnabled || rtdbSaveEnabled) && !synced) gameNotice("บันทึกในเครื่องแล้ว แต่ซิงก์ออนไลน์ไม่สำเร็จ\nกรุณาเปิดสิทธิ์ .read และ .write ให้โหนด /gameConfig ใน Firebase Realtime Database Rules");
 }
-const toolsTabs=['ตัวละคร','อาชีพ','ข้อความ DM','แฟน / กิ๊ก','เพิ่มเสน่ห์','คอนเนคชั่น','สถานที่ทำงาน','เสื้อผ้าและเครื่องประดับ','รูปลักษณ์','ฟิตเนส','ศัลยกรรม','รถไฟชนกัน','มินิเกม','ไอเทมช่วยเหลือ','คลาสและฉากจบ','ภาพและเสียง/อารมณ์','Preview / Test Event','สนาม PvP','คู่สัมพันธ์และการสุ่ม','ผลรายวันและสุขภาพ','🧪 โหมดทดลองทุกอย่าง','🧭 สายอาชีพ & แพ้ทาง']
+const toolsTabs=['ตัวละคร','อาชีพ','ข้อความ DM','แฟน / กิ๊ก','เพิ่มเสน่ห์','คอนเนคชั่น','สถานที่ทำงาน','เสื้อผ้าและเครื่องประดับ','รูปลักษณ์','ฟิตเนส','ศัลยกรรม','รถไฟชนกัน','มินิเกม','ไอเทมช่วยเหลือ','คลาสและฉากจบ','ภาพและเสียง/อารมณ์','Preview / Test Event','สนาม PvP','คู่สัมพันธ์และการสุ่ม','ผลรายวันและสุขภาพ','🧪 โหมดทดลองทุกอย่าง','🧭 สายอาชีพ & แพ้ทาง','🌙 กิจกรรมก่อนนอน','📖 คอร์สเรียน','💸 เงินกู้ & OnlyFans','🎁 โค้ดแจกรางวัล','🎨 ธีมหน้าล็อกอิน & BGM']
 const defaultsDM={income:100,plusPrice:500,plusIncome:30,connect:1,gym:5,clinic:1500,bonus:10,days:20,pvp:true}
 function toolsPage(i,d,f,box){
  d.rules??={};d.names??=[...clientNames];d.places??=['ชายหาด','คาราโอเกะ','ร้านเหล้า','ร้านกินดื่ม','สปา','เลานจ์','โรงแรม VVIP']
@@ -339,6 +340,11 @@ function toolsPage(i,d,f,box){
  let list=(k,l)=>d[k].map((v,j)=>f(l+' '+(j+1),k+'.'+j,v)).join('')
  let val=''
  switch(i){
+ case 30:return themeBgmAdmin(d,f,box)
+ case 29:return redeemAdmin(d,f,box)
+ case 28:return loanOfAdmin(d,f,box)
+ case 27:return coursesAdmin(d,f,box)
+ case 26:return sleepAdmin(d,f,box)
  case 25:return tracksAdmin(d,f,box)
  case 24:return testAllMode(d,box)
  case 22:case 23:return bondAdmin(i,d,f,box)

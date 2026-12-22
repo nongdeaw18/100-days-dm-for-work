@@ -1184,3 +1184,411 @@ async function deletePerson(j) {
   draft.names?.splice(j, 1);
   dash(4);
 }
+
+
+// ===== 6. SLEEP ACTIVITIES, COURSES, LOAN/ONLYFANS, REDEEM CODES & LOGIN THEME =====
+function defaultLoanConfig(c = cfg) {
+  const base = {
+    enabled: true,
+    amount: 20000,
+    repay: 28000,
+    days: 7,
+    dailyRisk: 4,
+    triggerCash: 5000,
+    bg: "",
+    gangs: [
+      { name: "🏍️ แก๊งหมวกกันน็อก", img: "" },
+      { name: "🛻 กระบะเก็บหนี้", img: "" },
+      { name: "🕶️ มาเฟียประจำถิ่น", img: "" },
+      { name: "💋 ทรงซ้อลายล้น", img: "" },
+    ],
+  };
+  const cur = c?.loanConfig;
+  if (!cur || typeof cur !== "object") return base;
+  return {
+    ...base,
+    ...cur,
+    gangs: Array.isArray(cur.gangs) && cur.gangs.length ? cur.gangs : base.gangs,
+  };
+}
+function defaultOnlyfansConfig(c = cfg) {
+  return {
+    enabled: true,
+    baseDaily: 1500,
+    perSubRate: 28,
+    postMin: 3500,
+    postMax: 7000,
+    postEnergy: 10,
+    postRisk: 6,
+    liveMin: 6500,
+    liveMax: 12000,
+    liveEnergy: 15,
+    liveRisk: 12,
+    bg: "",
+    img: "",
+    ...(c?.onlyfansConfig || {}),
+  };
+}
+
+function runCustomSleep(id) {
+  if (catchUp()) return render();
+  if (p.done || p.ev === "jail") return;
+  const act = (cfg.customSleepActions || []).find((x) => x && x.id === id && x.enabled !== false);
+  if (!act) return;
+  p.sleepDone ??= {};
+  if (act.oncePerDay && p.sleepDone[id] === p.day) return;
+  const cost = Number(act.price || 0);
+  if (p.cash < cost) return;
+  p.cash -= cost;
+  applyStatDelta(act);
+  if (act.oncePerDay) p.sleepDone[id] = p.day;
+  p.note = (act.icon || "🌙") + " " + act.name + (cost ? " −" + num(cost) + " ฿" : "") + (formatStatTags(act) ? " · " + formatStatTags(act) : "");
+  sound("coin");
+  check();
+  render();
+  if (!p.done && p.ev !== "jail") menu(3);
+}
+
+function learnCustomCourse(id) {
+  if (catchUp()) return render();
+  const c = (cfg.customCourses || []).find((x) => x && x.id === id && x.enabled !== false);
+  if (!c || p.done || p.ev === "jail") return;
+  const s = life();
+  const fee = Number(c.fee || 0), eCost = Number(c.energyCost ?? 6);
+  const ok = p.tier >= (c.reqTier || 1) && p.day >= (c.reqDay || 1) && s.classes >= (c.reqClasses || 0);
+  if (!ok || s.actionDay === p.day || p.energy <= eCost || p.cash < fee) return;
+  p.cash -= fee;
+  p.energy = clamp(p.energy - eCost);
+  s.actionDay = p.day;
+  s.classes++;
+  s.streak = s.lastStudy === p.day - 1 ? s.streak + 1 : 1;
+  s.lastStudy = p.day;
+  s.best = Math.max(s.best || 0, s.streak);
+  applyStatDelta({ iq: c.iq, beauty: c.beauty, luck: c.luck, risk: c.risk });
+  if (c.karma) changeK(Number(c.karma));
+  p.note = (c.icon || "📚") + " เรียน" + c.name + (formatStatTags({ iq: c.iq, beauty: c.beauty, luck: c.luck, risk: c.risk }) ? " · " + formatStatTags({ iq: c.iq, beauty: c.beauty, luck: c.luck, risk: c.risk }) : "");
+  logLife(p.note);
+  sound("coin");
+  check();
+  render();
+  if (!p.done) journal();
+}
+
+function openRedeemModal() {
+  if (catchUp()) return render();
+  if (p.done || p.ev === "jail") return;
+  const used = p.redeemedCodes || [];
+  show(
+    "🎁 กรอกโค้ดแจกรางวัล",
+    '<form id="redeemForm" autocomplete="off"><input id="redeemInput" required maxlength="40" placeholder="พิมพ์โค้ดรางวัล เช่น WELCOME100"><button class="gold">🎁 รับรางวัล</button></form>' +
+      (used.length ? '<div class="lifeSummary"><strong>โค้ดที่ใช้แล้ว (' + used.length + ")</strong><br><small>" + esc(used.join(", ")) + "</small></div>" : "<small>กรอกโค้ดที่ได้รับจากแอดมินเพื่อรับเงินหรือสถานะพิเศษ</small>")
+  );
+  $("redeemForm").onsubmit = (e) => {
+    e.preventDefault();
+    submitRedeemCode($("redeemInput").value);
+  };
+}
+function submitRedeemCode(raw) {
+  const code = String(raw || "").trim().toUpperCase();
+  if (!code) return;
+  const list = (cfg.redeemCodes || []).filter((x) => x && x.enabled !== false);
+  const found = list.find((x) => String(x.code || "").trim().toUpperCase() === code);
+  if (!found) return gameNotice("❌ ไม่พบโค้ดนี้ หรือโค้ดถูกปิดใช้งานแล้ว");
+  p.redeemedCodes ??= [];
+  if (p.redeemedCodes.includes(code)) return gameNotice("⚠ คุณใช้โค้ด “" + code + "” ไปแล้ว");
+  p.redeemedCodes.push(code);
+  const cashAdd = Number(found.cash || 0);
+  if (cashAdd) p.cash += cashAdd;
+  applyStatDelta(found);
+  const rewardText = [cashAdd ? "💰 +" + num(cashAdd) + " ฿" : "", formatStatTags(found)].filter(Boolean).join(" · ") || "รางวัลพิเศษ";
+  p.note = "🎁 รับโค้ด " + code + " · " + rewardText;
+  sound("lottery");
+  check();
+  render();
+  gameNotice("🎉 ใช้โค้ด “" + code + "” สำเร็จ!\n" + (found.desc ? found.desc + "\n" : "") + rewardText);
+}
+
+function applyLoginTheme(c = cfg) {
+  const wel = $("welcome");
+  if (!wel) return;
+  const t = c?.loginTheme || {};
+  if (t.bg) {
+    wel.style.backgroundImage = "linear-gradient(rgba(10,16,32,.35),rgba(10,16,32,.65)),url(" + t.bg + ")";
+    wel.style.backgroundSize = "cover";
+    wel.style.backgroundPosition = "center";
+  } else {
+    wel.style.backgroundImage = "";
+  }
+  const brand = wel.querySelector(".brand");
+  if (!brand) return;
+  if (t.logoImg) {
+    brand.innerHTML = '<img class="customLoginLogo" src="' + esc(t.logoImg) + '" alt="' + esc((t.title1 || "100 days") + " " + (t.title2 || "Dm") + " " + (t.title3 || "for Work")) + '">';
+  } else {
+    brand.innerHTML = "<span>" + esc(t.title1 || "100 days") + "</span> <b>" + esc(t.title2 || "Dm") + "</b> <em>" + esc(t.title3 || "for Work") + "</em>";
+  }
+}
+
+// ===== DASHBOARD BUILDERS FOR TABS 26..30 =====
+function sleepAdmin(d, f, box) {
+  d.sleepMedia ??= {};
+  d.customSleepActions ??= [];
+  const header = box(
+    "🌙 ตั้งค่ากิจกรรมก่อนนอน",
+    "<small>ตั้งรูปพื้นหลังหน้าต่างเข้านอน และเพิ่มกิจกรรมก่อนนอนเองได้ (จะแสดงในหน้า 🌙 เข้านอน)</small>" +
+      button("＋ เพิ่มกิจกรรมก่อนนอน", "addSleepAction()", false, "gold") +
+      imgField("รูปพื้นหลังหน้าต่างเข้านอน", "sleepMedia.bg", d.sleepMedia.bg) +
+      imgField("รูปประกอบหน้าต่างเข้านอน", "sleepMedia.img", d.sleepMedia.img)
+  );
+  const cards = d.customSleepActions
+    .map((a, j) => {
+      const pfx = "customSleepActions." + j + ".";
+      return box(
+        (a.icon || "🌙") + " " + a.name,
+        button("🗑 ลบกิจกรรม", "deleteSleepAction(" + j + ")", false, "danger") +
+          f("เปิดใช้งาน", pfx + "enabled", a.enabled !== false) +
+          f("ชื่อกิจกรรม", pfx + "name", a.name) +
+          f("ไอคอน", pfx + "icon", a.icon || "🌙") +
+          f("ค่าใช้จ่าย (฿)", pfx + "price", a.price || 0) +
+          f("จำกัดวันละ 1 ครั้ง", pfx + "oncePerDay", a.oncePerDay !== false) +
+          f("❤️ อดทน +/-", pfx + "energy", a.energy || 0) +
+          f("✨ สวย +/-", pfx + "beauty", a.beauty || 0) +
+          f("🧠 ฉลาด +/-", pfx + "iq", a.iq || 0) +
+          f("🎲 ดวง +/-", pfx + "luck", a.luck || 0) +
+          f("⚠ เสี่ยง +/-", pfx + "risk", a.risk || 0)
+      );
+    })
+    .join("");
+  return header + cards;
+}
+function addSleepAction() {
+  draft.customSleepActions ??= [];
+  draft.customSleepActions.push({
+    id: "sleep_" + Date.now(),
+    name: "มาส์กหน้าผ่อนคลาย",
+    icon: "🧖‍♀️",
+    price: 300,
+    energy: 8,
+    beauty: 8,
+    iq: 0,
+    luck: 0,
+    risk: -3,
+    oncePerDay: true,
+    enabled: true,
+  });
+  dash(26);
+  modal.scrollTop = modal.scrollHeight;
+}
+async function deleteSleepAction(j) {
+  const a = draft.customSleepActions?.[j];
+  if (!a || !(await gameConfirm('ลบกิจกรรม “' + a.name + '” ใช่ไหม?'))) return;
+  draft.customSleepActions.splice(j, 1);
+  dash(26);
+}
+
+function coursesAdmin(d, f, box) {
+  d.courseMedia ??= {};
+  d.courseNames ??= [...courses];
+  d.courseFees ??= [...fees];
+  d.customCourses ??= [];
+  const header = box(
+    "📖 ตั้งค่าคอร์สเรียน (สมุดชีวิต)",
+    "<small>แก้ไขชื่อ/ค่าเรียนของ 8 วิชาหลัก หรือเพิ่มคอร์สเรียนใหม่พร้อมเงื่อนไขและสถานะ</small>" +
+      button("＋ เพิ่มคอร์สเรียนใหม่", "addCustomCourse()", false, "gold") +
+      imgField("รูปพื้นหลังสมุดชีวิต", "courseMedia.bg", d.courseMedia.bg) +
+      imgField("รูปประกอบสมุดชีวิต", "courseMedia.img", d.courseMedia.img)
+  );
+  const baseBox = box(
+    "📚 วิชาหลักทั้ง 8 วิชา",
+    courses
+      .map(
+        (name, j) =>
+          f("ชื่อวิชา #" + (j + 1), "courseNames." + j, d.courseNames[j] ?? name) +
+          f("ค่าเรียน #" + (j + 1) + " (฿)", "courseFees." + j, d.courseFees[j] ?? fees[j])
+      )
+      .join("")
+  );
+  const customCards = d.customCourses
+    .map((c, j) => {
+      const pfx = "customCourses." + j + ".";
+      return box(
+        (c.icon || "📚") + " " + c.name,
+        button("🗑 ลบคอร์สเรียน", "deleteCustomCourse(" + j + ")", false, "danger") +
+          f("เปิดใช้งาน", pfx + "enabled", c.enabled !== false) +
+          f("ชื่อคอร์ส", pfx + "name", c.name) +
+          f("ไอคอน", pfx + "icon", c.icon || "📚") +
+          f("ค่าเรียน (฿)", pfx + "fee", c.fee || 0) +
+          f("ใช้อดทน", pfx + "energyCost", c.energyCost ?? 6) +
+          f("🧠 ฉลาด +", pfx + "iq", c.iq || 0) +
+          f("✨ สวย +/-", pfx + "beauty", c.beauty || 0) +
+          f("🎲 ดวง +/-", pfx + "luck", c.luck || 0) +
+          f("⚠ เสี่ยง +/-", pfx + "risk", c.risk || 0) +
+          f("😇 ความดี (Karma) +", pfx + "karma", c.karma || 0) +
+          f("ปลดล็อก: คลาสขั้นต่ำ", pfx + "reqTier", c.reqTier || 1) +
+          f("ปลดล็อก: วันที่ขั้นต่ำ", pfx + "reqDay", c.reqDay || 1) +
+          f("ปลดล็อก: เรียนมาแล้ว (ครั้ง)", pfx + "reqClasses", c.reqClasses || 0)
+      );
+    })
+    .join("");
+  return header + customCards + baseBox;
+}
+function addCustomCourse() {
+  draft.customCourses ??= [];
+  draft.customCourses.push({
+    id: "course_" + Date.now(),
+    name: "คอร์สการลงทุน & สร้างแบรนด์",
+    icon: "📈",
+    fee: 8000,
+    energyCost: 6,
+    iq: 8,
+    beauty: 0,
+    luck: 3,
+    risk: -4,
+    karma: 5,
+    reqTier: 1,
+    reqDay: 1,
+    reqClasses: 0,
+    enabled: true,
+  });
+  dash(27);
+  modal.scrollTop = modal.scrollHeight;
+}
+async function deleteCustomCourse(j) {
+  const c = draft.customCourses?.[j];
+  if (!c || !(await gameConfirm('ลบคอร์สเรียน “' + c.name + '” ใช่ไหม?'))) return;
+  draft.customCourses.splice(j, 1);
+  dash(27);
+}
+
+function loanOfAdmin(d, f, box) {
+  d.loanConfig = defaultLoanConfig(d);
+  d.onlyfansConfig = defaultOnlyfansConfig(d);
+  const loanBox = box(
+    "💸 ตั้งค่ากู้นอกระบบ & แก๊งทวงหนี้",
+    f("เปิดระบบกู้นอกระบบ", "loanConfig.enabled", d.loanConfig.enabled !== false) +
+      f("ยอดเงินที่กู้ได้ (฿)", "loanConfig.amount", d.loanConfig.amount) +
+      f("ยอดเงินที่ต้องคืน (฿)", "loanConfig.repay", d.loanConfig.repay) +
+      f("จำนวนวันครบกำหนดคืน", "loanConfig.days", d.loanConfig.days) +
+      f("ความเสี่ยงเพิ่มต่อวัน (%)", "loanConfig.dailyRisk", d.loanConfig.dailyRisk) +
+      f("เตือนเมื่อเงินต่ำกว่า (฿)", "loanConfig.triggerCash", d.loanConfig.triggerCash) +
+      imgField("รูปพื้นหลังหน้ากู้นอกระบบ", "loanConfig.bg", d.loanConfig.bg) +
+      button("＋ เพิ่มแก๊งทวงหนี้ใหม่", "addLoanGang()", false, "gold")
+  );
+  const gangCards = d.loanConfig.gangs
+    .map((g, j) => {
+      const pfx = "loanConfig.gangs." + j + ".";
+      return box(
+        "แก๊ง #" + (j + 1) + " · " + g.name,
+        (d.loanConfig.gangs.length > 1 ? button("🗑 ลบแก๊ง", "deleteLoanGang(" + j + ")", false, "danger") : "") +
+          f("ชื่อแก๊ง", pfx + "name", g.name) +
+          imgField("รูปแก๊ง (URL/อัปโหลด)", pfx + "img", g.img)
+      );
+    })
+    .join("");
+  const ofBox = box(
+    "📸 ตั้งค่าโหมดดาว OnlyFans",
+    f("เปิดโหมดดาว OnlyFans", "onlyfansConfig.enabled", d.onlyfansConfig.enabled !== false) +
+      f("รายได้พื้นฐานต่อวัน (฿)", "onlyfansConfig.baseDaily", d.onlyfansConfig.baseDaily) +
+      f("รายได้ต่อผู้ติดตาม 1 คน (฿)", "onlyfansConfig.perSubRate", d.onlyfansConfig.perSubRate) +
+      f("โพสต์: รายได้ขั้นต่ำ (฿)", "onlyfansConfig.postMin", d.onlyfansConfig.postMin) +
+      f("โพสต์: รายได้สูงสุด (฿)", "onlyfansConfig.postMax", d.onlyfansConfig.postMax) +
+      f("โพสต์: ใช้อดทน", "onlyfansConfig.postEnergy", d.onlyfansConfig.postEnergy) +
+      f("โพสต์: เพิ่มเสี่ยง (%)", "onlyfansConfig.postRisk", d.onlyfansConfig.postRisk) +
+      f("ไลฟ์สด: รายได้ขั้นต่ำ (฿)", "onlyfansConfig.liveMin", d.onlyfansConfig.liveMin) +
+      f("ไลฟ์สด: รายได้สูงสุด (฿)", "onlyfansConfig.liveMax", d.onlyfansConfig.liveMax) +
+      f("ไลฟ์สด: ใช้อดทน", "onlyfansConfig.liveEnergy", d.onlyfansConfig.liveEnergy) +
+      f("ไลฟ์สด: เพิ่มเสี่ยง (%)", "onlyfansConfig.liveRisk", d.onlyfansConfig.liveRisk) +
+      imgField("รูปประกอบ OnlyFans", "onlyfansConfig.img", d.onlyfansConfig.img) +
+      imgField("รูปพื้นหลังหน้า OnlyFans", "onlyfansConfig.bg", d.onlyfansConfig.bg)
+  );
+  return loanBox + gangCards + ofBox;
+}
+function addLoanGang() {
+  draft.loanConfig = defaultLoanConfig(draft);
+  draft.loanConfig.gangs.push({ name: "🕶️ แก๊งทวงหนี้ใหม่", img: "" });
+  dash(28);
+}
+async function deleteLoanGang(j) {
+  draft.loanConfig = defaultLoanConfig(draft);
+  if (draft.loanConfig.gangs.length <= 1) return;
+  const g = draft.loanConfig.gangs[j];
+  if (!g || !(await gameConfirm('ลบแก๊ง “' + g.name + '” ใช่ไหม?'))) return;
+  draft.loanConfig.gangs.splice(j, 1);
+  dash(28);
+}
+
+function redeemAdmin(d, f, box) {
+  d.redeemCodes ??= [];
+  const header = box(
+    "🎁 ระบบโค้ดแจกรางวัล (Redeem Codes)",
+    "<small>สร้างโค้ดแจกเงินหรือสถานะให้ผู้เล่นกรอกรับได้ในเมนูเกมหรือร้านค้า (ซิงก์ทุกเครื่องเมื่อกดบันทึก)</small>" +
+      button("＋ เพิ่มโค้ดรางวัลใหม่", "addRedeemCode()", false, "gold")
+  );
+  const cards = d.redeemCodes
+    .map((rc, j) => {
+      const pfx = "redeemCodes." + j + ".";
+      return box(
+        "🎁 " + (rc.code || "CODE"),
+        button("🗑 ลบโค้ด", "deleteRedeemCode(" + j + ")", false, "danger") +
+          f("เปิดใช้งาน", pfx + "enabled", rc.enabled !== false) +
+          f("รหัสโค้ด (ตัวพิมพ์ใหญ่)", pfx + "code", rc.code) +
+          f("คำอธิบายรางวัล", pfx + "desc", rc.desc || "") +
+          f("💰 แจกเงิน (฿)", pfx + "cash", rc.cash || 0) +
+          f("❤️ อดทน +/-", pfx + "energy", rc.energy || 0) +
+          f("✨ สวย +/-", pfx + "beauty", rc.beauty || 0) +
+          f("🧠 ฉลาด +/-", pfx + "iq", rc.iq || 0) +
+          f("🎲 ดวง +/-", pfx + "luck", rc.luck || 0) +
+          f("⚠ เสี่ยง +/-", pfx + "risk", rc.risk || 0) +
+          f("🛡 กันเตือน +", pfx + "charges", rc.charges || 0)
+      );
+    })
+    .join("");
+  return header + cards;
+}
+function addRedeemCode() {
+  draft.redeemCodes ??= [];
+  draft.redeemCodes.push({
+    code: "GIFT" + (100 + draft.redeemCodes.length),
+    desc: "ของขวัญพิเศษจากแอดมิน",
+    cash: 10000,
+    energy: 20,
+    beauty: 5,
+    iq: 0,
+    luck: 5,
+    risk: -10,
+    charges: 0,
+    enabled: true,
+  });
+  dash(29);
+  modal.scrollTop = modal.scrollHeight;
+}
+async function deleteRedeemCode(j) {
+  const rc = draft.redeemCodes?.[j];
+  if (!rc || !(await gameConfirm('ลบโค้ด “' + rc.code + '” ใช่ไหม?'))) return;
+  draft.redeemCodes.splice(j, 1);
+  dash(29);
+}
+
+function themeBgmAdmin(d, f, box) {
+  d.loginTheme ??= { title1: "100 days", title2: "Dm", title3: "for Work", bg: "", logoImg: "" };
+  d.venueBgm ??= {};
+  const loginBox = box(
+    "🎨 ธีมหน้าล็อกอิน",
+    "<small>ปรับภาพพื้นหลัง โลโก้ หรือข้อความชื่อเกมบนหน้าล็อกอิน</small>" +
+      f("ข้อความบรรทัดบน", "loginTheme.title1", d.loginTheme.title1 || "100 days") +
+      f("ข้อความหลักตรงกลาง", "loginTheme.title2", d.loginTheme.title2 || "Dm") +
+      f("ข้อความแถบด้านล่าง", "loginTheme.title3", d.loginTheme.title3 || "for Work") +
+      imgField("รูปพื้นหลังหน้าล็อกอิน", "loginTheme.bg", d.loginTheme.bg) +
+      imgField("รูปโลโก้แทนข้อความแบรนด์ (ไม่บังคับ)", "loginTheme.logoImg", d.loginTheme.logoImg)
+  );
+  const totalV = 7 + (d.customVenues?.length || 0);
+  const bgmRows = Array.from({ length: totalV }, (_, j) => {
+    const vName = j < 7 ? (d.places?.[j] || venueLabels[j]) : (d.customVenues[j - 7]?.name || "สถานที่ " + (j + 1));
+    return (
+      f("🎵 BGM " + (j + 1) + " · " + vName, "venueBgm." + j, d.venueBgm[j] || "") +
+      '<input type="file" accept="audio/*" onchange="uploadMedia(this,\'venueBgm.' + j + "',350)\">" +
+      (d.venueBgm[j] ? button("🔊 ทดลองฟัง", "playCustomSound(draft.venueBgm[" + j + "])") : "")
+    );
+  }).join("");
+  const bgmBox = box("🎵 เพลงประกอบ (BGM) แยกตามสถานที่", bgmRows);
+  return loginBox + bgmBox;
+}

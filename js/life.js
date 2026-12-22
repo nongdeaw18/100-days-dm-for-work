@@ -165,7 +165,8 @@ function courseRule(j){
 }
 function learn(j){
  if(catchUp())return render()
- const s=life(),cost=j===8?0:fees[j]
+ const s=life(),feeList=cfg?.courseFees||fees,nameList=cfg?.courseNames||courses
+ const cost=j===8?0:(feeList[j]??fees[j])
  const [unlocked]=courseRule(j)
  if(p.done||p.ev==='jail'||s.actionDay===p.day||p.energy<=6||cost>p.cash||cost==null||!unlocked)return
  p.energy-=6;p.cash-=cost;s.actionDay=p.day
@@ -175,7 +176,7 @@ function learn(j){
   s.streak=s.lastStudy===p.day-1?s.streak+1:1;s.lastStudy=p.day;s.best=Math.max(s.best||0,s.streak)
   p.iq=clamp(p.iq+(j===3?6:4));changeK(j===1||j===2?5:3)
   if(j===1||j===2)s.lang++
-  p.note='เรียน'+courses[j]+' • ครั้งที่ '+s.school[j]
+  p.note='เรียน'+(nameList[j]||courses[j])+' • ครั้งที่ '+s.school[j]
   if(s.lang===3)plan(39,1)
   if(s.lang===10)plan(43,1)
   if(s.streak===7)plan(42,1)
@@ -187,13 +188,26 @@ function learn(j){
  logLife(p.note);render();journal()
 }
 function journal(){
- const s=life()
- show('📖 สมุดชีวิต', '<div class="lifeSummary"><b>'+moodPath()+'</b> · วันที่ '+p.day+'<br>เรียน '+s.classes+' ครั้ง · ภาษา '+s.lang+'/10 · ต่อเนื่อง '+s.streak+'/7 วัน<br>หลักฐาน '+s.proof+' ชิ้น · รายได้ประจำ '+num(s.wage)+' ฿/วัน<br>'+num(p.cash)+' ฿ • อดทน '+p.energy+'</div>'+
+ const s=life(),feeList=cfg?.courseFees||fees,nameList=cfg?.courseNames||courses
+ const cm=cfg?.courseMedia||{}
+ const banner=(cm.bg||cm.img)?'<div class="activityBanner"'+(cm.bg?' style="background-image:linear-gradient(rgba(12,18,36,.52),rgba(12,18,36,.84)),url('+esc(cm.bg)+')"':'')+'>'+(cm.img?'<img class="bannerArt" src="'+esc(cm.img)+'" alt="">':'')+'<div class="bannerMeta"><strong>📖 สมุดชีวิตและการเรียน</strong></div></div>':''
+ const customBtns=(cfg?.customCourses||[]).filter(c=>c&&c.enabled!==false).map(c=>{
+  const fee=Number(c.fee||0),eCost=Number(c.energyCost??6)
+  const reqs=[]
+  if((c.reqTier||1)>1&&p.tier<c.reqTier)reqs.push('คลาส '+c.reqTier)
+  if((c.reqDay||1)>1&&p.day<c.reqDay)reqs.push('วันที่ '+c.reqDay+'+')
+  if((c.reqClasses||0)>0&&s.classes<c.reqClasses)reqs.push('เรียน '+c.reqClasses+' ครั้ง')
+  const ok=!reqs.length
+  const stats=formatStatTags({iq:c.iq,beauty:c.beauty,luck:c.luck,risk:c.risk})
+  return button((c.icon||'📚')+' '+esc(c.name)+' · '+(fee?num(fee)+' ฿':'ฟรี')+(stats?' ('+esc(stats)+')':'')+(ok?'':'<small>🔒 ต้อง '+esc(reqs.join(', '))+'</small>'),"learnCustomCourse('"+esc(c.id)+"')",p.done||s.actionDay===p.day||p.energy<=eCost||p.cash<fee||!ok)
+ }).join('')
+ show('📖 สมุดชีวิต', banner+'<div class="lifeSummary"><b>'+moodPath()+'</b> · วันที่ '+p.day+'<br>เรียน '+s.classes+' ครั้ง · ภาษา '+s.lang+'/10 · ต่อเนื่อง '+s.streak+'/7 วัน<br>หลักฐาน '+s.proof+' ชิ้น · รายได้ประจำ '+num(s.wage)+' ฿/วัน<br>'+num(p.cash)+' ฿ • อดทน '+p.energy+'</div>'+
  '<p>'+(s.actionDay===p.day?'วันนี้ทำกิจกรรมแล้ว':p.energy<=6?'พักเพิ่มความอดทนก่อน':'เลือกได้วันละ 1 กิจกรรม • ใช้อดทน 6')+'</p>'+
  '<details open><summary>เรียนและทำกิจกรรม</summary>'+[...courses,'อาสาช่วยชุมชน'].map((label,i)=>{
+  const title=i<8?(nameList[i]||label):label,cost=i<8?(feeList[i]??fees[i]):0
   const [ok,why]=courseRule(i)
-  return button(label+' · '+(fees[i]?num(fees[i])+' ฿':'ฟรี')+(ok?'':'<small>🔒 '+why+'</small>'),'learn('+i+')',p.done||s.actionDay===p.day||p.energy<=6||p.cash<(fees[i]||0)||!ok)
- }).join('')+'</details>'+
+  return button(esc(title)+' · '+(cost?num(cost)+' ฿':'ฟรี')+(ok?'':'<small>🔒 '+why+'</small>'),'learn('+i+')',p.done||s.actionDay===p.day||p.energy<=6||p.cash<cost||!ok)
+ }).join('')+customBtns+'</details>'+
  '<p>เรียนภาษาช่วยเปิดงานล่าม เรียนการตลาดหรือบริหารเพื่อเริ่มร้านค้า เรียนครบ 10 ครั้งรวมมหาวิทยาลัยเพื่อรับโอกาสจบปริญญา</p><h3>บันทึกการตัดสินใจ</h3>'+s.log.map(([d,t])=>'<p>วันที่ '+d+' · '+esc(t)+'</p>').join(''))
 }
 function migrateLife(c){

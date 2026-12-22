@@ -550,7 +550,8 @@ function advance(awake = false, locked = false) {
         p.note += (p.note ? " · " : "") + "⚠ เกินกำหนดหนี้" + lender + " 7 วัน! รีบคืนก่อนวันที่ 21";
       }
     } else {
-      p.risk = clamp(p.risk + 4);
+      const dr = typeof defaultLoanConfig === "function" ? Number(defaultLoanConfig(cfg).dailyRisk ?? 4) : 4;
+      p.risk = clamp(p.risk + dr);
       p.note += (p.note ? " · " : "") + lender + " เหลือ " + (p.loan.dueDay - p.day) + " วัน";
     }
   }
