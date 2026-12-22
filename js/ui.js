@@ -692,6 +692,7 @@ async function init() {
       if(!cloudEnabled)localStorage.dmCfg = JSON.stringify(c);
     }
   } catch {}
+  if (typeof syncTrackGlobals === "function") syncTrackGlobals(cfg);
   paint($("cover"), 7, false, { dress: 0 });
   const renderBoard = (rows) =>
     html(

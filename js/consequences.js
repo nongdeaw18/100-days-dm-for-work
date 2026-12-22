@@ -113,12 +113,18 @@ function upgradeBond(c){
 }
 function validBond(c){
  const b=c.bond
+ const tracks=typeof trackList==='function'?trackList(c):circles
+ if(!Array.isArray(tracks)||!tracks.length||!tracks.every(s=>typeof s==='string'&&s.trim()&&s.length<=60)||new Set(tracks.map(s=>s.trim())).size!==tracks.length)return false
+ if(c.tracks&&(!Array.isArray(c.tracks)||c.tracks.length<1))return false
+ if(c.trackIcons&&(!Array.isArray(c.trackIcons)||!c.trackIcons.every(s=>typeof s==='string'&&s.length<=12)))return false
+ if(c.trackCounters&&(typeof c.trackCounters!=='object'||Array.isArray(c.trackCounters)||!Object.entries(c.trackCounters).every(([k,arr])=>tracks.includes(k)&&Array.isArray(arr)&&arr.every(x=>tracks.includes(x)&&x!==k))))return false
  const checks=(v,base)=>Array.isArray(base)?Array.isArray(v)&&v.length===base.length&&base.every((x,i)=>checks(v[i],x)):typeof base==='number'?Number.isInteger(v)&&Math.abs(v)<=1000000:typeof v===typeof base
- return b&&Object.entries(seed.bond).every(([k,v])=>checks(b[k],v))&&b.limit>0&&b.limit<=10&&b.cap>=0&&b.cap<=90&&
+ const checkBuffs=b&&Array.isArray(b.buffs)&&b.buffs.length>=tracks.length&&b.buffs.every(row=>checks(row,seed.bond.buffs[0]))
+ return b&&checkBuffs&&Object.entries(seed.bond).every(([k,v])=>k==='buffs'||checks(b[k],v))&&b.limit>0&&b.limit<=10&&b.cap>=0&&b.cap<=90&&
  ['healthChance','infection'].every(k=>b[k]>=0&&b[k]<=100)&&['protection','test','insurance','therapy','recovery'].every(k=>b[k]>=0)&&
  b.tiers.every(row=>row.every(n=>n>=0)&&row[0]>0&&row.reduce((x,y)=>x+y,0)===100)&&
  b.combos.every(row=>row[3]>=0&&row[3]<=100)&&
- c.careers.every((v,i)=>circles.includes(v.track)&&(!v.photo||/^data:image\/(png|jpeg|webp);base64,[a-zA-Z0-9+/=]+$/.test(v.photo))&&(!seed.careers[i]||v.id===seed.careers[i].id))&&new Set(c.careers.map(c=>c.id)).size===c.careers.length
+ c.careers.every((v,i)=>tracks.includes(v.track)&&(!v.photo||/^data:image\/(png|jpeg|webp);base64,[a-zA-Z0-9+/=]+$/.test(v.photo))&&(!seed.careers[i]||v.id===seed.careers[i].id))&&new Set(c.careers.map(c=>c.id)).size===c.careers.length
 }
 function bondAdmin(i,d,f,box){
  const b=d.bond,field=(k,l)=>f(l,'bond.'+k,k.split('.').reduce((s,n)=>s[n],b))
@@ -127,10 +133,14 @@ function bondAdmin(i,d,f,box){
  b.tiers.map((a,k)=>box(['ปกติ','ประจำร้าน','ประจำ 3 วัน'][k]+' • รวม 100%',a.map((v,n)=>field('tiers.'+k+'.'+n,['ระดับเดียวกัน','ต่ำกว่า','สูงกว่า'][n])).join(''))).join('')+
  b.enemies.map(([x,y],n)=>box(names(x)+' × '+names(y),[2,3,4].map((m,k)=>field('enemies.'+n+'.'+m,['ล็อกแฟนคู่','แฟนคู่ %','มีกิ๊ก %'][k])).join(''))).join('')+
  b.combos.map(([x,y,title],n)=>box(names(x)+' × '+names(y),field('combos.'+n+'.3',title))).join('')
- if(i===23)return circles.map((name,t)=>box(name,b.buffs[t].map((a,n)=>a.map((_,k)=>field('buffs.'+t+'.'+n+'.'+k,(n?'กิ๊ก ':'แฟน ')+['อดทน','ฉลาด','ดวง','สวย'][k])).join('')).join(''))).join('')+
- box('รายได้เพิ่ม %',b.plus.map((_,n)=>field('plus.'+n,'+'+n)).join(''))+
- box('แรงกดดัน %',b.control.map((_,n)=>field('control.'+n,['1–3','4–7','8–14','15–21','22–30','31+'][n]+' วัน')).join(''))+
- box('สุขภาพ',Object.entries({healthChance:'โอกาสพบงาน %',infection:'โอกาสป่วยในเกม %',protection:'ถุงยาง',test:'ตรวจ',therapy:'รักษา',insurance:'ประกัน',recovery:'พักฟื้น'}).map(([k,l])=>field(k,l)).join(''))
+ if(i===23){
+  const tracks=typeof trackList==='function'?trackList(d):circles
+  while(b.buffs.length<tracks.length)b.buffs.push([[0,0,0,0],[0,0,0,0]])
+  return tracks.map((name,t)=>box((typeof trackIcon==='function'?trackIcon(name,d)+' ':'')+name,b.buffs[t].map((a,n)=>a.map((_,k)=>field('buffs.'+t+'.'+n+'.'+k,(n?'กิ๊ก ':'แฟน ')+['อดทน','ฉลาด','ดวง','สวย'][k])).join('')).join(''))).join('')+
+  box('รายได้เพิ่ม %',b.plus.map((_,n)=>field('plus.'+n,'+'+n)).join(''))+
+  box('แรงกดดัน %',b.control.map((_,n)=>field('control.'+n,['1–3','4–7','8–14','15–21','22–30','31+'][n]+' วัน')).join(''))+
+  box('สุขภาพ',Object.entries({healthChance:'โอกาสพบงาน %',infection:'โอกาสป่วยในเกม %',protection:'ถุงยาง',test:'ตรวจ',therapy:'รักษา',insurance:'ประกัน',recovery:'พักฟื้น'}).map(([k,l])=>field(k,l)).join(''))
+ }
 }
 function addCareer(){
  const id=Math.max(...draft.careers.map(c=>c.id))+1

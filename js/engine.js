@@ -153,7 +153,7 @@ function hasInfluencerForVenue() {
   const reqTier = (p.venue || 0) + 1;
   return (p.lovers || []).some((j) => {
     const c = typeof career === "function" ? career(j) : null;
-    return c && c.track === "ท้องถิ่นและอิทธิพล" && !p.links?.[j]?.away && c.tier >= reqTier;
+    return c && c.track === (typeof trackList === "function" ? trackList()[1] : "ท้องถิ่นและอิทธิพล") && !p.links?.[j]?.away && c.tier >= reqTier;
   });
 }
 function canGuardWifeHunt() {

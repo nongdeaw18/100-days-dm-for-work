@@ -50,13 +50,30 @@ async function idToken(){
  }
  return encodeURIComponent(account.id);
 }
+function parseConfigPayload(value){
+ if(!value)return null;
+ if(typeof value==='string')return JSON.parse(value);
+ if(typeof value==='object'&&typeof value.data==='string')return JSON.parse(value.data);
+ return value;
+}
 async function remote(data){
- if(!cloudEnabled)return;
- const base=endpoint()+'/gameConfig.json';
- const r=data?await request(base+'?auth='+await idToken(),{method:'PUT',body:JSON.stringify(JSON.stringify(data))}):await request(base,{cache:'no-store'});
+ if(cloudEnabled){
+  const base=endpoint()+'/gameConfig.json';
+  const r=data?await request(base+'?auth='+await idToken(),{method:'PUT',body:JSON.stringify(JSON.stringify(data))}):await request(base,{cache:'no-store'});
+  online=true;
+  return parseConfigPayload(await r.json());
+ }
+ if(!rtdbSaveEnabled)return;
+ const base=rtdbOrigin()+'/gameConfig.json';
+ if(data){
+  const r=await request(base,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(JSON.stringify(data))});
+  online=true;
+  return parseConfigPayload(await r.json());
+ }
+ const r=await fetch(base,{cache:'no-store',signal:AbortSignal.timeout(10000)});
+ if(!r.ok)return null;
  online=true;
- const value=await r.json();
- return typeof value==='string'?JSON.parse(value):value;
+ return parseConfigPayload(await r.json());
 }
 function randomGuestName(){
  const prefixes=['น้องเดียร์','พิมพา','มินนี่','ข้าวปั้น','ใบเฟิร์น','น้ำหวาน','แอลลี่','ไอริน','โมจิ','ยูริ'];

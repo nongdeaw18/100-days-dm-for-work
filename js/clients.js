@@ -413,7 +413,7 @@ function decideDM(offer,accept) {
         num(payAmount) +
         " ฿" + (offer.kind==="venue" ? " • งานนั่งร้าน" : " · งานวันนี้ " + num(todayPay()) + " ฿" + (offer.kind==="gold" ? (p.day<100?" • ได้งานแนะนำวันถัดไป":" • คอนเนคชั่น +2"):""));
     }
-    if(offer.kind==="danger" || ["สายลุย","ท้องถิ่นและอิทธิพล"].includes(offer.track)){
+    if(offer.kind==="danger" || [circles[0],circles[1]].includes(offer.track)){
       p.roughJobs = (p.roughJobs || 0) + 1;
     }
     p.totalJobs = (p.totalJobs || 0) + 1;

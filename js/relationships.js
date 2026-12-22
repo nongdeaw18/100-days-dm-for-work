@@ -1,20 +1,50 @@
 // IDs 0–99 are reserved for previous saves. The new IDs use the original art brief numbers +100.
 function career(j){return cfg.careers?.find(c=>c.id+100===j%1000)}
 const nicknames="นัท วิน ซัน บาส นนท์ ต้น เจมส์ คิว มิกซ์ ธีร์ โอม เป้ ฟิวส์ ปาล์ม ไนท์ บอย อาร์ม ภพ ท็อป เจ".split(" ");
-const circles=["สายลุย","ท้องถิ่นและอิทธิพล","ธุรกิจและบันเทิง","วิชาการ","มูและความเชื่อ"];
-const trackCounters={0:1,1:3,3:2,2:4,4:0};
+const DEFAULT_CIRCLES=["สายลุย","ท้องถิ่นและอิทธิพล","ธุรกิจและบันเทิง","วิชาการ","มูและความเชื่อ"];
+const DEFAULT_TRACK_ICONS=["🛵","🏙️","🎤","📚","🔮"];
+const circles=[...DEFAULT_CIRCLES];
+function trackList(c=typeof cfg!=="undefined"?cfg:null){
+ return Array.isArray(c?.tracks)&&c.tracks.length?c.tracks:DEFAULT_CIRCLES;
+}
+function trackIcon(track,c=typeof cfg!=="undefined"?cfg:null){
+ const list=trackList(c),idx=list.indexOf(track);
+ const icons=Array.isArray(c?.trackIcons)?c.trackIcons:DEFAULT_TRACK_ICONS;
+ return (idx>=0&&icons[idx])||DEFAULT_TRACK_ICONS[idx]||"✦";
+}
+function defaultTrackCounters(tracks=DEFAULT_CIRCLES){
+ const out={};
+ tracks.forEach(t=>{out[t]=[]});
+ if(tracks.length>=5){
+  out[tracks[0]]=[tracks[1]];
+  out[tracks[1]]=[tracks[3]];
+  out[tracks[3]]=[tracks[2]];
+  out[tracks[2]]=[tracks[4]];
+  out[tracks[4]]=[tracks[0]];
+ }
+ return out;
+}
+function getTrackCounters(c=typeof cfg!=="undefined"?cfg:null){
+ if(c?.trackCounters&&typeof c.trackCounters==="object")return c.trackCounters;
+ return defaultTrackCounters(trackList(c));
+}
+function syncTrackGlobals(c=typeof cfg!=="undefined"?cfg:null){
+ circles.splice(0,circles.length,...trackList(c));
+}
 function trackMatchup(trackA,trackB){
- const a=circles.indexOf(trackA),b=circles.indexOf(trackB);
- if(a<0||b<0||a===b)return 0;
- if(trackCounters[a]===b)return -1;
- if(trackCounters[b]===a)return 1;
+ if(!trackA||!trackB||trackA===trackB)return 0;
+ const map=getTrackCounters();
+ const aLoses=Array.isArray(map[trackA])&&map[trackA].includes(trackB);
+ const bLoses=Array.isArray(map[trackB])&&map[trackB].includes(trackA);
+ if(aLoses&&!bLoses)return -1;
+ if(bLoses&&!aLoses)return 1;
  return 0;
 }
 function careerIcon(c,variant=0){
  const base=seed.careers.find(a=>a.id===c.id)
 
  const src=(/^data:image\/(png|jpeg|webp);base64,[a-zA-Z0-9+/=]+$/.test(c.photo)?c.photo:null)||(variant%2&&base?.alternate)||base?.portrait
- return src?'<div class="head artNPC" style="background-image:url('+(typeof portraitURL==='function'?portraitURL(src):src)+')"></div>':'<div class="head markNPC">'+(['🛵','🏙️','🎤','📚','🔮'][circles.indexOf(c.track)]||'✦')+'</div>'
+ return src?'<div class="head artNPC" style="background-image:url('+(typeof portraitURL==='function'?portraitURL(src):src)+')"></div>':'<div class="head markNPC">'+esc(trackIcon(c.track))+'</div>'
 }
 function personIcon(j){return career(j)?careerIcon(career(j),Math.floor(j/1000)):npc(j%14)}
 function syncPartners(){
@@ -70,7 +100,8 @@ function influence(j){
 function buffs(j,kind){
  const c=career(j)
  if(!c)return [0,0,0,0]
- const t=circles.indexOf(c.track)
+ const t=trackList().indexOf(c.track)
+ if(t<0||!B().buffs[t])return [0,0,0,0]
  const arr=[...B().buffs[t][kind==='lover'?0:1]]
  if(t===4)arr[2]=Math.round(arr[2]*({70:2,71:2,53:3,72:3,73:4,74:4,75:5,76:5,54:6,77:7,78:8,79:10}[c.id]||5)/5)
  return arr.map(x=>lv(j)>=4?Math.round(x*1.5):x)
@@ -193,8 +224,8 @@ async function unlinkNPC(j){
 }
 function linkStory(j){
  const c=career(j),l=p.links[j]
- const ask=["ช่วยจัดงานแข่งรถการกุศลไหม?","ไปช่วยงานชุมชนด้วยกันไหม?","มีงานเปิดตัวคืนนี้ สนใจมาช่วยไหม?","ไปเวิร์กช็อปด้วยกันไหม?"][circles.indexOf(c.track)]
- const msg=({80:"วันนี้ไปช่วยคลินิกชุมชนด้วยกันไหม?",81:"ช่วยเตรียมของเยี่ยมคนไข้ไหม?",1:"คืนนี้ไปเจอเพื่อนที่สนามแข่งไหม?",2:"ร้านจัดงานเลี้ยง ช่วยดูแลแขกได้ไหม?",3:"ร้านล้างรถจัดโปร ช่วยดูคิวหน่อยไหม?",4:"ช่วยจัดเส้นทางส่งของหน่อยไหม?",13:"ไปเจอทีมโครงการใหม่ด้วยกันไหม?"})[c.id]||ask||"ไปงานพยากรณ์กันไหม?"
+ const ask=["ช่วยจัดงานแข่งรถการกุศลไหม?","ไปช่วยงานชุมชนด้วยกันไหม?","มีงานเปิดตัวคืนนี้ สนใจมาช่วยไหม?","ไปเวิร์กช็อปด้วยกันไหม?","ไปงานพยากรณ์กันไหม?"][trackList().indexOf(c.track)]
+ const msg=({80:"วันนี้ไปช่วยคลินิกชุมชนด้วยกันไหม?",81:"ช่วยเตรียมของเยี่ยมคนไข้ไหม?",1:"คืนนี้ไปเจอเพื่อนที่สนามแข่งไหม?",2:"ร้านจัดงานเลี้ยง ช่วยดูแลแขกได้ไหม?",3:"ร้านล้างรถจัดโปร ช่วยดูคิวหน่อยไหม?",4:"ช่วยจัดเส้นทางส่งของหน่อยไหม?",13:"ไปเจอทีมโครงการใหม่ด้วยกันไหม?"})[c.id]||ask||"สนใจออกไปทำกิจกรรมพิเศษด้วยกันไหม?"
  show("ข้อความจาก"+l.name,'<div class="meet">'+personIcon(j)+'<h3>'+esc(c.name)+'</h3>'+esc(msg)+'</div>'+
  button("ไปด้วย · ลุ้นรายได้และคอนเนคชั่น<br><small>โอกาสเสียเงินและเพิ่มความเสี่ยง "+linkOdds(j)+"%</small>","linkPick("+j+",0)",false,"gold")+
  button("ช่วยวางแผน · ฉลาด +"+(2+hasPair(4))+" อดทน −3","linkPick("+j+",1)",p.energy<=3)+

@@ -79,7 +79,12 @@ function openAdminAuth(){
   try{
    const ok=await access(input.get("pin"),input.get("owner")?.trim(),input.get("secret"));
    if(!modal.open||!form.isConnected){if(main.hidden)account=null;return;}
-   if(ok){draft=structuredClone(cfg);dash(0);return}
+   if(ok){
+    if(rtdbSaveEnabled&&!cloudEnabled){
+     try{const latest=await remote();if(valid(latest)){for(let e of Object.values(latest.events))e[6]??=[];cfg=latest;if(typeof syncTrackGlobals==='function')syncTrackGlobals(cfg);try{localStorage.dmCfg=JSON.stringify(latest)}catch{}}}catch{}
+    }
+    draft=structuredClone(cfg);dash(0);return
+   }
   }catch{}
   form.querySelector('button').disabled=false;
   gameNotice('เข้าไม่ได้ กรุณาตรวจรหัสแอดมินและสิทธิ์บัญชี');
@@ -249,9 +254,10 @@ function dash(i) {
   show(
     "แดชบอร์ดแอดมิน",
     '<div class="row"><small id="status">' +
-      (online ? "Firebase" : "Local") +
+      (online ? "☁ Firebase (ออนไลน์ทุกเครื่อง)" : rtdbSaveEnabled ? "Firebase RTDB" : "Local") +
       "</small>" +
       (!cloudEnabled||account?.admin?button("👥 จัดการผู้เล่น","managePlayers()"):"") +
+      button("🧭 สายอาชีพ & แพ้ทาง","dash(25)") +
       button("🧪 โหมดทดลองทุกอย่าง","dash(24)",false,"gold") +
       button("Import JSON","dash(3)") + button("Export JSON","exportData()") + button("💾 บันทึก", "commit()") +
       '</div><div class="dash"><select aria-label="หมวดตั้งค่า" onchange="dash(+this.value)">' +
@@ -302,21 +308,26 @@ async function commit() {
     return gameNotice("ตรวจค่าอีกครั้ง · หวยต้องรวม 100%");
   let c = structuredClone(draft);
   for (let e of Object.values(c.events)) e[6] ??= [];
-  if (cloudEnabled)
+  let synced = false;
+  if (cloudEnabled || rtdbSaveEnabled)
     try {
       await remote(c);
+      synced = true;
     } catch {
       online = false;
-      return gameNotice("บันทึกไม่สำเร็จ · ตรวจสิทธิ์ Firebase");
+      if (cloudEnabled) return gameNotice("บันทึกไม่สำเร็จ · ตรวจสิทธิ์ Firebase");
     }
   try{localStorage.dmCfg = JSON.stringify(c)}catch{return gameNotice("พื้นที่ไม่พอ กรุณาลดขนาดรูป")}
   cfg = c;
-  if(main.hidden){modal.close();account=null;draft=null;return gameNotice("บันทึกการตั้งค่าแล้ว")}
+  if (typeof syncTrackGlobals === "function") syncTrackGlobals(cfg);
+  if(main.hidden){modal.close();account=null;draft=null;return gameNotice(synced?"☁ บันทึกและซิงก์การตั้งค่าออนไลน์ทุกเครื่องแล้ว":"บันทึกการตั้งค่าในเครื่องแล้ว")}
   if (typeof p !== "undefined" && p && !cfg.events[p.ev]?.[0] && !p.done) p.ev = "dm";
+  if (typeof p !== "undefined" && p) p.note = synced ? "☁ บันทึกและซิงก์การตั้งค่าออนไลน์ทุกเครื่องแล้ว" : "💾 บันทึกการตั้งค่าในเครื่องแล้ว";
   catchUp();
   render();
+  if ((cloudEnabled || rtdbSaveEnabled) && !synced) gameNotice("บันทึกในเครื่องแล้ว แต่ซิงก์ออนไลน์ไม่สำเร็จ\nกรุณาเปิดสิทธิ์ .read และ .write ให้โหนด /gameConfig ใน Firebase Realtime Database Rules");
 }
-const toolsTabs=['ตัวละคร','อาชีพ','ข้อความ DM','แฟน / กิ๊ก','เพิ่มเสน่ห์','คอนเนคชั่น','สถานที่ทำงาน','เสื้อผ้าและเครื่องประดับ','รูปลักษณ์','ฟิตเนส','ศัลยกรรม','รถไฟชนกัน','มินิเกม','ไอเทมช่วยเหลือ','คลาสและฉากจบ','ภาพและเสียง/อารมณ์','Preview / Test Event','สนาม PvP','คู่สัมพันธ์และการสุ่ม','ผลรายวันและสุขภาพ','🧪 โหมดทดลองทุกอย่าง']
+const toolsTabs=['ตัวละคร','อาชีพ','ข้อความ DM','แฟน / กิ๊ก','เพิ่มเสน่ห์','คอนเนคชั่น','สถานที่ทำงาน','เสื้อผ้าและเครื่องประดับ','รูปลักษณ์','ฟิตเนส','ศัลยกรรม','รถไฟชนกัน','มินิเกม','ไอเทมช่วยเหลือ','คลาสและฉากจบ','ภาพและเสียง/อารมณ์','Preview / Test Event','สนาม PvP','คู่สัมพันธ์และการสุ่ม','ผลรายวันและสุขภาพ','🧪 โหมดทดลองทุกอย่าง','🧭 สายอาชีพ & แพ้ทาง']
 const defaultsDM={income:100,plusPrice:500,plusIncome:30,connect:1,gym:5,clinic:1500,bonus:10,days:20,pvp:true}
 function toolsPage(i,d,f,box){
  d.rules??={};d.names??=[...clientNames];d.places??=['ชายหาด','คาราโอเกะ','ร้านเหล้า','ร้านกินดื่ม','สปา','เลานจ์','โรงแรม VVIP']
@@ -325,13 +336,17 @@ function toolsPage(i,d,f,box){
  let list=(k,l)=>d[k].map((v,j)=>f(l+' '+(j+1),k+'.'+j,v)).join('')
  let val=''
  switch(i){
+ case 25:return tracksAdmin(d,f,box)
  case 24:return testAllMode(d,box)
  case 22:case 23:return bondAdmin(i,d,f,box)
- case 5:return button("＋ เพิ่มอาชีพในสล็อต","addCareer()")+d.careers.map((c,i)=>{
+ case 5:{
+ const tracks=typeof trackList==='function'?trackList(d):circles;
+ return button("🧭 จัดการสายอาชีพ & แพ้ทาง","dash(25)",false,"gold")+button("＋ เพิ่มอาชีพในสล็อต","addCareer()")+d.careers.map((c,i)=>{
  const path="careers."+i+".";
- return box("#"+c.id+" "+c.name,careerIcon(c)+'<select aria-label="สาย" data-field="'+path+'track">'+circles.map(t=>'<option '+(t===c.track?'selected':'')+'>'+t+'</option>').join('')+'</select><small>รูป NPC ไม่เกิน 250 KB</small><input type="file" accept="image/png,image/jpeg,image/webp" onchange="uploadNPC('+i+',this)">'+button(i>=seed.careers.length&&i===d.careers.length-1?'ลบอาชีพใหม่':'ปิดอาชีพจากการสุ่ม','deleteCareer('+i+')')+f('มีแรงกดดัน',path+'grey',!!c.grey)+
+ return box("#"+c.id+" "+c.name,careerIcon(c)+'<select aria-label="สาย" data-field="'+path+'track">'+tracks.map(t=>'<option value="'+esc(t)+'" '+(t===c.track?'selected':'')+'>'+esc(t)+'</option>').join('')+'</select><small>รูป NPC ไม่เกิน 250 KB</small><input type="file" accept="image/png,image/jpeg,image/webp" onchange="uploadNPC('+i+',this)">'+button(i>=seed.careers.length&&i===d.careers.length-1?'ลบอาชีพใหม่':'ปิดอาชีพจากการสุ่ม','deleteCareer('+i+')')+f('มีแรงกดดัน',path+'grey',!!c.grey)+
  [["เปิดใช้","enabled",c.enabled],["อาชีพ","name",c.name],["สถานที่ 1–7","tier",c.tier],["เสี่ยง 0–5","danger",c.danger],["แฟน / วัน","income.lover",c.income.lover],["กิ๊ก / ครั้ง","income.fling",c.income.fling]].map(([l,k,v])=>f(l,path+k,v)).join(""))
  }).join("");
+ }
  case 4:return button('＋ เพิ่มตัวละคร / อาชีพ','addPerson()')+d.jobs.map((s,j)=>box(s,npc(j%14)+f('ชื่อ','names.'+j,d.names[j])+f('อาชีพ','jobs.'+j,s))).join('')
  case 6:d.requests??=structuredClone(requests);return d.requests.map((a,j)=>box('DM '+(j+1),a.map((v,n)=>f(['ข้อความ','ค่าจ้าง','ความเสี่ยง'][n],'requests.'+j+'.'+n,v)).join(''))).join('')
  case 7:val=fields(['income','รายได้พื้นฐานต่อวัน']);break
@@ -374,6 +389,118 @@ function testSound(name){
  const custom=draft?.charAudio?.[name];
  if(custom)playCustomSound(custom);
  else sound(name);
+}
+function ensureDraftTracks(d){
+ if(!Array.isArray(d.tracks)||!d.tracks.length)d.tracks=[...trackList(d)];
+ if(!Array.isArray(d.trackIcons))d.trackIcons=d.tracks.map((_,i)=>DEFAULT_TRACK_ICONS[i]||'✦');
+ while(d.trackIcons.length<d.tracks.length)d.trackIcons.push('✦');
+ d.trackIcons.length=d.tracks.length;
+ if(!d.trackCounters||typeof d.trackCounters!=='object'||Array.isArray(d.trackCounters))d.trackCounters=defaultTrackCounters(d.tracks);
+ for(const t of d.tracks){
+  d.trackCounters[t]=Array.isArray(d.trackCounters[t])?d.trackCounters[t].filter(x=>d.tracks.includes(x)&&x!==t):[];
+ }
+ for(const k of Object.keys(d.trackCounters))if(!d.tracks.includes(k))delete d.trackCounters[k];
+ d.bond??=structuredClone(seed.bond);
+ while(d.bond.buffs.length<d.tracks.length)d.bond.buffs.push([[0,0,0,0],[0,0,0,0]]);
+}
+function tracksAdmin(d,f,box){
+ ensureDraftTracks(d);
+ const tracks=d.tracks,map=d.trackCounters;
+ const summary=[];
+ tracks.forEach(a=>{(map[a]||[]).forEach(b=>summary.push('<span class="counterPill">'+esc(trackIcon(a,d)+' '+a)+' <b>แพ้ทาง</b> '+esc(trackIcon(b,d)+' '+b)+'</span>'))});
+ const header=box('🧭 จัดการสายอาชีพและการแพ้ทาง',
+  '<small>แก้ไขชื่อ/เพิ่มสายอาชีพใหม่ และกำหนดว่าสายไหนแพ้ทางสายไหน (มีผลกับคู่สัมพันธ์ อีเวนต์ และ PvP • กด 💾 บันทึก เพื่อซิงก์ออนไลน์ทุกเครื่อง)</small>'+
+  '<div class="evActions">'+button('＋ เพิ่มสายอาชีพใหม่','addTrack()',false,'gold')+button('📊 บัฟรายวันแต่ละสาย','dash(23)')+'</div>'+
+  button('🔄 คืนค่าการแพ้ทางเริ่มต้น','resetTrackCounters()')+
+  '<div class="counterSummary"><strong>สรุปกติกาแพ้ทางทั้งหมด ('+summary.length+' คู่)</strong><div class="pillWrap">'+(summary.length?summary.join(''):'<small>ยังไม่ได้ตั้งคู่แพ้ทาง</small>')+'</div></div>'
+ );
+ const cards=tracks.map((name,idx)=>{
+  const count=d.careers.filter(c=>c.track===name).length;
+  const loses=map[name]||[];
+  const beats=tracks.filter(other=>other!==name&&(map[other]||[]).includes(name));
+  const checks=tracks.map((other,wIdx)=>{
+   if(wIdx===idx)return '';
+   const on=loses.includes(other);
+   return '<label class="counterOpt"><input type="checkbox" '+(on?'checked':'')+' onchange="toggleTrackCounter('+idx+','+wIdx+',this.checked)"><span>'+esc(trackIcon(other,d)+' '+other)+'</span></label>';
+  }).join('');
+  return box('#'+(idx+1)+' · '+trackIcon(name,d)+' '+name+' ('+count+' อาชีพ)',
+   '<label class="row">ชื่อสายอาชีพ<input type="text" maxlength="60" value="'+esc(name)+'" onchange="renameTrack('+idx+',this.value)"></label>'+
+   f('ไอคอนสาย','trackIcons.'+idx,d.trackIcons[idx]||'✦')+
+   '<div class="counterBlock"><strong>⚡ สายนี้แพ้ทางสายไหนบ้าง (เลือกได้หลายสาย)</strong><div class="counterList">'+checks+'</div>'+
+   '<small>⚡ แพ้ทาง: '+(loses.length?esc(loses.join(', ')):'ไม่มี')+'</small>'+
+   '<small>🛡️ ชนะทาง: '+(beats.length?esc(beats.join(', ')):'ไม่มี')+'</small></div>'+
+   (idx>=5?button('🗑 ลบสายนี้','deleteTrack('+idx+')',false,'danger'):'<small>สายหลักของเกม (แก้ชื่อและตั้งค่าแพ้ทางได้)</small>')
+  );
+ }).join('');
+ return header+cards;
+}
+function addTrack(){
+ ensureDraftTracks(draft);
+ let n=draft.tracks.length+1,name='สายอาชีพใหม่';
+ while(draft.tracks.includes(name)){name='สายอาชีพใหม่ '+n;n++}
+ draft.tracks.push(name);
+ draft.trackIcons.push('✦');
+ draft.trackCounters[name]=[];
+ draft.bond.buffs.push([[0,0,0,0],[0,0,0,0]]);
+ dash(25);
+ modal.scrollTop=modal.scrollHeight;
+}
+function renameTrack(idx,raw){
+ ensureDraftTracks(draft);
+ const next=String(raw||'').trim();
+ const old=draft.tracks[idx];
+ if(!next||next.length>60){gameNotice('ชื่อสายอาชีพต้องมี 1–60 ตัวอักษร');return dash(25)}
+ if(next===old)return;
+ if(draft.tracks.some((t,i)=>i!==idx&&t===next)){gameNotice('ชื่อสายอาชีพซ้ำกับสายอื่น');return dash(25)}
+ const top=modal.scrollTop;
+ draft.tracks[idx]=next;
+ draft.careers.forEach(c=>{if(c.track===old)c.track=next});
+ const nextCounters={};
+ for(const [k,arr] of Object.entries(draft.trackCounters)){
+  const nk=k===old?next:k;
+  nextCounters[nk]=(arr||[]).map(x=>x===old?next:x).filter(x=>x!==nk);
+ }
+ draft.trackCounters=nextCounters;
+ dash(25);
+ modal.scrollTop=top;
+}
+async function deleteTrack(idx){
+ ensureDraftTracks(draft);
+ if(idx<5||!draft.tracks[idx])return;
+ const name=draft.tracks[idx];
+ const affected=draft.careers.filter(c=>c.track===name).length;
+ const msg='ลบสายอาชีพ “'+name+'” ใช่ไหม?'+(affected?'\n(อาชีพ '+affected+' รายการในสายนี้จะถูกย้ายไปอยู่สาย “'+draft.tracks[0]+'”)':'');
+ if(!await gameConfirm(msg))return;
+ const top=modal.scrollTop;
+ draft.tracks.splice(idx,1);
+ draft.trackIcons.splice(idx,1);
+ if(draft.bond?.buffs&&draft.bond.buffs.length>idx)draft.bond.buffs.splice(idx,1);
+ draft.careers.forEach(c=>{if(c.track===name)c.track=draft.tracks[0]});
+ delete draft.trackCounters[name];
+ for(const k of Object.keys(draft.trackCounters)){
+  draft.trackCounters[k]=(draft.trackCounters[k]||[]).filter(x=>x!==name);
+ }
+ dash(25);
+ modal.scrollTop=top;
+}
+function toggleTrackCounter(loserIdx,winnerIdx,checked){
+ ensureDraftTracks(draft);
+ const a=draft.tracks[loserIdx],b=draft.tracks[winnerIdx];
+ if(!a||!b||a===b)return;
+ const top=modal.scrollTop;
+ draft.trackCounters[a]=(draft.trackCounters[a]||[]).filter(x=>x!==b);
+ if(checked){
+  draft.trackCounters[a].push(b);
+  draft.trackCounters[b]=(draft.trackCounters[b]||[]).filter(x=>x!==a);
+ }
+ dash(25);
+ modal.scrollTop=top;
+}
+async function resetTrackCounters(){
+ ensureDraftTracks(draft);
+ if(!await gameConfirm('คืนค่ากติกาแพ้ทางเป็นค่าเริ่มต้น 5 สายหลักใช่ไหม?'))return;
+ draft.trackCounters=defaultTrackCounters(draft.tracks);
+ dash(25);
 }
 function testLiveEvent(k){
  if(!draft?.events?.[k])return;
