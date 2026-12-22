@@ -91,7 +91,7 @@ function castLife(n,from=0){
 function pickLife(){
  const s=life()
  if(p.played||noWork())return ''
- const open=n=>!cfg.events[pathKey(n)][4]||p.day-p.last>1||p.risk>=cfg.stormRisk
+ const open=n=>!cfg.events[pathKey(n)]?.[4]||p.day-p.last>1||p.risk>=cfg.stormRisk
  s.queue=s.queue.filter(q=>q.due>=p.day-10)
  const q=s.queue.find(v=>v.due<=p.day&&eligible(v.n,true)&&open(v.n))
  if(q){s.queue.splice(s.queue.indexOf(q),1);return castLife(q.n,q.from)}
@@ -100,7 +100,7 @@ function pickLife(){
  const roughMode=(typeof hasRoughPartner==="function"&&hasRoughPartner())||(p.roughJobs||0)>=2||!!p.onlyfans
  for(let n=1;n<=60;n++){
   if(!eligible(n)||!open(n)||s.seen[n]&&(n>=37||p.day-s.seen[n]<12))continue
-  const bad=cfg.events[pathKey(n)][4]
+  const bad=!!cfg.events[pathKey(n)]?.[4]
   let weight=bad?(roughMode?12:4):4
   if(bad&&p.armor)weight*=Math.max(0,1-cfg.armor/100)
   if(n>=25&&n<=32&&(roughMode||greyLink()!=null))weight*=3
@@ -145,7 +145,7 @@ function lifeAct(n,i){
  if(next&&(![40].includes(next)||s.cleared))plan(next,3+rand(3),n)
  if([26,29].includes(n)&&i===2&&!p.rose&&(p.day>=45||p.unlockedVenue>=4)&&rand(100)<15){p.rose=p.day;msg='กุหลาบดำ • ดูเมนูสุขภาพภายใน 19 วัน'}
  if(msg)p.note+=' • '+msg
- logLife(cfg.events[p.ev][1]+' — '+p.note)
+ logLife((cfg.events[p.ev]?.[1]||p.ev)+' — '+p.note)
 }
 const courses=['การศึกษานอกระบบ','ภาษาอังกฤษ','ภาษาจีน','คอมพิวเตอร์','การตลาดออนไลน์','การเงินและบัญชี','บริหารธุรกิจ','มหาวิทยาลัย']
 const fees=[2500,6000,10000,12000,20000,25000,50000,120000]
@@ -227,19 +227,20 @@ function episodeList(group=0){
  show('ทดลองอีเวนต์ V17','<small>ไม่บันทึกผล • กด ☰ ข้างวันที่เพื่อเลือกเรื่องใหม่</small><div class="epTabs">'+tabs.map((s,i)=>button(s,'episodeList('+i+')',false,i===group?'gold':'')).join('')+'</div>'+
  Array.from({length:sets[group+1]-sets[group]},(_,i)=>{
   const n=sets[group]+i,k=pathKey(n)
-  return button((n===36?eventGuest('host'):personIcon(100+(cfg.paths[k][0]||26)))+'<span>'+esc(cfg.events[k][1])+'</span>','lifeDemo('+n+')',!cfg.events[k][0],'epRow')
+  return button((n===36?eventGuest('host'):personIcon(100+(cfg.paths[k][0]||26)))+'<span>'+esc(cfg.events[k]?.[1]||k)+'</span>','lifeDemo('+n+')',!cfg.events[k]?.[0],'epRow')
  }).join('')+button('ย้อนกลับ','demoList()'))
 }
 function eventGuest(key){return '<div class="head artNPC" style="background-image:url('+portraitURL('assets/npcs/'+key+'.webp')+')"></div>'}
 function showCast(){
  const n=chapter(),s=life(),e=cfg.events[p.ev]
+ if(!e)return
  const cast=n?s.cast:p.ev==='collision'?bonds().pair:['pressure','milestone','adultery_suit'].includes(p.ev)&&p.source!=null?[p.source]:[{audit:156,jail:126,gift:113,lotto:122,scam:147,faith:153,danger:144,mule:146,share:122,adultery_suit:140}[p.ev]??p.lovers[0]??140]
  const mood=n===36?'live':n===9||n===16||p.ev==='collision'?'angry':privateRoom(n)||p.ev==='pressure'?'dark':e[4]?'alert':'happy'
  $('scene').dataset.emotion=mood
  const symbol={live:'● LIVE',angry:'💢',dark:'⚠',alert:'⁉',happy:'✦'}[mood]
  const names=cast.map(id=>p.links?.[id]?.name||career(id)?.name||cfg.jobs[id]||'แขก')
  html('bubble','<div class="npcArt">'+(n===36?eventGuest('host')+personIcon(cast[1]):cast.map(id=>personIcon(id)).join('')+([10,15].includes(n)?eventGuest('wife'):''))+'<b>'+symbol+'</b></div><div class="npcLine"><b>'+esc(n===36?'พิธีกร • วันนี้มีเรื่องมาเคลียร์':names.join(' · '))+'</b><br>'+esc(e[2])+'</div>')
- if(n===36)$('story').textContent=(s.origin?'จากเรื่อง “'+cfg.events[pathKey(s.origin)][1]+'” • ':'')+$('story').textContent
+ if(n===36)$('story').textContent=(s.origin&&cfg.events[pathKey(s.origin)]?'จากเรื่อง “'+cfg.events[pathKey(s.origin)][1]+'” • ':'')+$('story').textContent
  if(n===36)$('story').textContent+=' • หลักฐาน '+s.proof+' ชิ้น'
 }
 

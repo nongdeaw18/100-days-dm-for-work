@@ -19,7 +19,7 @@ function check() {
   )
     return;
   if (p.strikes >= 3) p.strikes = 0;
-  if (p.risk >= 100 && cfg.events.jail[0]) {
+  if (p.risk >= 100 && cfg.events.jail?.[0]) {
     if (p.ev !== "jail") {
       p.arrests = (p.arrests || 0) + 1;
       if (p.arrests >= 10 && p.day > 20) {

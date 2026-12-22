@@ -1,7 +1,8 @@
 function valid(c) {
   try {
+    const deleted = Array.isArray(c?.deletedEvents) ? c.deletedEvents : [];
     if(c?.events && typeof c.events==="object"){
-      for(const k of ["audit","wife_hunt","bar_fight","gossip"])if(!c.events[k]&&seed.events[k])c.events[k]=structuredClone(seed.events[k]);
+      for(const k of ["audit","wife_hunt","bar_fight","gossip"])if(!c.events[k]&&!deleted.includes(k)&&seed.events[k])c.events[k]=structuredClone(seed.events[k]);
     }
     migrateLife(c);upgradeBond(c);if(!validBond(c))return false;
     if(c?.events && !c.careers)c.careers=structuredClone(seed.careers);
@@ -36,8 +37,9 @@ function valid(c) {
       array(c.tickets, 3, positive) &&
       array(c.lottery, 5, (a) => array(a, 2, positive)) &&
       Math.abs(c.lottery.reduce((s, a) => s + a[0], 0) - 100) < 0.0001 &&
-      Object.keys(seed.events).every((k) => Object.hasOwn(c.events, k)) &&
+      Object.hasOwn(c.events, "dm") &&
       c.events.dm[0] &&
+      (!c.deletedEvents || (Array.isArray(c.deletedEvents) && c.deletedEvents.every((k) => typeof k === "string" && /^[a-z0-9_]+$/.test(k)))) &&
       Object.entries(c.events).every(
         ([k, v]) =>
           /^[a-z0-9_]+$/.test(k) &&
@@ -208,6 +210,10 @@ function dash(i) {
         const m = d.eventMedia[k];
         return box(
           k + " · " + v[1],
+          '<div class="evActions">' +
+            button("▶ ทดลองอีเวนต์จริง", "testLiveEvent('" + k + "')") +
+            (k !== "dm" ? button("🗑 ลบอีเวนต์", "deleteEvent('" + k + "')", false, "danger") : "") +
+            "</div>" +
           f("เปิดใช้งาน","events."+k+".0",v[0],k==="dm")+f("เป็นเหตุร้าย (ไม่ติ๊ก=ดี)","events."+k+".4",v[4])+f("ชื่ออีเวนต์", "events." + k + ".1", v[1]) +
             f("ข้อความบับเบิ้ล", "events." + k + ".2", v[2]) +
             f("เนื้อเรื่อง", "events." + k + ".3", v[3]) +
@@ -225,8 +231,7 @@ function dash(i) {
                   f("เงิน", "events." + k + ".6." + j + ".2", a[2]) +
                   f("เสี่ยง", "events." + k + ".6." + j + ".3", a[3]),
               )
-              .join("") +
-            button("▶ ทดลองอีเวนต์จริง", "testLiveEvent('" + k + "')"),
+              .join(""),
         );
       })
       .join("");
@@ -307,7 +312,7 @@ async function commit() {
   try{localStorage.dmCfg = JSON.stringify(c)}catch{return gameNotice("พื้นที่ไม่พอ กรุณาลดขนาดรูป")}
   cfg = c;
   if(main.hidden){modal.close();account=null;draft=null;return gameNotice("บันทึกการตั้งค่าแล้ว")}
-  if (!cfg.events[p.ev]?.[0] && !p.done) p.ev = "dm";
+  if (typeof p !== "undefined" && p && !cfg.events[p.ev]?.[0] && !p.done) p.ev = "dm";
   catchUp();
   render();
 }
@@ -337,7 +342,7 @@ function toolsPage(i,d,f,box){
  case 12:val=button('ทดลองแต่งตัว','adminStyle()');break
  case 13:val=fields(['gym','อดทนเพิ่มต่อวันฝึก']);break
  case 14:val=fields(['clinic','ราคาในเกม'],['bonus','โบนัสความสวย']);break
- case 15:val=f('เปิด','events.collision.0',d.events.collision[0])+f('เนื้อเรื่อง','events.collision.3',d.events.collision[3])+button('ทดสอบ','tryEvent(&quot;collision&quot;)');break
+ case 15:val=d.events.collision?f('เปิด','events.collision.0',d.events.collision[0])+f('เนื้อเรื่อง','events.collision.3',d.events.collision[3])+button('ทดสอบ','tryEvent(&quot;collision&quot;)'):'<small>อีเวนต์รถไฟชนกันถูกลบแล้ว</small>';break
  case 16:val=list('tickets','ราคาหวย')+button('ตั้งค่า RNG','dash(0)');break
  case 17:val=f('เกราะ %','armor',d.armor)+button('ตั้งค่าทนาย','dash(0)');break
  case 18:val=fields(['days','จำนวนวันต่อคลาส'])+list('ends','ตอนจบ');break
@@ -371,6 +376,7 @@ function testSound(name){
  else sound(name);
 }
 function testLiveEvent(k){
+ if(!draft?.events?.[k])return;
  if(typeof p==='undefined'||!p){return gameNotice('กรุณาเข้าเล่นเกมก่อนทดสอบอีเวนต์จริง');}
  cfg=draft;
  p.ev=k;p.played=false;delete p.deferredEvent;
@@ -389,8 +395,23 @@ function addPerson(){draft.jobs.push('อาชีพใหม่');draft.names.
 function addEvent(){
  let k='event_'+Date.now();draft.events={[k]:[true,'เหตุการณ์ใหม่','ข้อความ','เรื่องราว',false,0,structuredClone(seed.events.dm[6])],...draft.events};dash(2)
 }
+async function deleteEvent(k){
+ if(!draft?.events?.[k]||k==='dm')return;
+ const title=draft.events[k][1]||k;
+ if(!await gameConfirm('ลบอีเวนต์ “'+title+'” ('+k+') ใช่ไหม?'))return;
+ const top=modal.scrollTop;
+ delete draft.events[k];
+ if(draft.eventMedia)delete draft.eventMedia[k];
+ if(Object.hasOwn(seed.events,k)||k==='adultery_suit'){
+  draft.deletedEvents??=[];
+  if(!draft.deletedEvents.includes(k))draft.deletedEvents.push(k);
+ }
+ dash(page);
+ modal.scrollTop=top;
+}
 function tryEvent(k){
- let e=draft.events[k]
+ let e=draft?.events?.[k]
+ if(!e)return
  show(e[1],'<div class="box">'+esc(e[2])+'<p>'+esc(e[3])+'</p></div><div id="trialChoices"></div><p id="trialResult"></p>'+button('กลับไปแก้ไข','dash(2)'))
  const choices=e[6]||[]
  choices.forEach(a=>{let b=document.createElement('button');b.textContent=a[0]+' '+a[1];b.onclick=()=>$('trialResult').textContent='จำลอง • เงิน '+num(p.cash+a[2])+' บาท • เสี่ยง '+clamp(p.risk+a[3])+'%';$('trialChoices').append(b)})

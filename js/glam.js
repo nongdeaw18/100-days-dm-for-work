@@ -77,7 +77,7 @@ const shopTabs=tab=>'<div class="tabs">'+["🛒 ร้านค้า","📦 ค
 function services(){
  return '<div class="services">'+
  button("📖 สมุดชีวิต • เรียนและทำงาน","journal()",false,"gold")+button("🩺 สุขภาพ • "+(p.rose?"กุหลาบดำ":healthNames[p.health||0]),"healthShop()")+button("💞 คู่สัมพันธ์","relationships()")+button("🪞 ปรับลุค","creator()")+
- button("🎟️ มินิเกมหวย","lotto()",p.ticket||!cfg.events.lotto[0]||p.ev==="jail")+
+ button("🎟️ มินิเกมหวย","lotto()",p.ticket||!cfg.events.lotto?.[0]||p.ev==="jail")+
  button("🏋️ ฟิตเนส +"+rule("gym"),"sideAction('gym')",p.trained)+
  button("🏥 คลินิก "+num(rule("clinic"))+" ฿","sideAction('clinic')",p.cash<rule("clinic"))+
  button("☕ ซื้อกาแฟ "+num(COFFEE_PRICE)+" ฿ (อดทน<10 • สวย−"+COFFEE_BEAUTY_LOSS+")","buyCoffee(0)",p.energy>=10||p.cash<COFFEE_PRICE)+

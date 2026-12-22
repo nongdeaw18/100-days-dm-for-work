@@ -59,7 +59,7 @@ function bonds(){
   if(d.counter)notes.push("⚡ "+(d.counter<0?a.name+" แพ้ทาง "+b.name:b.name+" แพ้ทาง "+a.name))
   if(d.combo)notes.push("✦ "+d.combo[2]+(a.away||b.away?" (พัก)":""))
  }
- return {chance:cfg.events.collision[0]?Math.min(B().cap,Math.max(1,score)):0,pair,notes}
+ return {chance:cfg.events.collision?.[0]?Math.min(B().cap,Math.max(1,score)):0,pair,notes}
 }
 function influence(j){
  const l=p.links[j]

@@ -39,27 +39,28 @@ function nextStory(){
  if(p.played)return 'dm'
  const e=cfg.events
  const roughBoost=roughPartnerCount()*12+Math.min(20,(p.roughJobs||0)*3)
- if(e.collision[0]&&rand(100)<bonds().chance)return 'collision'
+ if(e.collision?.[0]&&rand(100)<bonds().chance)return 'collision'
  const j=[...p.lovers].sort((a,b)=>(influence(b)+([circles[0],circles[1]].includes(career(b)?.track)?20:0))-(influence(a)+([circles[0],circles[1]].includes(career(a)?.track)?20:0)))[0]
  const roughPressure=j!=null&&[circles[0],circles[1]].includes(career(j)?.track)?18:0
- if(j!=null&&e.pressure[0]&&rand(100)<Math.min(75,influence(j)+roughPressure+Math.min(15,(p.roughJobs||0)*2))){
+ if(j!=null&&e.pressure?.[0]&&rand(100)<Math.min(75,influence(j)+roughPressure+Math.min(15,(p.roughJobs||0)*2))){
   p.source=j
   const index=B().control.reduce((v,n,i)=>influence(j)>=n?i:v,0)
   p.threat=Math.min(5,Math.max(index===2||index===3?2+rand(2):index, roughPressure?1+rand(3):0))
   return 'pressure'
  }
  const hero=p.lovers.find(k=>lv(k)===8&&!p.links[k].rewarded)
- if(hero!=null&&e.milestone[0]){p.source=hero;return 'milestone'}
+ if(hero!=null&&e.milestone?.[0]){p.source=hero;return 'milestone'}
  const highPartners=p.lovers.filter(k=>!p.links?.[k]?.away&&((career(k)?.tier||0)>=5||lv(k)>=6))
- if(highPartners.length&&p.day>20&&rand(100)<10+highPartners.length*6){
+ const highEvs=['adultery_suit','wife_hunt'].filter(k=>e[k]?.[0])
+ if(highPartners.length&&highEvs.length&&p.day>20&&rand(100)<10+highPartners.length*6){
   p.source=highPartners[rand(highPartners.length)]
-  return rand(2)?'adultery_suit':'wife_hunt'
+  return highEvs[rand(highEvs.length)]
  }
- if(e.exposure[0]&&!p.health&&rand(100)<B().healthChance+Math.floor(roughBoost/2))return 'exposure'
+ if(e.exposure?.[0]&&!p.health&&rand(100)<B().healthChance+Math.floor(roughBoost/2))return 'exposure'
  if(!p.rose&&(p.day>=45||p.unlockedVenue>=4)&&(hasRoughPartner()||(p.roughJobs||0)>=2)&&rand(100)<12+roughPartnerCount()*8+Math.min(15,(p.roughJobs||0)*3)){
   p.rose=p.day;p.note=(p.note?p.note+' · ':'')+'🥀 กุหลาบดำ (จากความเสี่ยงสายลุย/อิทธิพล) • ดูเมนูสุขภาพภายใน 19 วัน'
  }
- if(e.faith[0]&&hasMystic()&&rand(100)<6)return 'faith'
+ if(e.faith?.[0]&&hasMystic()&&rand(100)<6)return 'faith'
  return ''
 }
 function removePartner(j){p.lovers=p.lovers.filter(k=>k!==j);syncPartners()}
@@ -75,8 +76,8 @@ function storyText(){
   const name=p.links?.[j]?.name||'คนรักระดับสูง'
   return name+' ('+(career(j)?.name||'ระดับสูง')+') • ครอบครัวอีกฝ่ายส่งหมายศาลฟ้องชู้และขู่เอาเรื่อง!'
  }
- if(p.ev==='exposure')return cfg.events.exposure[3]+' • มีถุงยาง '+(p.protection||0)+' ชิ้น'
- return cfg.events[p.ev][3]
+ if(p.ev==='exposure')return (cfg.events.exposure?.[3]||'')+' • มีถุงยาง '+(p.protection||0)+' ชิ้น'
+ return cfg.events[p.ev]?.[3]||''
 }
 function storyEffects(i){
  if(p.ev==='exposure'&&i!==1){

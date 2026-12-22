@@ -204,8 +204,9 @@ function scaleChoice(choice){
  return [icon,label,sm,sr,...stats,p.day<=20?0:end];
 }
 function ensureCustomEvents(){
- if(!cfg?.events)return;
- cfg.events.adultery_suit??=[1,"⚖️ โดนฟ้องชู้!","ครอบครัวของคนรักระดับสูงยื่นฟ้องร้องเรียกค่าเสียหายฐานเป็นชู้","เลือกทางรับมือคดีฟ้องชู้",true,0,[
+ if(!cfg?.events||cfg.deletedEvents?.includes("adultery_suit"))return;
+ if(cfg.events.adultery_suit&&typeof cfg.events.adultery_suit[0]!=="boolean")cfg.events.adultery_suit[0]=!!cfg.events.adultery_suit[0];
+ cfg.events.adultery_suit??=[true,"⚖️ โดนฟ้องชู้!","ครอบครัวของคนรักระดับสูงยื่นฟ้องร้องเรียกค่าเสียหายฐานเป็นชู้","เลือกทางรับมือคดีฟ้องชู้",true,0,[
   ["⚖️","จ้างทนายสู้คดี",-18000,8,-5,0,0,0],
   ["💸","ยอมความและเลิกคบ",-25000,-5,-8,0,0,0],
   ["🏃","ไม่ยอมจ่ายและหนี",0,30,-18,0,-5,-10,6]
@@ -240,7 +241,7 @@ function partnerDailyCash(){
 }
 function eventOptions(){
  ensureCustomEvents();
- const choices=cfg.events[p.ev][6];
+ const choices=cfg.events[p.ev]?.[6]||[];
  let out=choices;
  if(p.ev==="wife_hunt"){
   const cost=wifeHuntLawyerCost();
@@ -388,11 +389,11 @@ function chooseEvent() {
   const specialChance = p.venue > 0 ? Math.min(92, (stayedDays <= 3 ? 80 : 65) + venueBoost) : 65;
   p.ev = special || (!p.played && specials.length && rand(100)<specialChance ? pickVenueCareerEvent(specials) : "dm");
   if (p.ev !== "dm") p.venueBonusEvents = 0;
-  if(!special&&cfg.events[p.ev][4]&&strongMystic()&&rand(100)<30){p.note+=" • มีคนเตือนล่วงหน้า";p.ev="dm"}
+  if(!special&&cfg.events[p.ev]?.[4]&&strongMystic()&&rand(100)<30){p.note+=" • มีคนเตือนล่วงหน้า";p.ev="dm"}
   delete p.deferredEvent;
   delete p.workEventActive;
   delete p.eventTrack;
-  if (cfg.events[p.ev][4]) p.last = p.day;
+  if (cfg.events[p.ev]?.[4]) p.last = p.day;
 }
 function triggerWorkEvent(offer) {
   ensureCustomEvents();

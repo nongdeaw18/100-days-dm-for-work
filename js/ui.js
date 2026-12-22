@@ -69,7 +69,7 @@ document.addEventListener("click", (e) => {
   if (e.target.closest("button")) sound("tap");
 });
 function bgm() {
-  const isCrisis = eventVisible() && cfg.events[p.ev][4];
+  const isCrisis = eventVisible() && cfg.events[p.ev]?.[4];
   const custom = typeof cfg !== "undefined" ? cfg?.charAudio?.[isCrisis ? "bgm_crisis" : "bgm_day"] : "";
   let file = custom || ("assets/audio/bgm/bgm_" + (isCrisis ? "crisis" : "day") + ".mp3");
   if (!music.src.endsWith(file) && music.src !== file) music.src = file;
@@ -93,7 +93,7 @@ function blink() {
 function art() {
   main.dataset.mode=eventVisible()?p.ev:p.venue===1?"karaoke":p.venue?"venue":"beach";
   let k = eventVisible() ? p.ev : "dm",
-    e = cfg.events[k],
+    e = cfg.events[k] || cfg.events.dm,
     bad = e[4],
     happy =
       (chapter()&&!bad)||k === "gift" || upgrade || (p.played && p.note.includes("+") && !bad);
@@ -213,6 +213,7 @@ function drawSpecial(){
     return;
   }
   const e=cfg.events[p.ev];
+  if(!e)return;
   const media=cfg.eventMedia?.[p.ev]||{};
   const forced=forcedWorstChoice();
   const req=specialStatReq();
@@ -255,6 +256,7 @@ function render() {
   workBar();
   bgm();
   if (typeof enforceVenueDress === "function") enforceVenueDress();
+  if (!cfg.events[p.ev]) p.ev = "dm";
   let k = p.ev,
     e = cfg.events[k],
     jail = k === "jail";
