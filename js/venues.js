@@ -127,13 +127,9 @@ function workBar(){
  const closed=p.done||p.ev==='jail'
  const ready=p.unlockedVenue>=1
  const count=currentOffers().length
- const bizOn=typeof isBizMode==='function'&&isBizMode()
- html('workBar',button(typeof previewMode!=='undefined'&&previewMode?'☰ ฉากทดลอง':'☰ เมนู','menu(4)',closed)+
- button(bizOn?'กลับโหมด DM':'ทำธุรกิจ','toggleBusinessMode()',closed,bizOn?'queueOn':'')+
- (bizOn?button('เลือกธุรกิจ','bizMap()',closed,'queueOn'):
- button('📍 '+esc(venueName(p.venue))+' ▾','venues()',closed)+
+ html('workBar',button(typeof previewMode!=='undefined'&&previewMode?'☰ ฉากทดลอง':'☰ เมนู','menu(4)',closed)+button('📍 '+esc(venueName(p.venue))+' ▾','venues()',closed)+
  (p.venue?button('💬 กลับไปรับ DM','chooseSeat(0)',closed):
- button(ready?'รับทั้งหมดตามคิว ('+count+')':'🔒 รับทั้งหมดตามคิว',ready?'queuePreview()':'venues()',closed||(ready&&!count),ready?'queueOn':''))))
+ button(ready?'รับทั้งหมดตามคิว ('+count+')':'🔒 รับทั้งหมดตามคิว',ready?'queuePreview()':'venues()',closed||(ready&&!count),ready?'queueOn':'')))
 }
 function queuePlan(){
  const jobs=[], eCost=p.loan?20:10
