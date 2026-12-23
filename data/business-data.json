@@ -1,40 +1,22 @@
 {
-  "guilds": [
-    {
-      "id": "academic",
-      "name": "สายวิชาการและบริการเฉพาะทาง",
-      "desc": "เน้นความน่าเชื่อถือ ฐานลูกค้าระยะยาว และดีลภาครัฐ",
-      "minStats": { "iq": 55, "cash": 0, "riskMax": 100 }
-    },
-    {
-      "id": "commerce",
-      "name": "สายพาณิชย์และการค้าดิจิทัล",
-      "desc": "เน้นความเร็ว สภาพคล่อง และการขยายสาขา",
-      "minStats": { "iq": 0, "cash": 20000, "contacts": 6 }
-    },
-    {
-      "id": "underworld",
-      "name": "สายทุนใหญ่ อิทธิพล และสีเทา",
-      "desc": "เน้นฮุบกิจการ ต่อรองนอกระบบ และแรงปะทะ",
-      "minStats": { "iq": 0, "cash": 15000, "riskMin": 25 }
-    }
-  ],
   "businesses": [
-    { "id": "online_shop", "name": "ร้านขายของออนไลน์", "guild": "commerce", "price": 12000, "income": 1800, "reqPartnerLv": 0, "heat": 0, "x": 14, "y": 18, "img": "assets/backgrounds/beach.webp" },
-    { "id": "tutor_hub", "name": "สถาบันติวและคอร์สเฉพาะทาง", "guild": "academic", "price": 18000, "income": 2600, "reqPartnerLv": 1, "heat": 0, "x": 62, "y": 16, "img": "assets/backgrounds/rooms.webp" },
-    { "id": "cafe_studio", "name": "คาเฟ่และสตูดิโอไลฟ์สด", "guild": "commerce", "price": 28000, "income": 3900, "reqPartnerLv": 2, "heat": 1, "x": 22, "y": 42, "img": "assets/backgrounds/karaoke.webp" },
-    { "id": "beauty_clinic", "name": "คลินิกความงามครบวงจร", "guild": "academic", "price": 42000, "income": 5600, "reqPartnerLv": 3, "heat": 1, "x": 66, "y": 40, "img": "assets/backgrounds/rooms.webp" },
-    { "id": "night_lounge", "name": "เลานจ์และคลับลับ VIP", "guild": "underworld", "price": 55000, "income": 7800, "reqPartnerLv": 4, "heat": 5, "x": 18, "y": 68, "img": "assets/backgrounds/special.webp" },
-    { "id": "logistics_hub", "name": "ศูนย์กระจายสินค้าและขนส่ง", "guild": "commerce", "price": 68000, "income": 9200, "reqPartnerLv": 4, "heat": 2, "x": 58, "y": 66, "img": "assets/backgrounds/beach.webp" },
-    { "id": "grey_finance", "name": "บริษัทสินเชื่อและฟอกทุน", "guild": "underworld", "price": 90000, "income": 13500, "reqPartnerLv": 6, "heat": 8, "x": 40, "y": 82, "img": "assets/backgrounds/special.webp" },
-    { "id": "boutique_hotel", "name": "โรงแรมบูทีคและรีสอร์ท", "guild": "academic", "price": 120000, "income": 16500, "reqPartnerLv": 7, "heat": 1, "x": 42, "y": 26, "img": "assets/backgrounds/rooms.webp" }
+    { "id": "amulet_shop", "name": "สำนักสายมูและวัตถุมงคล", "track": "ธุรกิจความเชื่อ", "price": 15000, "income": 2200, "reqPartnerLv": 0, "heat": 0, "img": "assets/businesses/amulet_shop.jpg" },
+    { "id": "tutor_hub", "name": "สถาบันติวและคอร์สเฉพาะทาง", "track": "ธุรกิจวิชาการ", "price": 18000, "income": 2600, "reqPartnerLv": 1, "heat": 0, "img": "assets/businesses/tutor_hub.jpg" },
+    { "id": "cafe_studio", "name": "คาเฟ่และสตูดิโอไลฟ์สด", "track": "ธุรกิจบันเทิง", "price": 22000, "income": 3200, "reqPartnerLv": 1, "heat": 1, "img": "assets/businesses/cafe_studio.jpg" },
+    { "id": "online_shop", "name": "เครือข่ายค้าส่งและขนส่งสีเทา", "track": "ธุรกิจสีเทา", "price": 35000, "income": 4800, "reqPartnerLv": 2, "heat": 3, "img": "assets/businesses/online_shop.jpg" },
+    { "id": "beauty_clinic", "name": "คลินิกและศูนย์วิจัยความงาม", "track": "ธุรกิจวิชาการ", "price": 42000, "income": 5600, "reqPartnerLv": 3, "heat": 1, "img": "assets/businesses/beauty_clinic.jpg" },
+    { "id": "media_agency", "name": "ค่ายสื่อและปั้นอินฟลูเอนเซอร์", "track": "ธุรกิจบันเทิง", "price": 48000, "income": 6800, "reqPartnerLv": 3, "heat": 2, "img": "assets/businesses/media_agency.jpg" },
+    { "id": "fortune_pavilion", "name": "ศาลเจ้าและตำหนักพยากรณ์ใหญ่", "track": "ธุรกิจความเชื่อ", "price": 52000, "income": 7200, "reqPartnerLv": 4, "heat": 1, "img": "assets/businesses/fortune_pavilion.jpg" },
+    { "id": "night_lounge", "name": "เลานจ์และคลับลับ VIP", "track": "ธุรกิจมืด", "price": 58000, "income": 8400, "reqPartnerLv": 4, "heat": 5, "img": "assets/businesses/night_lounge.jpg" },
+    { "id": "grey_finance", "name": "บริษัทสินเชื่อและเคลียร์บัญชี", "track": "ธุรกิจสีเทา", "price": 78000, "income": 11200, "reqPartnerLv": 5, "heat": 7, "img": "assets/businesses/grey_finance.jpg" },
+    { "id": "underground_casino", "name": "บ่อนและเครือข่ายใต้ดินครบวงจร", "track": "ธุรกิจมืด", "price": 110000, "income": 16000, "reqPartnerLv": 6, "heat": 10, "img": "assets/businesses/underground_casino.jpg" }
   ],
   "offers": [
-    { "id": 50001, "npc": 7, "name": "บาส · ไรเดอร์", "ask": "แนะนำงานขายของออนไลน์ กำลังบูม", "rate": 1800, "risk": 2, "guild": "commerce" },
-    { "id": 50002, "npc": 1, "name": "นัท · ติวเตอร์", "ask": "ชวนเปิดคลาสสอนพิเศษออนไลน์", "rate": 2100, "risk": 1, "guild": "academic" },
-    { "id": 50003, "npc": 12, "name": "มิกซ์ · เน็ตไอดอล", "ask": "ดีลรีวิวแบรนด์และปั้นช่องขายของ", "rate": 2600, "risk": 3, "guild": "commerce" },
-    { "id": 50004, "npc": 8, "name": "เอ · สายเทา", "ask": "แนะนำช่องทางปล่อยสินค้าล็อตพิเศษ", "rate": 3800, "risk": 9, "guild": "underworld" },
-    { "id": 50005, "npc": 0, "name": "ภพ · ข้าราชการ", "ask": "แนะนำช่องทางยื่นประมูลงานจัดซื้อ", "rate": 3100, "risk": 2, "guild": "academic" },
-    { "id": 50006, "npc": 10, "name": "เสือ · อิทธิพล", "ask": "ชวนถือหุ้นสายส่งสินค้าด่วนนอกระบบ", "rate": 4200, "risk": 11, "guild": "underworld" }
+    { "id": 50001, "npc": 7, "name": "บาส · สายบันเทิง", "ask": "ชวนปั้นช่องไลฟ์สดและขายของออนไลน์", "rate": 1800, "risk": 2, "track": "ธุรกิจบันเทิง" },
+    { "id": 50002, "npc": 1, "name": "นัท · ติวเตอร์", "ask": "ชวนเปิดคลาสสอนพิเศษและคอร์สวิชาการ", "rate": 2100, "risk": 1, "track": "ธุรกิจวิชาการ" },
+    { "id": 50003, "npc": 12, "name": "มิกซ์ · สายมู", "ask": "ดีลเปิดเพจดูดวงและปล่อยวัตถุมงคล", "rate": 2400, "risk": 2, "track": "ธุรกิจความเชื่อ" },
+    { "id": 50004, "npc": 8, "name": "เอ · สายสีเทา", "ask": "แนะนำช่องทางปล่อยสินค้าล็อตพิเศษ", "rate": 3800, "risk": 9, "track": "ธุรกิจสีเทา" },
+    { "id": 50005, "npc": 0, "name": "ภพ · วิชาการ", "ask": "แนะนำช่องทางยื่นประมูลงานที่ปรึกษา", "rate": 3100, "risk": 2, "track": "ธุรกิจวิชาการ" },
+    { "id": 50006, "npc": 10, "name": "เสือ · ธุรกิจมืด", "ask": "ชวนถือหุ้นสายส่งของลับนอกระบบ", "rate": 4200, "risk": 11, "track": "ธุรกิจมืด" }
   ]
 }

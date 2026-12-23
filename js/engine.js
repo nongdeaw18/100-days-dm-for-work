@@ -153,7 +153,7 @@ function hasInfluencerForVenue() {
   const reqTier = (p.venue || 0) + 1;
   return (p.lovers || []).some((j) => {
     const c = typeof career === "function" ? career(j) : null;
-    return c && c.track === (typeof trackList === "function" ? trackList()[1] : "ท้องถิ่นและอิทธิพล") && !p.links?.[j]?.away && c.tier >= reqTier;
+    return c && c.track === (typeof trackList === "function" ? trackList()[1] : "ธุรกิจสีเทา") && !p.links?.[j]?.away && c.tier >= reqTier;
   });
 }
 function canGuardWifeHunt() {
@@ -335,11 +335,11 @@ function pickVenueCareerEvent(specials) {
     6: ["gift", "audit", "danger", "cross"],
   }[v] || [];
   const trackPrefs = {
-    "สายลุย": ["danger", "mule", "lotto", "storm"],
-    "ท้องถิ่นและอิทธิพล": ["danger", "storm", "mule", "scam"],
-    "ธุรกิจและบันเทิง": ["gift", "scam", "ponzi", "audit"],
-    "วิชาการ": ["audit", "gift", "cross", "scam"],
-    "มูและความเชื่อ": ["lotto", "gift", "cross", "storm"],
+    "ธุรกิจมืด": ["danger", "mule", "lotto", "storm"],
+    "ธุรกิจสีเทา": ["danger", "storm", "mule", "scam"],
+    "ธุรกิจบันเทิง": ["gift", "scam", "ponzi", "audit"],
+    "ธุรกิจวิชาการ": ["audit", "gift", "cross", "scam"],
+    "ธุรกิจความเชื่อ": ["lotto", "gift", "cross", "storm"],
   }[track] || [];
   const roughMode=(typeof hasRoughPartner==="function"&&hasRoughPartner())||(p.roughJobs||0)>=2||!!p.onlyfans;
   const freshPool = specials.filter((k) => k !== p.lastPickedEv);

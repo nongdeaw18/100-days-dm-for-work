@@ -2364,7 +2364,7 @@ window.seedFallback={
     {
       "id": 1,
       "name": "เด็กแว้นทรงเอ",
-      "track": "สายลุย",
+      "track": "ธุรกิจมืด",
       "tier": 1,
       "age": 22,
       "danger": 4,
@@ -2381,7 +2381,7 @@ window.seedFallback={
     {
       "id": 2,
       "name": "เด็กเสิร์ฟ",
-      "track": "สายลุย",
+      "track": "ธุรกิจมืด",
       "tier": 1,
       "age": 24,
       "danger": 1,
@@ -2398,7 +2398,7 @@ window.seedFallback={
     {
       "id": 3,
       "name": "เด็กล้างรถ",
-      "track": "สายลุย",
+      "track": "ธุรกิจมืด",
       "tier": 2,
       "age": 26,
       "danger": 1,
@@ -2414,7 +2414,7 @@ window.seedFallback={
     {
       "id": 4,
       "name": "ไรเดอร์",
-      "track": "สายลุย",
+      "track": "ธุรกิจมืด",
       "tier": 2,
       "age": 28,
       "danger": 1,
@@ -2431,7 +2431,7 @@ window.seedFallback={
     {
       "id": 5,
       "name": "ช่างซ่อมรถ",
-      "track": "สายลุย",
+      "track": "ธุรกิจมืด",
       "tier": 3,
       "age": 30,
       "danger": 1,
@@ -2447,7 +2447,7 @@ window.seedFallback={
     {
       "id": 6,
       "name": "ช่างแอร์",
-      "track": "สายลุย",
+      "track": "ธุรกิจมืด",
       "tier": 3,
       "age": 32,
       "danger": 1,
@@ -2463,7 +2463,7 @@ window.seedFallback={
     {
       "id": 7,
       "name": "พ่อค้าแม่ค้าตลาดนัด",
-      "track": "สายลุย",
+      "track": "ธุรกิจมืด",
       "tier": 4,
       "age": 34,
       "danger": 1,
@@ -2479,7 +2479,7 @@ window.seedFallback={
     {
       "id": 8,
       "name": "เจ้าของร้านขายของชำ",
-      "track": "สายลุย",
+      "track": "ธุรกิจมืด",
       "tier": 4,
       "age": 36,
       "danger": 1,
@@ -2495,7 +2495,7 @@ window.seedFallback={
     {
       "id": 9,
       "name": "เจ้าของอู่รถแต่ง",
-      "track": "สายลุย",
+      "track": "ธุรกิจมืด",
       "tier": 5,
       "age": 38,
       "danger": 1,
@@ -2511,7 +2511,7 @@ window.seedFallback={
     {
       "id": 10,
       "name": "เทรนเนอร์",
-      "track": "สายลุย",
+      "track": "ธุรกิจมืด",
       "tier": 5,
       "age": 40,
       "danger": 1,
@@ -2527,7 +2527,7 @@ window.seedFallback={
     {
       "id": 11,
       "name": "นักกล้าม",
-      "track": "สายลุย",
+      "track": "ธุรกิจมืด",
       "tier": 6,
       "age": 42,
       "danger": 1,
@@ -2543,7 +2543,7 @@ window.seedFallback={
     {
       "id": 12,
       "name": "ผู้รับเหมาท้องถิ่น",
-      "track": "สายลุย",
+      "track": "ธุรกิจมืด",
       "tier": 6,
       "age": 44,
       "danger": 1,
@@ -2559,7 +2559,7 @@ window.seedFallback={
     {
       "id": 13,
       "name": "เสี่ยรับเหมาก่อสร้าง",
-      "track": "สายลุย",
+      "track": "ธุรกิจมืด",
       "tier": 7,
       "age": 46,
       "danger": 1,
@@ -2575,7 +2575,7 @@ window.seedFallback={
     {
       "id": 14,
       "name": "อาสา",
-      "track": "ท้องถิ่นและอิทธิพล",
+      "track": "ธุรกิจสีเทา",
       "tier": 1,
       "age": 22,
       "danger": 2,
@@ -2591,7 +2591,7 @@ window.seedFallback={
     {
       "id": 15,
       "name": "วินมอเตอร์ไซค์เจ้าถิ่น",
-      "track": "ท้องถิ่นและอิทธิพล",
+      "track": "ธุรกิจสีเทา",
       "tier": 1,
       "age": 24,
       "danger": 2,
@@ -2607,7 +2607,7 @@ window.seedFallback={
     {
       "id": 16,
       "name": "ผู้ช่วยผู้ใหญ่บ้าน",
-      "track": "ท้องถิ่นและอิทธิพล",
+      "track": "ธุรกิจสีเทา",
       "tier": 1,
       "age": 26,
       "danger": 2,
@@ -2623,7 +2623,7 @@ window.seedFallback={
     {
       "id": 17,
       "name": "ผู้ใหญ่บ้าน",
-      "track": "ท้องถิ่นและอิทธิพล",
+      "track": "ธุรกิจสีเทา",
       "tier": 2,
       "age": 28,
       "danger": 2,
@@ -2639,7 +2639,7 @@ window.seedFallback={
     {
       "id": 18,
       "name": "กำนัน",
-      "track": "ท้องถิ่นและอิทธิพล",
+      "track": "ธุรกิจสีเทา",
       "tier": 2,
       "age": 30,
       "danger": 2,
@@ -2655,7 +2655,7 @@ window.seedFallback={
     {
       "id": 19,
       "name": "สมาชิกสภา อบต.",
-      "track": "ท้องถิ่นและอิทธิพล",
+      "track": "ธุรกิจสีเทา",
       "tier": 2,
       "age": 32,
       "danger": 2,
@@ -2671,7 +2671,7 @@ window.seedFallback={
     {
       "id": 20,
       "name": "นายก อบต.",
-      "track": "ท้องถิ่นและอิทธิพล",
+      "track": "ธุรกิจสีเทา",
       "tier": 3,
       "age": 34,
       "danger": 2,
@@ -2687,7 +2687,7 @@ window.seedFallback={
     {
       "id": 21,
       "name": "เทศบาล",
-      "track": "ท้องถิ่นและอิทธิพล",
+      "track": "ธุรกิจสีเทา",
       "tier": 3,
       "age": 36,
       "danger": 2,
@@ -2703,7 +2703,7 @@ window.seedFallback={
     {
       "id": 22,
       "name": "คนเดินโพย",
-      "track": "ท้องถิ่นและอิทธิพล",
+      "track": "ธุรกิจสีเทา",
       "tier": 4,
       "age": 38,
       "danger": 4,
@@ -2719,7 +2719,7 @@ window.seedFallback={
     {
       "id": 23,
       "name": "หน้าม้า",
-      "track": "ท้องถิ่นและอิทธิพล",
+      "track": "ธุรกิจสีเทา",
       "tier": 4,
       "age": 40,
       "danger": 4,
@@ -2735,7 +2735,7 @@ window.seedFallback={
     {
       "id": 24,
       "name": "มือปืนรับจ้าง",
-      "track": "ท้องถิ่นและอิทธิพล",
+      "track": "ธุรกิจสีเทา",
       "tier": 4,
       "age": 42,
       "danger": 5,
@@ -2751,7 +2751,7 @@ window.seedFallback={
     {
       "id": 25,
       "name": "บอดี้การ์ด",
-      "track": "ท้องถิ่นและอิทธิพล",
+      "track": "ธุรกิจสีเทา",
       "tier": 5,
       "age": 44,
       "danger": 2,
@@ -2767,7 +2767,7 @@ window.seedFallback={
     {
       "id": 26,
       "name": "ตำรวจสายเทา",
-      "track": "ท้องถิ่นและอิทธิพล",
+      "track": "ธุรกิจสีเทา",
       "tier": 5,
       "age": 46,
       "danger": 5,
@@ -2783,7 +2783,7 @@ window.seedFallback={
     {
       "id": 27,
       "name": "เจ้าของบ่อน",
-      "track": "ท้องถิ่นและอิทธิพล",
+      "track": "ธุรกิจสีเทา",
       "tier": 5,
       "age": 48,
       "danger": 5,
@@ -2799,7 +2799,7 @@ window.seedFallback={
     {
       "id": 28,
       "name": "โต๊ะบอลท้องถิ่น",
-      "track": "ท้องถิ่นและอิทธิพล",
+      "track": "ธุรกิจสีเทา",
       "tier": 6,
       "age": 50,
       "danger": 4,
@@ -2815,7 +2815,7 @@ window.seedFallback={
     {
       "id": 29,
       "name": "ผู้กว้างขวาง",
-      "track": "ท้องถิ่นและอิทธิพล",
+      "track": "ธุรกิจสีเทา",
       "tier": 6,
       "age": 52,
       "danger": 4,
@@ -2831,7 +2831,7 @@ window.seedFallback={
     {
       "id": 30,
       "name": "เจ้าพ่อประจำจังหวัด",
-      "track": "ท้องถิ่นและอิทธิพล",
+      "track": "ธุรกิจสีเทา",
       "tier": 7,
       "age": 54,
       "danger": 5,
@@ -2847,7 +2847,7 @@ window.seedFallback={
     {
       "id": 31,
       "name": "พีอาร์",
-      "track": "ธุรกิจและบันเทิง",
+      "track": "ธุรกิจบันเทิง",
       "tier": 1,
       "age": 22,
       "danger": 2,
@@ -2863,7 +2863,7 @@ window.seedFallback={
     {
       "id": 32,
       "name": "เด็กชงเหล้า",
-      "track": "ธุรกิจและบันเทิง",
+      "track": "ธุรกิจบันเทิง",
       "tier": 1,
       "age": 24,
       "danger": 2,
@@ -2879,7 +2879,7 @@ window.seedFallback={
     {
       "id": 33,
       "name": "นักดนตรี",
-      "track": "ธุรกิจและบันเทิง",
+      "track": "ธุรกิจบันเทิง",
       "tier": 1,
       "age": 26,
       "danger": 2,
@@ -2895,7 +2895,7 @@ window.seedFallback={
     {
       "id": 34,
       "name": "ดีเจกลางคืน",
-      "track": "ธุรกิจและบันเทิง",
+      "track": "ธุรกิจบันเทิง",
       "tier": 2,
       "age": 28,
       "danger": 2,
@@ -2911,7 +2911,7 @@ window.seedFallback={
     {
       "id": 35,
       "name": "อินฟลูเอนเซอร์หน้าใหม่",
-      "track": "ธุรกิจและบันเทิง",
+      "track": "ธุรกิจบันเทิง",
       "tier": 2,
       "age": 30,
       "danger": 2,
@@ -2927,7 +2927,7 @@ window.seedFallback={
     {
       "id": 36,
       "name": "เน็ตไอดอล",
-      "track": "ธุรกิจและบันเทิง",
+      "track": "ธุรกิจบันเทิง",
       "tier": 2,
       "age": 32,
       "danger": 2,
@@ -2943,7 +2943,7 @@ window.seedFallback={
     {
       "id": 37,
       "name": "ดาวTikTok",
-      "track": "ธุรกิจและบันเทิง",
+      "track": "ธุรกิจบันเทิง",
       "tier": 3,
       "age": 34,
       "danger": 2,
@@ -2959,7 +2959,7 @@ window.seedFallback={
     {
       "id": 38,
       "name": "แอดมิน",
-      "track": "ธุรกิจและบันเทิง",
+      "track": "ธุรกิจบันเทิง",
       "tier": 3,
       "age": 36,
       "danger": 2,
@@ -2975,7 +2975,7 @@ window.seedFallback={
     {
       "id": 39,
       "name": "ตัวแทนขายตรง",
-      "track": "ธุรกิจและบันเทิง",
+      "track": "ธุรกิจบันเทิง",
       "tier": 3,
       "age": 38,
       "danger": 2,
@@ -2991,7 +2991,7 @@ window.seedFallback={
     {
       "id": 40,
       "name": "ผู้จัดการร้าน",
-      "track": "ธุรกิจและบันเทิง",
+      "track": "ธุรกิจบันเทิง",
       "tier": 4,
       "age": 40,
       "danger": 2,
@@ -3007,7 +3007,7 @@ window.seedFallback={
     {
       "id": 69,
       "name": "เด็กเดินยา",
-      "track": "ธุรกิจและบันเทิง",
+      "track": "ธุรกิจบันเทิง",
       "tier": 4,
       "age": 42,
       "danger": 5,
@@ -3023,7 +3023,7 @@ window.seedFallback={
     {
       "id": 41,
       "name": "แคชเชียร์คาราโอเกะ",
-      "track": "ธุรกิจและบันเทิง",
+      "track": "ธุรกิจบันเทิง",
       "tier": 4,
       "age": 44,
       "danger": 2,
@@ -3039,7 +3039,7 @@ window.seedFallback={
     {
       "id": 42,
       "name": "เจ้าของผับ",
-      "track": "ธุรกิจและบันเทิง",
+      "track": "ธุรกิจบันเทิง",
       "tier": 5,
       "age": 46,
       "danger": 2,
@@ -3055,7 +3055,7 @@ window.seedFallback={
     {
       "id": 43,
       "name": "เจ้าของร้านเหล้า",
-      "track": "ธุรกิจและบันเทิง",
+      "track": "ธุรกิจบันเทิง",
       "tier": 5,
       "age": 48,
       "danger": 2,
@@ -3071,7 +3071,7 @@ window.seedFallback={
     {
       "id": 44,
       "name": "เจ้าของเลานจ์",
-      "track": "ธุรกิจและบันเทิง",
+      "track": "ธุรกิจบันเทิง",
       "tier": 5,
       "age": 50,
       "danger": 2,
@@ -3087,7 +3087,7 @@ window.seedFallback={
     {
       "id": 45,
       "name": "เจ้าของร้านอาบอบนวด",
-      "track": "ธุรกิจและบันเทิง",
+      "track": "ธุรกิจบันเทิง",
       "tier": 6,
       "age": 52,
       "danger": 4,
@@ -3103,7 +3103,7 @@ window.seedFallback={
     {
       "id": 46,
       "name": "เอเย่นต์หัวจ่าย",
-      "track": "ธุรกิจและบันเทิง",
+      "track": "ธุรกิจบันเทิง",
       "tier": 6,
       "age": 54,
       "danger": 5,
@@ -3119,7 +3119,7 @@ window.seedFallback={
     {
       "id": 47,
       "name": "หุ้นส่วนรายใหญ่",
-      "track": "ธุรกิจและบันเทิง",
+      "track": "ธุรกิจบันเทิง",
       "tier": 6,
       "age": 56,
       "danger": 2,
@@ -3135,7 +3135,7 @@ window.seedFallback={
     {
       "id": 48,
       "name": "เจ้าของเว็บพนัน",
-      "track": "ธุรกิจและบันเทิง",
+      "track": "ธุรกิจบันเทิง",
       "tier": 7,
       "age": 58,
       "danger": 5,
@@ -3151,7 +3151,7 @@ window.seedFallback={
     {
       "id": 49,
       "name": "นักเรียนภาษาผู้ใหญ่",
-      "track": "วิชาการ",
+      "track": "ธุรกิจวิชาการ",
       "tier": 1,
       "age": 22,
       "danger": 0,
@@ -3167,7 +3167,7 @@ window.seedFallback={
     {
       "id": 50,
       "name": "นักศึกษา",
-      "track": "วิชาการ",
+      "track": "ธุรกิจวิชาการ",
       "tier": 1,
       "age": 24,
       "danger": 0,
@@ -3183,7 +3183,7 @@ window.seedFallback={
     {
       "id": 51,
       "name": "ติวเตอร์",
-      "track": "วิชาการ",
+      "track": "ธุรกิจวิชาการ",
       "tier": 1,
       "age": 26,
       "danger": 0,
@@ -3199,7 +3199,7 @@ window.seedFallback={
     {
       "id": 53,
       "name": "หมอดู",
-      "track": "มูและความเชื่อ",
+      "track": "ธุรกิจความเชื่อ",
       "tier": 2,
       "age": 28,
       "danger": 0,
@@ -3215,7 +3215,7 @@ window.seedFallback={
     {
       "id": 54,
       "name": "หมอผี",
-      "track": "มูและความเชื่อ",
+      "track": "ธุรกิจความเชื่อ",
       "tier": 5,
       "age": 30,
       "danger": 0,
@@ -3231,7 +3231,7 @@ window.seedFallback={
     {
       "id": 55,
       "name": "พนักงานออฟฟิศ",
-      "track": "วิชาการ",
+      "track": "ธุรกิจวิชาการ",
       "tier": 2,
       "age": 32,
       "danger": 0,
@@ -3247,7 +3247,7 @@ window.seedFallback={
     {
       "id": 56,
       "name": "นักวิเคราะห์",
-      "track": "วิชาการ",
+      "track": "ธุรกิจวิชาการ",
       "tier": 3,
       "age": 34,
       "danger": 0,
@@ -3263,7 +3263,7 @@ window.seedFallback={
     {
       "id": 58,
       "name": "อาจารย์",
-      "track": "วิชาการ",
+      "track": "ธุรกิจวิชาการ",
       "tier": 3,
       "age": 36,
       "danger": 0,
@@ -3279,7 +3279,7 @@ window.seedFallback={
     {
       "id": 59,
       "name": "นักวิจัย",
-      "track": "วิชาการ",
+      "track": "ธุรกิจวิชาการ",
       "tier": 3,
       "age": 38,
       "danger": 0,
@@ -3295,7 +3295,7 @@ window.seedFallback={
     {
       "id": 60,
       "name": "นักเขียนวิชาการ",
-      "track": "วิชาการ",
+      "track": "ธุรกิจวิชาการ",
       "tier": 4,
       "age": 40,
       "danger": 0,
@@ -3311,7 +3311,7 @@ window.seedFallback={
     {
       "id": 61,
       "name": "ทนายความ",
-      "track": "วิชาการ",
+      "track": "ธุรกิจวิชาการ",
       "tier": 4,
       "age": 42,
       "danger": 0,
@@ -3327,7 +3327,7 @@ window.seedFallback={
     {
       "id": 62,
       "name": "ที่ปรึกษากฎหมาย",
-      "track": "วิชาการ",
+      "track": "ธุรกิจวิชาการ",
       "tier": 4,
       "age": 44,
       "danger": 0,
@@ -3343,7 +3343,7 @@ window.seedFallback={
     {
       "id": 63,
       "name": "เภสัชกร",
-      "track": "วิชาการ",
+      "track": "ธุรกิจวิชาการ",
       "tier": 5,
       "age": 46,
       "danger": 0,
@@ -3359,7 +3359,7 @@ window.seedFallback={
     {
       "id": 64,
       "name": "นักเทคนิคการแพทย์",
-      "track": "วิชาการ",
+      "track": "ธุรกิจวิชาการ",
       "tier": 5,
       "age": 48,
       "danger": 0,
@@ -3375,7 +3375,7 @@ window.seedFallback={
     {
       "id": 65,
       "name": "อาจารย์มหาวิทยาลัย",
-      "track": "วิชาการ",
+      "track": "ธุรกิจวิชาการ",
       "tier": 5,
       "age": 50,
       "danger": 0,
@@ -3391,7 +3391,7 @@ window.seedFallback={
     {
       "id": 66,
       "name": "คณบดี",
-      "track": "วิชาการ",
+      "track": "ธุรกิจวิชาการ",
       "tier": 6,
       "age": 61,
       "danger": 0,
@@ -3407,7 +3407,7 @@ window.seedFallback={
     {
       "id": 67,
       "name": "ศาสตราจารย์",
-      "track": "วิชาการ",
+      "track": "ธุรกิจวิชาการ",
       "tier": 6,
       "age": 63,
       "danger": 0,
@@ -3423,7 +3423,7 @@ window.seedFallback={
     {
       "id": 68,
       "name": "ผู้ทรงคุณวุฒิระดับประเทศ",
-      "track": "วิชาการ",
+      "track": "ธุรกิจวิชาการ",
       "tier": 7,
       "age": 65,
       "danger": 0,
@@ -3440,7 +3440,7 @@ window.seedFallback={
       "id": 70,
       "name": "นักอ่านไพ่",
       "tier": 1,
-      "track": "มูและความเชื่อ",
+      "track": "ธุรกิจความเชื่อ",
       "age": 26,
       "danger": 1,
       "grey": false,
@@ -3456,7 +3456,7 @@ window.seedFallback={
       "id": 71,
       "name": "หมอดูลายมือ",
       "tier": 1,
-      "track": "มูและความเชื่อ",
+      "track": "ธุรกิจความเชื่อ",
       "age": 26,
       "danger": 1,
       "grey": false,
@@ -3472,7 +3472,7 @@ window.seedFallback={
       "id": 72,
       "name": "นักพยากรณ์ตัวเลข",
       "tier": 2,
-      "track": "มูและความเชื่อ",
+      "track": "ธุรกิจความเชื่อ",
       "age": 30,
       "danger": 1,
       "grey": false,
@@ -3488,7 +3488,7 @@ window.seedFallback={
       "id": 73,
       "name": "นักอ่านดวงดาว",
       "tier": 3,
-      "track": "มูและความเชื่อ",
+      "track": "ธุรกิจความเชื่อ",
       "age": 34,
       "danger": 1,
       "grey": false,
@@ -3504,7 +3504,7 @@ window.seedFallback={
       "id": 74,
       "name": "พ่อค้าเครื่องราง",
       "tier": 3,
-      "track": "มูและความเชื่อ",
+      "track": "ธุรกิจความเชื่อ",
       "age": 34,
       "danger": 1,
       "grey": false,
@@ -3520,7 +3520,7 @@ window.seedFallback={
       "id": 75,
       "name": "นักออกแบบยันต์สมมุติ",
       "tier": 4,
-      "track": "มูและความเชื่อ",
+      "track": "ธุรกิจความเชื่อ",
       "age": 38,
       "danger": 1,
       "grey": false,
@@ -3536,7 +3536,7 @@ window.seedFallback={
       "id": 76,
       "name": "ผู้ประกอบพิธีเสริมดวง",
       "tier": 4,
-      "track": "มูและความเชื่อ",
+      "track": "ธุรกิจความเชื่อ",
       "age": 38,
       "danger": 1,
       "grey": false,
@@ -3552,7 +3552,7 @@ window.seedFallback={
       "id": 77,
       "name": "นักสะสมวัตถุลึกลับ",
       "tier": 5,
-      "track": "มูและความเชื่อ",
+      "track": "ธุรกิจความเชื่อ",
       "age": 42,
       "danger": 1,
       "grey": false,
@@ -3568,7 +3568,7 @@ window.seedFallback={
       "id": 78,
       "name": "เจ้าสำนักพยากรณ์",
       "tier": 6,
-      "track": "มูและความเชื่อ",
+      "track": "ธุรกิจความเชื่อ",
       "age": 46,
       "danger": 1,
       "grey": false,
@@ -3584,7 +3584,7 @@ window.seedFallback={
       "id": 79,
       "name": "ปรมาจารย์ศาสตร์ลับ",
       "tier": 7,
-      "track": "มูและความเชื่อ",
+      "track": "ธุรกิจความเชื่อ",
       "age": 50,
       "danger": 1,
       "grey": false,
@@ -3600,7 +3600,7 @@ window.seedFallback={
       "id": 80,
       "name": "หมอ",
       "age": 35,
-      "track": "วิชาการ",
+      "track": "ธุรกิจวิชาการ",
       "tier": 4,
       "danger": 0,
       "enabled": true,
@@ -3616,7 +3616,7 @@ window.seedFallback={
       "id": 81,
       "name": "พยาบาล",
       "age": 29,
-      "track": "วิชาการ",
+      "track": "ธุรกิจวิชาการ",
       "tier": 3,
       "danger": 0,
       "enabled": true,

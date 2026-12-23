@@ -1,7 +1,7 @@
 // IDs 0–99 are reserved for previous saves. The new IDs use the original art brief numbers +100.
 function career(j){return cfg.careers?.find(c=>c.id+100===j%1000)}
 const nicknames="นัท วิน ซัน บาส นนท์ ต้น เจมส์ คิว มิกซ์ ธีร์ โอม เป้ ฟิวส์ ปาล์ม ไนท์ บอย อาร์ม ภพ ท็อป เจ".split(" ");
-const DEFAULT_CIRCLES=["สายลุย","ท้องถิ่นและอิทธิพล","ธุรกิจและบันเทิง","วิชาการ","มูและความเชื่อ"];
+const DEFAULT_CIRCLES=["ธุรกิจมืด","ธุรกิจสีเทา","ธุรกิจบันเทิง","ธุรกิจวิชาการ","ธุรกิจความเชื่อ"];
 const DEFAULT_TRACK_ICONS=["🛵","🏙️","🎤","📚","🔮"];
 const circles=[...DEFAULT_CIRCLES];
 function trackList(c=typeof cfg!=="undefined"?cfg:null){

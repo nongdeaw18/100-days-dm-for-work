@@ -978,17 +978,47 @@ textarea {
 #modal:has(.restCard) #panel>button:not(.close){margin:.32em auto;padding:.48em .8em;font-size:.92em}
 .modalToast{position:sticky;top:3.2em;z-index:20;margin:0 auto .5em;width:fit-content;max-width:92%;padding:8px 16px;border-radius:999px;background:rgba(12,24,44,.94);color:#ffe49e;border:1px solid #ffcf54;box-shadow:0 4px 16px rgba(0,0,0,.45);font-size:14px;font-weight:600;text-align:center;pointer-events:none;animation:toastFade 2.8s ease forwards}
 @keyframes toastFade{0%{opacity:0;transform:translateY(-6px)}12%,78%{opacity:1;transform:translateY(0)}100%{opacity:0;transform:translateY(-6px)}}
-.bizGuildPick{margin:8px 0;padding:10px;border-radius:12px;background:#10243d;border:1px solid #4d78a6}
-.bizGuildPick .row{display:grid;gap:6px;margin-top:8px}
-.bizMapBoard{position:relative;width:100%;height:340px;margin:10px 0;border-radius:14px;border:2px solid #5985b5;background-size:cover;background-position:center;overflow:hidden;box-shadow:inset 0 0 0 100vmax rgba(8,18,34,.42)}
-.bizPin{position:absolute;transform:translate(-50%,-50%);display:flex;align-items:center;gap:6px;padding:4px 8px;border-radius:12px;background:rgba(16,32,56,.94);color:#fff;border:2px solid #7aa6d6;max-width:44%;text-align:left;font-size:12px;line-height:1.2}
-.bizPin img{width:28px;height:28px;border-radius:8px;object-fit:cover;flex:none}
+.bizFatePage,.bizMapPage{display:flex;flex-direction:column;gap:8px;padding:12px 12px 18px;background:radial-gradient(circle at 50% 18%,#1a2e4d,#0b1526 78%)}
+.bizFateCard{display:flex;flex-direction:column;align-items:center;gap:12px;margin:auto 0;padding:16px 14px;border-radius:16px;background:rgba(13,27,48,.92);border:1.5px solid #e6b84c;box-shadow:0 12px 28px rgba(0,0,0,.5);text-align:center}
+.bizFateArt{width:100%;max-height:170px;object-fit:cover;border-radius:12px;border:1px solid #4d78a6}
+.bizFateQuote{margin:4px 0;font-size:1.08em;line-height:1.5;font-weight:700;color:#ffe699;text-shadow:0 2px 6px rgba(0,0,0,.6)}
+.bizFateResult{width:100%;padding:10px 12px;border-radius:12px;background:#102944;border:1px solid #66d9b8;color:#e8fff8;display:grid;gap:4px}
+.bizFateResult span{font-size:.82em;opacity:.9}
+.bizFateResult strong{font-size:1.08em;color:#8bffd5}
+.bizFateActions{display:grid;gap:8px;width:100%}
+.bizSection{display:grid;gap:6px;padding:8px 10px;border-radius:12px;background:rgba(16,36,61,.92);border:1px solid #4d78a6}
+.bizSectionHead{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:4px 8px;font-size:12px;color:#dbeaff}
+.bizSectionHead strong{color:#ffe699;font-size:13px}
+.bizSectionHead span{color:#8bffd5;font-size:11px}
+.bizHudLine{font-size:11px;color:#cde3ff;text-align:center}
+.bizOwnedGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.bizOwnedCard{display:flex;align-items:center;gap:6px;padding:5px 7px;border-radius:10px;background:rgba(12,56,36,.95);border:1.5px solid #45d483;color:#fff;text-align:left;font-size:11px;line-height:1.2}
+.bizOwnedCard img{width:26px;height:26px;border-radius:6px;object-fit:cover;flex:none}
+.bizOwnedCard span{display:block;min-width:0}
+.bizOwnedCard b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#ffe699}
+.bizOwnedCard small{display:block;font-size:10px;color:#b8f7d4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bizEmptyNote{grid-column:1/-1;font-size:11px;color:#b9cde6;text-align:center;padding:4px 0}
+.bizMapBoard{position:relative;width:100%;min-height:360px;flex:1 1 auto;margin:2px 0;border-radius:14px;border:2px solid #5985b5;background-size:cover;background-position:center;overflow:hidden;box-shadow:inset 0 0 0 100vmax rgba(8,18,34,.42)}
+.bizPin{position:absolute;transform:translate(-50%,-50%);display:flex;align-items:center;gap:6px;padding:6px 8px;border-radius:12px;background:rgba(16,32,56,.94);color:#fff;border:2px solid #7aa6d6;width:44%;text-align:left;font-size:12px;line-height:1.2}
+.bizPin img{width:30px;height:30px;border-radius:8px;object-fit:cover;flex:none}
 .bizPin span{display:block;min-width:0}
 .bizPin b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#ffe699}
-.bizPin small{display:block;font-size:10px;color:#cde3ff}
+.bizPin small{display:block;font-size:10px;color:#cde3ff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .bizPin.owned{border-color:#45d483;background:rgba(12,56,36,.95)}
-.bizPin.locked{border-color:#748296;opacity:.85}
+.bizPin.ready{border-color:#ffcf54}
+.bizPin.locked{border-color:rgba(116,130,150,.45);background:rgba(16,32,56,.45);opacity:.4;filter:grayscale(.35)}
+.bizMapFooter{display:grid;gap:6px;text-align:center}
+.bizMapNav{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .bizCardHead{display:flex;gap:12px;align-items:center;padding:10px;margin-bottom:10px;border-radius:12px;background:#10243d;border:1px solid #4d78a6;text-align:left}
 .bizCardHead img{width:68px;height:68px;border-radius:10px;object-fit:cover;flex:none}
 .restTrack div{background:linear-gradient(90deg,#19ad94,#7df3ba)}
 .restTrack i{background:repeating-linear-gradient(120deg,#fdab75 0 3px,#ab604a 3px 6px)}
+html body #pageView,html body #modal,html body #panel,html body #pageView *,html body #modal *,html body #panel *{scrollbar-width:none!important;-ms-overflow-style:none!important}
+html body #pageView::-webkit-scrollbar,html body #modal::-webkit-scrollbar,html body #panel::-webkit-scrollbar,html body #pageView *::-webkit-scrollbar,html body #modal *::-webkit-scrollbar,html body #panel *::-webkit-scrollbar{display:none!important;width:0!important;height:0!important}
+.bizEvBox{display:grid;gap:8px;padding:12px;margin:4px 0 10px;border-radius:12px;background:#10243d;border:1.5px solid #4d78a6;text-align:left}
+.bizEvBox.pos{border-color:#45d483;background:#0e2e24}
+.bizEvBox.gen{border-color:#ffaa44;background:#2b2012}
+.bizEvBox.grey{border-color:#ff5e6c;background:#2d121a}
+.bizEvBox strong{font-size:1.05em;color:#ffe699}
+.bizEvBox p{margin:0;font-size:.94em;line-height:1.45;color:#eef6ff}
+.bizEvEffect{padding:6px 10px;border-radius:8px;background:rgba(0,0,0,.28);font-size:.86em;color:#9ff7d5}
