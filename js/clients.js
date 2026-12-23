@@ -237,6 +237,7 @@ function privateInvite(o){
   return /(?:^|[^a-z])s\s*(?:&|and)?\s*m(?![a-z])|เอสเอ็ม/i.test(details)?"คำเชิญงาน S&M":"";
 }
 function drawDM() {
+  if (typeof isBizMode === "function" && isBizMode()) return drawBizDM();
   const offers = currentOffers(),
     selected = offers.find((o) => o.id === focusedDM);
   const invite=privateInvite(selected);

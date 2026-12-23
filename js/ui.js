@@ -307,7 +307,7 @@ function render() {
     [
       p.rose?"🥀 สุขภาพ":p.health?"🩺 "+healthNames[p.health]:"💼 รับงาน",
       "❤️ แฟน/กิ๊ก",
-      "👗 ร้านค้า",
+      (typeof isBizMode==="function"&&isBizMode())?"✦ เลือกธุรกิจ":"👗 ร้านค้า",
       "🌙 เข้านอน",
 
     ]
@@ -497,7 +497,7 @@ function menu(i) {
   if(previewMode&&i===4)return demoList();
   if (i === 0) return p.health||p.rose?healthShop():dmInbox();
   if(i===1)return relationships();
-  if (i === 2) return shop(0);
+  if (i === 2) return (typeof isBizMode === "function" && isBizMode()) ? bizMap() : shop(0);
   if (i === 3) {
     const sm = cfg.sleepMedia || {};
     const sleepBanner = (sm.bg || sm.img)
