@@ -188,7 +188,8 @@ function relationships(slot=0,animate=false){
  const n=p.lovers.find(v=>p.links[v].slot===i)
  return button(n===undefined?"＋ "+(i+1):personIcon(n),"relationships("+i+")",false,i===slot?"selected":"")
  }).join("")
- show("แฟน / กิ๊ก　"+p.lovers.length+" / "+slots(),'<div class="matchTabs">'+tab+'</div><div class="where">📍 '+esc(venueName(p.venue))+' · 🎲 เหลือ '+Math.max(0,B().limit-r.used)+'/'+B().limit+(p.onlyfans?' · ⭐ ดาว OnlyFans (แฟน 1 · กิ๊ก 1 · เฉพาะสายธุรกิจสีเทา/ธุรกิจมืด)':'')+'</div><div class="loveBar"><div>💔 รถไฟชนกัน '+b.chance+'% ต่อวัน</div><progress max="100" value="'+b.chance+'"></progress><br>'+esc(b.notes.join(" • ")||"ไม่มีคู่ขัดแย้ง")+'<br>คอนเนคชั่น '+(p.contacts||0)+' · นั่งประจำ '+(p.streak||0)+' วัน<br>ยิ่งคบหลายสาย ยิ่งเสี่ยงถูกจับได้</div><div id="matchBody"></div>')
+ const loveCls=b.chance>=46?"loveDanger":b.chance>=21?"loveWarn":"loveSafe"
+ show("แฟน / กิ๊ก　"+p.lovers.length+" / "+slots(),'<div class="matchTabs">'+tab+'</div><div class="where">📍 '+esc(venueName(p.venue))+' · 🎲 เหลือ '+Math.max(0,B().limit-r.used)+'/'+B().limit+(p.onlyfans?' · ⭐ ดาว OnlyFans (แฟน 1 · กิ๊ก 1 · เฉพาะสายธุรกิจสีเทา/ธุรกิจมืด)':'')+'</div><div class="loveBar '+loveCls+'"><div>💔 รถไฟชนกัน '+b.chance+'% ต่อวัน</div><progress max="100" value="'+b.chance+'"></progress><br>'+esc(b.notes.join(" • ")||"ไม่มีคู่ขัดแย้ง")+'<br>คอนเนคชั่น '+(p.contacts||0)+' · นั่งประจำ '+(p.streak||0)+' วัน<br>ยิ่งคบหลายสาย ยิ่งเสี่ยงถูกจับได้</div><div id="matchBody"></div>')
  if(j!==undefined)return showLink(j)
  const a=r.cards[slot],c=a&&career(a.j),left=B().limit-r.used
  let content='<div class="meet emptyMatch"><strong>✦ ช่องที่ '+(slot+1)+'</strong><p>กดสุ่มเพื่อพบคนใหม่</p><small>ใช้สิทธิ์ร่วมกันทุกช่องและทุกสถานที่<br>สิทธิ์จะกลับมาเมื่อเริ่มวันใหม่</small></div>'

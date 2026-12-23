@@ -309,7 +309,7 @@ function drawDM() {
         esc(clientName(selected.id)) +
         " · " +
         esc(selected.ask) +
-        " <b>+" +
+        "<br><b>+" +
         num(workPay(selected)) +
         " ฿</b></div><small>" +
         (p.energy <= 10

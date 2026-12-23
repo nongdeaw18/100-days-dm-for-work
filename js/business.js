@@ -323,7 +323,7 @@ function drawBizDM() {
           "</span><b>+" +
           num(pay.rate) +
           " บาท" +
-          (pay.tag ? " (" + esc(pay.tag) + ")" : "") +
+          (pay.tag ? "<br>(" + esc(pay.tag) + ")" : "") +
           "</b></span></button>"
         );
       })
@@ -337,7 +337,7 @@ function drawBizDM() {
         esc(selected.name) +
         "</span><br>" +
         esc(selected.ask) +
-        ' · <b class="' +
+        '<br><b class="' +
         (pay.tone === "support" ? "bizSupportTxt" : pay.tone === "enemy" ? "bizEnemyTxt" : "") +
         '">+' +
         num(pay.rate) +
@@ -346,10 +346,10 @@ function drawBizDM() {
         " · ความเสี่ยง +" +
         selected.risk +
         "%" +
-        (pay.tag ? ' · <span class="' + (pay.tone === "support" ? "bizSupportTxt" : pay.tone === "enemy" ? "bizEnemyTxt" : "") + '">' + esc(pay.tag) + "</span>" : "") +
+        (pay.tag ? '<br><span class="' + (pay.tone === "support" ? "bizSupportTxt" : pay.tone === "enemy" ? "bizEnemyTxt" : "") + '">' + esc(pay.tag) + "</span>" : "") +
         "</small><div>" +
-        button("ไม่ทำ", "answerBizOffer(" + selected.id + ",false)") +
-        button("ทำตามคำแนะนำ", "answerBizOffer(" + selected.id + ",true)", p.energy <= (p.loan ? 20 : 10)) +
+        button("ไม่ทำงาน", "answerBizOffer(" + selected.id + ",false)") +
+        button("ทำงาน", "answerBizOffer(" + selected.id + ",true)", p.energy <= (p.loan ? 20 : 10)) +
         "</div>",
     );
   } else html("dmAnswer", "");

@@ -1046,3 +1046,12 @@ html::-webkit-scrollbar,body::-webkit-scrollbar,*::-webkit-scrollbar{display:non
 #modal:has(#matchBody) .where{margin:2px 0!important;font-size:.8em!important}
 #modal:has(#matchBody) .loveBar{padding:5px 8px!important;margin:3px 0!important;font-size:.76em!important;line-height:1.28!important}
 #modal:has(#matchBody) .loveBar progress{height:5px!important;margin:2px 0!important}
+.loveBar.loveSafe{border-color:#45d483!important;background:rgba(16,66,44,.55)!important;color:#d6ffea!important}
+.loveBar.loveSafe progress{accent-color:#45d483}
+.loveBar.loveSafe progress::-webkit-progress-value{background:#45d483}
+.loveBar.loveWarn{border-color:#ff9f33!important;background:rgba(92,52,14,.55)!important;color:#ffe8cc!important}
+.loveBar.loveWarn progress{accent-color:#ff9f33}
+.loveBar.loveWarn progress::-webkit-progress-value{background:#ff9f33}
+.loveBar.loveDanger{border-color:#ff5468!important;background:rgba(96,20,34,.6)!important;color:#ffd6dc!important}
+.loveBar.loveDanger progress{accent-color:#ff5468}
+.loveBar.loveDanger progress::-webkit-progress-value{background:#ff5468}
