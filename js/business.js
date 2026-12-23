@@ -276,12 +276,12 @@ function bizOfferPayInfo(offer) {
   if (bestSameLv >= 0) {
     const sameMult = 2 + bestSameLv * 0.15;
     mult *= sameMult;
-    tags.push("ตรงสาย ×" + sameMult.toFixed(2).replace(/\.00$/, ""));
+    tags.push("เกื้อหนุน +" + Math.round((sameMult - 1) * 100) + "%");
   }
   if (bestEnemyLv >= 0) {
     const enemyMult = Math.max(0.35, 0.75 - bestEnemyLv * 0.05);
     mult *= enemyMult;
-    tags.push("สายศัตรู " + Math.round(enemyMult * 100) + "%");
+    tags.push("ศัตรู " + Math.round(enemyMult * 100) + "%");
   }
   const rate = Math.max(100, Math.round((offer.rate * mult) / 50) * 50);
   return { rate, mult, tag: tags.join(" · ") };
