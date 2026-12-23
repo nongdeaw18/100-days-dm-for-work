@@ -1029,3 +1029,10 @@ html::-webkit-scrollbar,body::-webkit-scrollbar,*::-webkit-scrollbar{display:non
 #dmAnswer .dm-title span{color:#0b2a5b!important;font-weight:700}
 #dmList .bizSupport b,.bizSupportTxt{color:#0f8a3c!important;font-weight:700}
 #dmList .bizEnemy b,.bizEnemyTxt{color:#c91f2f!important;font-weight:700}
+.matchActions{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:4px 0}
+.matchActions button{padding:6px 8px!important;font-size:.82em!important;line-height:1.25!important;min-height:0!important;margin:0!important}
+.matchActions button small{font-size:.8em!important;margin-top:2px!important}
+#matchBody .meet{padding:8px!important;margin:4px 0!important}
+#matchBody .meet img{width:54px!important;height:54px!important}
+#matchBody .meet h3{font-size:1em!important;margin:4px 0 2px!important}
+#matchBody .nextNPC{padding:7px 10px!important;font-size:.88em!important;margin-top:6px!important}
