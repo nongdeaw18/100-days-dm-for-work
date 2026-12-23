@@ -99,7 +99,6 @@ function services(){
  button("🏥 คลินิกศัลยกรรม","openClinicModal()",p.ev==="jail")+
  button("🏋️ ฟิตเนส","openFitnessModal()",p.ev==="jail")+
  button("🎟️ มินิเกมหวย","lotto()",p.ticket||!cfg.events.lotto?.[0]||p.ev==="jail")+
- button("🕶️ นายหน้าเคลียร์ความเสี่ยง","riskBrokerModal()",p.ev==="jail")+
  button("🎮 โซนมินิเกม","openMinigameHub()",p.ev==="jail","gold")+
  button("📸 ดาว OnlyFans"+(p.onlyfans?" (เปิด)":""),"onlyfansMenu()",false,"gold")+
  button("☕ ซื้อกาแฟ "+num(cPrice)+" ฿","buyCoffee(0)",p.energy>=10||p.cash<cPrice)+
@@ -151,6 +150,7 @@ function helpers(){
   const art=hm[i]?'<img class="helperImg" src="'+esc(hm[i])+'" alt="">':artTile("luck",575,272+191*i,237,158);
   return '<div class="helper">'+art+'<div><strong>'+n+'</strong><small>'+["ลดวันขัง • จ้างเมื่อถูกจับ","ลดเสี่ยง "+accRisk+" จุด • ยื่นเอกสารให้สรรพากรฟรี 1 ครั้ง","ลดอีเวนต์ร้าย "+cfg.armor+"%"][i]+'</small>'+button([ "ดู 4 ระดับ",p.accountant?"จ้างแล้ว":"จ้าง "+num(accPrice)+" ฿",p.armor?"ใช้เกราะแล้ว":p.owned.includes(7)?"เปิดเกราะ":num(cfg.prices[7])+" ฿"][i],["lawInfo()","accountHelp()","equip(7,1)"][i],i===1?(p.cash<accPrice||p.accountant):i===2&&(p.armor||!p.owned.includes(7)&&p.cash<cfg.prices[7]),"green")+'</div></div>';
  }).join("");
+ const riskBrokerCard='<div class="helper"><img class="helperImg" src="assets/businesses/grey_finance.jpg" alt="" style="object-fit:cover"><div><strong>นายหน้าเคลียร์ความเสี่ยง</strong><small>ลดความเสี่ยง & ธุรกิจมืด • ใช้คู่สายสีเทา/มืด</small>'+button("ดู 4 ระดับ","riskBrokerModal()",p.ev==="jail","green")+'</div></div>';
  const extraHtml=(cfg.customHelpers||[]).filter(h=>h&&h.enabled!==false).map(h=>{
   const used=!h.repeatable&&(p.usedHelpers||[]).includes(h.id);
   const price=Number(h.price||0);
@@ -158,7 +158,7 @@ function helpers(){
   const info=[h.desc,formatStatTags(h)].filter(Boolean).join(" • ");
   return '<div class="helper">'+art+'<div><strong>'+esc(h.name)+'</strong><small>'+esc(info||"ไอเทมช่วยเหลือพิเศษ")+'</small>'+button(used?"ใช้แล้ว":price>0?"ซื้อ "+num(price)+" ฿":"รับฟรี","buyCustomHelper('"+esc(h.id)+"')",used||p.cash<price,"green")+'</div></div>';
  }).join("");
- screen("helpers",'<h2>🛡 ตัวช่วยลดความเสี่ยง</h2>'+baseHtml+extraHtml);
+ screen("helpers",'<h2>🛡 ตัวช่วยลดความเสี่ยง</h2>'+baseHtml+riskBrokerCard+extraHtml);
 }
 function lawInfo(){show("⚖ ทนายความ",cfg.lawyers.map(([c,d],i)=>'<p>ระดับ '+(i+1)+' • '+num(c)+' ฿ • ลด '+d+' วัน</p>').join(""))}
 function accountHelp(){const price=cfg.rules?.accountantPrice??25000,drop=cfg.rules?.accountantRisk??15;if(p.cash>=price&&!p.accountant&&p.ev!=="jail"){p.accountant=true;p.cash-=price;p.risk=clamp(p.risk-drop);p.note="สำนักงานบัญชี • ความเสี่ยงเหลือ "+p.risk+"%";render()}}

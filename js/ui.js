@@ -526,13 +526,12 @@ function menu(i) {
       "🌙 เข้านอน",
       sleepBanner +
       (p.venue?esc(venueName(p.venue))+" • "+seatStatus()+"<br>":"")+"<div>เมื่อเปลี่ยนวัน อีเวนต์ที่ค้างอยู่จะถูกข้าม</div>" +
-        (p.lovers.length?"<p>💔 โอกาสรถไฟชนกัน "+bonds().chance+"% • เปลี่ยนวันแล้วสุ่มได้อีก "+B().limit+" ครั้ง</p>":"")+
         button("ดูแลตัวเอง · " + num(careCost()) + " ฿ สวย +12", "rest(1)", p.care || p.cash<careCost()) +
         button("🔮 บูชาสายมู · ดวง +8 ฉลาด −4", "rest(3)", p.ritual) +
-        button("📖 อ่านหนังสือก่อนนอน · ฉลาด +8 อดทน −5 สวย −4", "rest(4)", p.readNight || p.energy<=5) +
+        button("📖 อ่านหนังสือก่อนนอน<small>ฉลาด +8 · อดทน −5 · สวย −4</small>", "rest(4)", p.readNight || p.energy<=5) +
         customSleepHtml +
       restPreview() + '<p style="font-size:.82em;margin:.25em 0">💸 จบวันจ่าย: ' + (!p.life?.house ? '🏠 ค่าหอพัก ' + num(dailyDormCost()) + ' ฿ · ' : '') + '🍱 ค่ากินอยู่ ' + num(dailyPersonalCost()) + ' ฿' + (p.singleMom ? ' · 👶 ค่าเลี้ยงดูลูก ' + num(dailyChildCost()) + ' ฿' : '') + (typeof dailyStudyCost === 'function' && dailyStudyCost() > 0 ? ' · 📚 ค่าเรียนรายวัน ' + num(dailyStudyCost()) + ' ฿' : '') + '</p>' + button("เข้านอน (จบวัน) · อดทน +15", "rest(0)", false, "gold") +
-        button("อดนอน · ลูกค้าเพิ่ม +2 · เสี่ยงสลบ 30% · ไม่ลดความเสี่ยง", "rest(2)"),
+        button("อดนอน · ลูกค้าเพิ่ม +2 · เสี่ยงสลบ 30%<small>ไม่ลดความเสี่ยง</small>", "rest(2)"),
     );
   }
   show(

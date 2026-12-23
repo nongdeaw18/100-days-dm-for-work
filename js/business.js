@@ -213,7 +213,7 @@ function bizEntry() {
     : "";
   const actionHtml = !spun
     ? button("จงเสี่ยงโชคและพลิกชะตา", "spinBizRoulette()", false, "gold")
-    : button("เข้าสู่แผนที่เลือกกิจการ", "bizMap()", false, "gold");
+    : button("ซื้อกิจการ", "bizMap()", false, "gold");
   screen(
     "bizFatePage",
     '<h2 class="ribbon">เสี่ยงโชคและพลิกชะตา</h2>' +
@@ -222,8 +222,8 @@ function bizEntry() {
       '<p class="bizFateQuote">“นอกจากเงิน อำนาจ ความฉลาด เจ้ายังต้องมีโชคชะตาถึงจะประสบผลสำเร็จได้”</p>' +
       resultHtml +
       '<div class="bizFateActions">' +
-      actionHtml +
       button("กลับไป DM", "render()") +
+      actionHtml +
       "</div>" +
       "</div>",
     "render()",
@@ -566,7 +566,7 @@ function bizDetail(bizId) {
         : (fullSlots ? "<p>ถือครองครบ " + MAX_OWNED_BIZ + " กิจการแล้ว (ต้องขายกิจการเดิมออกก่อนจึงจะซื้อเพิ่มได้)</p>" : "") +
           (b.rouletteDay !== p.day ? button("จงเสี่ยงโชคและพลิกชะตา", "spinBizRoulette(true)", false, "gold") : "") +
           button("1. ซื้อตรง (" + num(price) + " ฿)", "previewAcquireBiz('" + biz.id + "','direct')", !canDeal || p.cash < price, "gold") +
-          button("2. ใช้ดวง / เสี่ยงทายรูเล็ต (ลุ้นลด 50%)", "previewAcquireBiz('" + biz.id + "','roulette')", !canDeal || p.cash < Math.round(price * 0.5)) +
+          button("2. จงให้โชคชะตานำพา", "previewAcquireBiz('" + biz.id + "','roulette')", !canDeal || p.cash < Math.round(price * 0.5)) +
           button("3. บ่อนทำลาย (3,000 ฿ ลดราคา 25% · ต้องมีคู่สาย " + esc(biz.track) + " >= 2 คน)", "previewAcquireBiz('" + biz.id + "','spy')", !hasSpin || fullSlots || owned || !hasTwoTrackPartners || p.cash < 3000) +
           button("4. จ่ายส่วย (" + num(Math.round(price * 0.75)) + " ฿ · ธุรกิจมืด +12 · ต้องมีคู่สาย " + esc(biz.track) + " >= 2 คน)", "previewAcquireBiz('" + biz.id + "','bribe')", !canDeal || !hasTwoTrackPartners || p.cash < Math.round(price * 0.75)) +
           button("5. ใช้ดีลลับรัฐบาล (" + num(Math.round(price * 0.8)) + " ฿ · ต้องรัฐ >= 10% และคู่สาย " + esc(biz.track) + " >= 2 คน)", "previewAcquireBiz('" + biz.id + "','gov')", !canDeal || !hasTwoTrackPartners || b.govFavor < 10 || p.cash < Math.round(price * 0.8)) +
