@@ -78,11 +78,19 @@ const referralsDM = [
   ["ลิน · อีเวนต์", "พิธีกรงานใหม่", 4600, 2, 1],
   ["นัท · ออร์แกไนซ์", "ต้อนรับแขก VIP", 5100, 2, 4],
 ];
+const sugarDM = [
+  ["เสี่ยอสังหาฯ · เพนต์เฮาส์", "คืนนี้ไปดูห้องใหม่กันไหม เดี๋ยวเสี่ยโอนค่าดูแลให้", 18000, 10, "assets/npcs/sugar_daddy_1.jpg"],
+  ["เสี่ยเจ้าของคลับ · ดินเนอร์ VIP", "แต่งตัวสวยๆ ไปนั่งข้างเสี่ยคืนนี้ มีทิปหนักให้แน่นอน", 22000, 12, "assets/npcs/sugar_daddy_2.jpg"],
+  ["เสี่ยนำเข้าสินค้า · เปย์ไม่อั้น", "อยากได้อะไรเดี๋ยวเสี่ยรูดให้ ขอแค่แวะมาเจอกันตามนัด", 15000, 8, "assets/npcs/sugar_daddy_3.jpg"],
+  ["เสี่ยสายเทา · เรือยอชต์ส่วนตัว", "คืนนี้ลงเรือยอชต์กับเสี่ยไหม เงินสดวางรออยู่บนโต๊ะแล้ว", 28000, 16, "assets/npcs/sugar_daddy_1.jpg"],
+  ["เสี่ยผู้มีอิทธิพล · ส่งเสียเต็มตัว", "ไม่ต้องเหนื่อยแล้ว มาอยู่ในการดูแลของเสี่ย เดี๋ยวดูแลให้ทั้งหมด", 35000, 20, "assets/npcs/sugar_daddy_2.jpg"],
+];
 function specialDM(ledger,kind,index,options) {
   const [name,ask,rate,risk,portrait]=options[index];
-  const id=({danger:10000,gold:20000,referral:30000})[kind]+index;
+  const id=({danger:10000,gold:20000,referral:30000,sugar:35000})[kind]+index;
   const slot=rand(ledger.offers.length+1);
-  ledger.offers.splice(slot,0,{id,kind,index,name,ask,rate,risk,portrait});
+  const isImg=typeof portrait==="string";
+  ledger.offers.splice(slot,0,{id,kind:kind==="sugar"?"gold":kind,index,name,ask,rate,risk,portrait:isImg?0:portrait,img:isImg?portrait:""});
 }
 function scheduleDM(ledger) {
   // Roll once per day. Keep pre-update offers and all saved answers intact.
@@ -95,6 +103,9 @@ function scheduleDM(ledger) {
   } else if(playable && p.day-(ledger.lastGold??-99)>=4 && rand(100)<8+(p.luck>95?20:0)+(p.lovers?.length?(hasMystic()?4:0)+hasPair(8):0)) {
     specialDM(ledger,"gold",rand(goldenDM.length),goldenDM);
     ledger.lastGold=p.day;
+  }
+  if(playable && p.beauty>=80 && p.luck>=80 && rand(100)<30) {
+    specialDM(ledger,"sugar",rand(sugarDM.length),sugarDM);
   }
 }
 function kindLabel(o) {
@@ -185,6 +196,7 @@ function todayPay() {
     .reduce((total, r) => total + r.amount, 0);
 }
 function clientIcon(o){
+ if(o.img)return '<img class="head" src="'+esc(o.img)+'" alt="" style="object-fit:cover">'
  if(o.kind==="venue"&&o.careerId)return personIcon(o.careerId+100)
  const id=({danger:[1101,101,124,120],gold:[142,147,131],referral:[139,140,131]})[o.kind]?.[o.index]
  if(id)return personIcon(id)

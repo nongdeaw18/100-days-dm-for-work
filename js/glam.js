@@ -66,13 +66,14 @@ function venues(i=p.venue){
  }).join("")+'</div><div class="caption">'+esc(i>p.unlockedVenue?(i>p.unlockedVenue+1?"ผ่านระดับก่อนหน้า • ":"")+(rules[i]?.[1]||""):!venueDressCheck(i)[0]?"👗 ชุดไม่ตรงกติกา: "+venueDressCheck(i)[1]:i?"นั่งประจำ "+num(seatIncome(i))+" ฿/วัน • วันที่รับเงิน DM งดค่าประจำร้าน":"เลือกรับงานจาก DM")+(p.unlockedVenue>0?'<br>🛡️ ถอยกลับด่านเก่าได้ เพื่อลดความรุนแรงของเหตุการณ์อันตราย':'')+'</div>'+button(travelCost(i)?"➤ เดินทาง · "+num(travelCost(i))+" ฿":"อยู่ที่นี่แล้ว","chooseSeat("+i+")",i>p.unlockedVenue||!venueDressCheck(i)[0]||p.cash<travelCost(i)||i===p.venue,"sun"));
  const pl=view.querySelector(".places");if(pl&&prevScroll)pl.scrollTop=prevScroll;
 }
-const COFFEE_PRICE=1500,COFFEE_ENERGY=20,COFFEE_BEAUTY_LOSS=8;
+const COFFEE_PRICE=300,COFFEE_ENERGY=20,COFFEE_BEAUTY_LOSS=8;
 function buyCoffee(tab=0){
- if(p.done||p.energy>=10||p.cash<COFFEE_PRICE)return;
- p.cash-=COFFEE_PRICE;
+ const cPrice=Math.round(COFFEE_PRICE*(typeof onlyfansPriceMult==="function"?onlyfansPriceMult():1));
+ if(p.done||p.energy>=10||p.cash<cPrice)return;
+ p.cash-=cPrice;
  p.coffee=(p.coffee||0)+1;
  p.beauty=clamp(p.beauty-COFFEE_BEAUTY_LOSS);
- p.note="☕ ซื้อกาแฟ 1 แก้ว · สวย −"+COFFEE_BEAUTY_LOSS+" · เหลือ "+p.coffee+" แก้ว";
+ p.note="☕ ซื้อกาแฟ 1 แก้ว (−"+num(cPrice)+" ฿) · สวย −"+COFFEE_BEAUTY_LOSS+" · เหลือ "+p.coffee+" แก้ว";
  sound("coin");
  render();
  shop(tab);
@@ -89,27 +90,31 @@ function drinkCoffee(tab=0){
 }
 const shopTabs=tab=>'<div class="tabs">'+["🛒 ร้านค้า","📦 คลัง","👗 แต่งตัว"].map((n,j)=>button(n,"shop("+j+")",false,tab===j?"sun":"")).join("")+'</div>';
 function services(){
- const bacOn=defaultBaccarat(cfg).enabled;
+ const cPrice=Math.round(COFFEE_PRICE*(typeof onlyfansPriceMult==="function"?onlyfansPriceMult():1));
  return '<div class="services">'+
- button("📖 สมุดชีวิต • เรียนและทำงาน","journal()",false,"gold")+button("🩺 สุขภาพ • "+(p.rose?"กุหลาบดำ":healthNames[p.health||0]),"healthShop()")+button("💞 คู่สัมพันธ์","relationships()")+button("🪞 ปรับลุค","creator()")+
- button("🎮 โซนมินิเกม","openMinigameHub()",p.ev==="jail","gold")+
- (bacOn?button("🃏 บาคาร่า","openBaccarat()",p.ev==="jail"):"")+
- button("🎟️ มินิเกมหวย","lotto()",p.ticket||!cfg.events.lotto?.[0]||p.ev==="jail")+
- button("🏋️ ฟิตเนส","openFitnessModal()",p.ev==="jail")+
+ button("📖 สมุดชีวิต • เรียนและทำงาน","journal()",false,"gold")+
+ button("🩺 สุขภาพ • "+(p.rose?"กุหลาบดำ":healthNames[p.health||0]),"healthShop()")+
+ button("💞 คู่สัมพันธ์","relationships()")+
+ button("✨ ปรับลุค","creator()")+
  button("🏥 คลินิกศัลยกรรม","openClinicModal()",p.ev==="jail")+
- button("☕ ซื้อกาแฟ "+num(COFFEE_PRICE)+" ฿ (อดทน<10 • สวย−"+COFFEE_BEAUTY_LOSS+")","buyCoffee(0)",p.energy>=10||p.cash<COFFEE_PRICE)+
- button("☕ ดื่มกาแฟ +"+COFFEE_ENERGY+" อดทน ("+(p.coffee||0)+")","drinkCoffee(0)",!(p.coffee>0)||p.energy>=100)+
- button("📸 ดาว OnlyFans"+(p.onlyfans?" (เปิดอยู่)":""),"onlyfansMenu()",false,"gold")+
- button("💸 กู้นอกระบบ"+(p.loan?" (ค้าง "+num(p.loan.debt)+" ฿)":""),"loanMenu()")+
- button("🎁 กรอกโค้ดรางวัล","openRedeemModal()")+"</div>"
+ button("🏋️ ฟิตเนส","openFitnessModal()",p.ev==="jail")+
+ button("🎟️ มินิเกมหวย","lotto()",p.ticket||!cfg.events.lotto?.[0]||p.ev==="jail")+
+ button("🕶️ นายหน้าเคลียร์ความเสี่ยง","riskBrokerModal()",p.ev==="jail")+
+ button("🎮 โซนมินิเกม","openMinigameHub()",p.ev==="jail","gold")+
+ button("📸 ดาว OnlyFans"+(p.onlyfans?" (เปิด)":""),"onlyfansMenu()",false,"gold")+
+ button("☕ ซื้อกาแฟ "+num(cPrice)+" ฿","buyCoffee(0)",p.energy>=10||p.cash<cPrice)+
+ button("☕ ดื่มกาแฟ +"+COFFEE_ENERGY+" ("+(p.coffee||0)+")","drinkCoffee(0)",!(p.coffee>0)||p.energy>=100)+
+ "</div>"
 }
 function shop(tab=0,group=0){
+ const mult=typeof onlyfansPriceMult==="function"?onlyfansPriceMult():1;
  const baseItems=cfg.items.map((s,j)=>{
  const owned=p.owned.includes(j),active=(j<6?p.dress===j&&!p.customDress:p.acc===j)||j===7&&p.armor,buy=!owned||j===6&&!p.charges;
  if(tab===1&&!owned||tab===0&&(group===0?j>=6:j<6))return "";
+ const itemPrice=Math.round(cfg.prices[j]*mult);
  const customImg=cfg.itemMedia?.[j]?.img;
  const photo=customImg?'<img class="tile itemCustomImg" src="'+esc(customImg)+'" alt="">':(j<6?artTile("fashion",579+179*(j%3),216+309*Math.floor(j/3),159,170):'<div class="item" style="background-position:'+((j%3)*50)+'% 100%"></div>');
- return button(photo+'<strong>'+esc(s)+'</strong><small>'+(j<6?(owned?"มีแล้ว":"💰 "+num(cfg.prices[j])+" บาท"):["กันเตือน 3 ครั้ง","ลดเหตุร้าย "+cfg.armor+"%","ความสวย +10"][j-6])+'</small><b>'+(buy?(j<6?"🛒 ซื้อ":num(cfg.prices[j])+" ฿"):active?(j<6?"สวมอยู่":"ถอด"):"สวมใส่")+'</b>',"equip("+j+","+tab+")",buy&&p.cash<cfg.prices[j],"product")
+ return button(photo+'<strong>'+esc(s)+'</strong><small>'+(j<6?(owned?"มีแล้ว":"💰 "+num(itemPrice)+" บาท"):["กันเตือน 3 ครั้ง","ลดเหตุร้าย "+cfg.armor+"%","ความสวย +10"][j-6])+'</small><b>'+(buy?(j<6?"🛒 ซื้อ":num(itemPrice)+" ฿"):active?(j<6?"สวมอยู่":"ถอด"):"สวมใส่")+'</b>',"equip("+j+","+tab+")",buy&&p.cash<itemPrice,"product")
  }).join("");
  const extraItems=(cfg.customItems||[]).filter(it=>it&&it.enabled!==false).map(it=>{
  const owned=(p.customOwned||[]).includes(it.id);
@@ -122,7 +127,8 @@ function shop(tab=0,group=0){
  }).join("");
  const items=baseItems+extraItems;
  if(tab===2)return wardrobe(p.dress);
- screen("boutique",shopTabs(tab)+(tab===0?services():"")+(tab===1?'<div class="ownedLook"><canvas id="inventoryFace" width="480" height="480"></canvas><div>✦ ชุดที่สวมอยู่<h2>'+esc(p.customDress?((cfg.customItems||[]).find(x=>x.id===p.customDress)?.name||cfg.items[p.dress]):cfg.items[p.dress])+'</h2>'+button("เปลี่ยนชุด","shop(2)",false,"sun")+'</div></div><div class="caption">☕ กาแฟเสริมพลัง • มี '+(p.coffee||0)+' แก้ว '+button("ดื่มกาแฟ +"+COFFEE_ENERGY+" อดทน","drinkCoffee(1)",!(p.coffee>0)||p.energy>=100,"sun")+'</div>':"")+(tab===0?'<div class="groups">'+button("ชุดแฟชั่น","shop(0)",false,!group?"sun":"")+button("เครื่องประดับ","shop(0,1)",false,group?"sun":"")+button("ตัวช่วย","helpers()")+'</div>':'<div class="caption">เครื่องประดับ • '+esc(cfg.items[p.acc]||"ว่าง")+'　กันเตือน '+p.charges+' ครั้ง</div>')+'<div class="shelf">'+items+'</div>');if(tab===1)paint($('inventoryFace'),7)
+ const pastBanner=typeof onlyfansPastBanner==="function"?onlyfansPastBanner():"";
+ screen("boutique",shopTabs(tab)+pastBanner+(tab===0?services():"")+(tab===1?'<div class="ownedLook"><canvas id="inventoryFace" width="480" height="480"></canvas><div>✦ ชุดที่สวมอยู่<h2>'+esc(p.customDress?((cfg.customItems||[]).find(x=>x.id===p.customDress)?.name||cfg.items[p.dress]):cfg.items[p.dress])+'</h2>'+button("เปลี่ยนชุด","shop(2)",false,"sun")+'</div></div><div class="caption">☕ กาแฟเสริมพลัง • มี '+(p.coffee||0)+' แก้ว '+button("ดื่มกาแฟ +"+COFFEE_ENERGY+" อดทน","drinkCoffee(1)",!(p.coffee>0)||p.energy>=100,"sun")+'</div>':"")+(tab===0?'<div class="groups">'+button("ชุดแฟชั่น","shop(0)",false,!group?"sun":"")+button("เครื่องประดับ","shop(0,1)",false,group?"sun":"")+button("ตัวช่วย","helpers()")+'</div>':'<div class="caption">เครื่องประดับ • '+esc(cfg.items[p.acc]||"ว่าง")+'　กันเตือน '+p.charges+' ครั้ง</div>')+'<div class="shelf">'+items+'</div>');if(tab===1)paint($('inventoryFace'),7)
 }
 function wardrobe(j){
  const owned=p.owned.filter(x=>x<6),i=owned.indexOf(j);

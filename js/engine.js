@@ -219,10 +219,16 @@ function dailyDormCost(){
  return Math.round(5000+(p.tier-1)*1500+(p.unlockedVenue||0)*800);
 }
 function dailyPersonalCost(){
- return Math.round(500+(p.tier-1)*600+(p.unlockedVenue||0)*350);
+ const base = 500+(p.tier-1)*600+(p.unlockedVenue||0)*350;
+ const mult = typeof onlyfansPriceMult==="function"?onlyfansPriceMult():1;
+ return Math.round(base*mult);
 }
 function dailyChildCost(){
  if(!p.singleMom)return 0;
+ if(p.singleMomFixed){
+  const steps=Math.floor(Math.max(0,p.day-(p.singleMomDay||p.day))/10);
+  return 10000+steps*1000;
+ }
  return Math.round(((p.life?.house?0:dailyDormCost())+dailyPersonalCost())*0.5);
 }
 function partnerDailyCash(){
@@ -549,6 +555,11 @@ function advance(awake = false, locked = false) {
     p.cash += ofPay;
     p.note += (p.note ? " · " : "") + "📸 ดาว OnlyFans +" + num(ofPay) + " ฿";
   }
+  if (!p.onlyfans && p.ofPastStart && !p.ofPastDone && p.day - p.ofPastStart >= 20) {
+    p.ofPastDone = true;
+    p.ofForgottenCutscene = true;
+  }
+  if (typeof maybeScheduleLifeEventOnAdvance === "function") maybeScheduleLifeEventOnAdvance();
   if (p.loan && !locked) {
     const lender = p.loan.lender || "แก๊งทวงหนี้";
     if (p.day >= p.loan.dueDay) {

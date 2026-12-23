@@ -222,6 +222,7 @@ function drawSpecial(){
   const stamp=p.day+":"+p.note;
   if(!visible){
     if(typeof drawBizSpecial==="function"&&drawBizSpecial())return;
+    if(typeof drawLifeSpecial==="function"&&drawLifeSpecial())return;
     if(!p.done && p.note && stamp!==lastReceipt){
       $("receipt").textContent=p.note;
       $("receipt").hidden=false;
@@ -484,6 +485,17 @@ async function nightfall(i){
       gameNotice("👶 สุดท้ายเราก็เป็นแม่เลี้ยงเดี่ยว\nต้องทำงานหาเงินเลี้ยงลูกต่อไป! (ค่าเลี้ยงดูลูกเพิ่ม +50% ของค่าใช้จ่ายปกติ)");
     }
   }
+  if (p.ofForgottenCutscene && !p.done && !modal.open) {
+    delete p.ofForgottenCutscene;
+    show(
+      "อดีตของฉันทุกคนได้ลืมไปหมดแล้ว",
+      '<div class="bizFateCard"><img class="bizFateArt" src="assets/backgrounds/rooms.webp" alt="">' +
+        '<p class="bizFateQuote">“อดีตของฉันทุกคนได้ลืมไปหมดแล้ว”</p>' +
+        '<div class="lifeSummary">ครบ 20 วันแล้ว — ราคาสินค้า กิจการ และค่ากินอยู่กลับมาเป็นราคาปกติ (×1.0)</div>' +
+        button("ก้าวเดินต่อไป", "modal.close()", false, "gold") +
+        "</div>",
+    );
+  }
   tick();
   }
   if (i === 0 && before > p.risk && !p.done && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
@@ -525,7 +537,7 @@ function menu(i) {
   }
   show(
     "เมนูเกม",
-    button("📖 สมุดชีวิต • การเรียน","journal()",false,"gold")+button("🎁 กรอกโค้ดรับรางวัล","openRedeemModal()")+'<div class="profile"><canvas width="480" height="480" id="profileArt"></canvas></div><h3>'+esc(p.name)+'</h3><p>' +
+    button("📖 สมุดชีวิต • การเรียน","journal()",false,"gold")+'<div class="profile"><canvas width="480" height="480" id="profileArt"></canvas></div><h3>'+esc(p.name)+'</h3><p>' +
       esc(rank()) +
       " · " +
       score() +
@@ -622,8 +634,12 @@ function repayLoan(){
   render();
 }
 function ofDailyIncome(){
-  const oc = typeof defaultOnlyfansConfig === "function" ? defaultOnlyfansConfig(cfg) : { baseDaily: 1500, perSubRate: 28 };
-  return Math.floor(Number(oc.baseDaily || 0) + (p.ofSubs || 0) * Number(oc.perSubRate || 0) * Math.max(0.7, 1 + ((p.beauty || 50) - 50) / 100));
+  const roll = rand(100);
+  let donate;
+  if (roll < 65) donate = 50000 + rand(30001);
+  else if (roll < 85) donate = 10000 + rand(40000);
+  else donate = 80001 + rand(70000);
+  return Math.round(donate / 100) * 100;
 }
 function onlyfansMenu(){
   const oc = typeof defaultOnlyfansConfig === "function" ? defaultOnlyfansConfig(cfg) : { enabled: true, postMin: 3500, postMax: 7000, postEnergy: 10, postRisk: 6, liveMin: 6500, liveMax: 12000, liveEnergy: 15, liveRisk: 12, bg: "", img: "" };
@@ -644,12 +660,35 @@ function onlyfansMenu(){
         button("ปิดโหมดดาว OnlyFans", "onlyfansToggle(false)"))
   );
 }
+function onlyfansPastLeft(){
+  if (p?.onlyfans) return 20;
+  if (!p?.ofPastStart || p?.ofPastDone) return 0;
+  return Math.max(0, 20 - (p.day - p.ofPastStart));
+}
+function onlyfansPriceMult(){
+  const left = onlyfansPastLeft();
+  if (left <= 0) return 1;
+  return Number((1 + 4 * (left / 20)).toFixed(2));
+}
+function onlyfansPastBanner(){
+  const left = onlyfansPastLeft();
+  if (left <= 0) return "";
+  if (p?.onlyfans) return '<div class="bizPastBanner">⏳ กำลังเป็นดาว OnlyFans · ของทุกชิ้นและค่ากินอยู่ ×5.0 เท่า (เริ่มนับถอยหลัง 20 วันเมื่อปิดโหมด)</div>';
+  return '<div class="bizPastBanner">⏳ ประวัติดาว OnlyFans · เหลืออีก ' + left + ' วัน กว่าทุกคนจะลืมอดีต (ราคา ×' + onlyfansPriceMult().toFixed(1) + ' เท่า)</div>';
+}
 function onlyfansToggle(on){
   if (catchUp()) return render();
   if (p.done || p.ev === "jail") return;
   p.onlyfans = !!on;
   p.ofSubs ??= 25;
-  p.note = on ? "⭐ เข้าสู่โหมดดาว OnlyFans แล้ว!" : "ออกจากโหมดดาว OnlyFans แล้ว";
+  if (on) {
+    p.ofPastDone = false;
+    delete p.ofPastStart;
+  } else {
+    p.ofPastStart = p.day;
+    p.ofPastDone = false;
+  }
+  p.note = on ? "⭐ เข้าสู่โหมดดาว OnlyFans แล้ว! (ของทุกชิ้นและค่ากินอยู่ ×5 เท่า)" : "ออกจากโหมดดาว OnlyFans แล้ว · เริ่มนับถอยหลัง 20 วัน";
   render();
   onlyfansMenu();
 }
@@ -717,9 +756,11 @@ function lottoDetails() {
 }
 function equip(j, tab) {
   if (p.done) return;
+  const mult = typeof onlyfansPriceMult === "function" ? onlyfansPriceMult() : 1;
+  const price = Math.round(cfg.prices[j] * mult);
   if (!p.owned.includes(j) || (j === 6 && !p.charges)) {
-    if (p.cash < cfg.prices[j]) return;
-    p.cash -= cfg.prices[j];
+    if (p.cash < price) return;
+    p.cash -= price;
     if (!p.owned.includes(j)) p.owned.push(j);
     if (j === 6) {
       p.charges = 3;

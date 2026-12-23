@@ -96,7 +96,79 @@ function bizPartnerInfo(track, reqLv) {
     .filter((x) => x.c && normalizeBizTrack(x.c.track) === norm);
   const bestLv = matches.length ? Math.max(...matches.map((x) => x.lv)) : -1;
   const ok = matches.length > 0 && bestLv >= reqLv;
-  return { ok, track: norm, hasTrack: matches.length > 0, bestLv };
+  return { ok, track: norm, hasTrack: matches.length > 0, bestLv, count: matches.length };
+}
+
+function hasMaxPoliceLover() {
+  return (p.lovers || []).some((j) => {
+    const l = p.links?.[j];
+    const c = typeof career === "function" ? career(j) : null;
+    const lvl = typeof lv === "function" ? lv(j) : 0;
+    return l && !l.away && l.kind === "lover" && c && /ตำรวจ/.test(c.name || "") && lvl >= 8;
+  });
+}
+
+function bizUpgradeReqLv(curLvl) {
+  return Math.min(8, curLvl * 2);
+}
+
+function greyDarkPartnerBestLv() {
+  const matches = (p.lovers || [])
+    .filter((j) => !p.links?.[j]?.away)
+    .map((j) => ({ c: typeof career === "function" ? career(j) : null, lv: typeof lv === "function" ? lv(j) : 0 }))
+    .filter((x) => x.c && ["ธุรกิจสีเทา", "ธุรกิจมืด"].includes(normalizeBizTrack(x.c.track)));
+  return matches.length ? Math.max(...matches.map((x) => x.lv)) : -1;
+}
+
+const RISK_BROKER_TIERS = [
+  { name: "1. จ่ายส่วยเคลียร์พื้นที่", desc: "ยื่นซองให้คนคุมพื้นที่ ช่วยปิดตาข้างหนึ่งและกลบข่าวเงียบ", cost: 1500, reqLv: 1, riskDrop: 12, heatDrop: 5 },
+  { name: "2. ดีลลับกับรัฐบาล", desc: "วิ่งเต้นผ่านสายในรัฐ ช่วยลบชื่อออกจากบัญชีเฝ้าระวัง", cost: 4000, reqLv: 3, riskDrop: 25, heatDrop: 12 },
+  { name: "3. แบล็กเมลผู้มีอำนาจ", desc: "ใช้ข้อมูลลับบีบฝ่ายตรงข้ามให้ถอยและหยุดขุดคุ้ยเรื่องของคุณ", cost: 8500, reqLv: 5, riskDrop: 45, heatDrop: 22 },
+  { name: "4. ล้างประวัติระดับสูง", desc: "ดีลลับระดับบิ๊ก เคลียร์แฟ้มข้อมูลและร่องรอยทั้งหมดให้สะอาด", cost: 15000, reqLv: 7, riskDrop: 75, heatDrop: 35 },
+];
+
+function riskBrokerModal() {
+  if (catchUp()) return render();
+  if (p.done || p.ev === "jail") return;
+  const bestLv = greyDarkPartnerBestLv();
+  const statusLine = bestLv >= 0
+    ? "คู่สายธุรกิจสีเทา/ธุรกิจมืดสูงสุดของคุณ: +" + bestLv
+    : "ยังไม่มีแฟนหรือกิ๊กสายธุรกิจสีเทา/ธุรกิจมืด";
+  show(
+    "🕶️ นายหน้าเคลียร์ความเสี่ยง",
+    '<div class="lifeSummary"><b>บริการลดความเสี่ยงแบบขั้นบันได</b><br>' +
+      esc(statusLine) +
+      "<br><small>ความเสี่ยงปัจจุบัน: " +
+      p.risk +
+      "% · ธุรกิจมืด: " +
+      (bizState().heat || 0) +
+      "%</small></div>" +
+      RISK_BROKER_TIERS.map((t, i) => {
+        const disabled = bestLv < t.reqLv || p.cash < t.cost || (p.risk <= 0 && (bizState().heat || 0) <= 0);
+        return button(
+          t.name + " · " + num(t.cost) + " ฿ (เสี่ยง −" + t.riskDrop + "%, มืด −" + t.heatDrop + "% · ต้องมีคู่สีเทา/มืด +" + t.reqLv + ")<small>" + esc(t.desc) + "</small>",
+          "buyRiskService(" + i + ")",
+          disabled,
+          i === 3 ? "gold" : "",
+        );
+      }).join("") +
+      button("ปิด", "modal.close()"),
+  );
+}
+
+function buyRiskService(idx) {
+  if (catchUp()) return render();
+  const t = RISK_BROKER_TIERS[idx];
+  if (!t || p.done || p.ev === "jail") return;
+  if (greyDarkPartnerBestLv() < t.reqLv || p.cash < t.cost) return;
+  p.cash -= t.cost;
+  p.risk = clamp(p.risk - t.riskDrop);
+  const b = bizState();
+  b.heat = clamp((b.heat || 0) - t.heatDrop);
+  p.note = "🕶️ " + t.name + " (−" + num(t.cost) + " ฿ · ความเสี่ยง −" + t.riskDrop + "%, ธุรกิจมืด −" + t.heatDrop + "%)";
+  sound("coin");
+  render();
+  riskBrokerModal();
 }
 
 function bizLevel(bizId) {
@@ -289,7 +361,8 @@ function spinBizRoulette(stayInModal = false) {
 function bizPrice(biz) {
   const b = bizState();
   const disc = b.discounts?.[biz.id] || 0;
-  return Math.max(1000, Math.round(biz.price * (1 - disc / 100)));
+  const ofMult = typeof onlyfansPriceMult === "function" ? onlyfansPriceMult() : 1;
+  return Math.max(1000, Math.round(biz.price * ofMult * (1 - disc / 100)));
 }
 
 function bizMap() {
@@ -380,9 +453,11 @@ function bizMap() {
     })
     .join("");
 
+  const pastBanner = typeof onlyfansPastBanner === "function" ? onlyfansPastBanner() : "";
   screen(
     "bizMapPage",
     '<h2 class="ribbon">แผนที่เลือกกิจการ</h2>' +
+      pastBanner +
       ownedSection +
       '<div class="bizSectionHead"><strong>แผนที่เลือกกิจการ</strong><span>กดที่กิจการเพื่อดูเงื่อนไข ซื้อ อัปเกรด หรือขาย</span></div>' +
       '<div class="bizMapBoard" style="background-image:url(assets/backgrounds/special.webp)">' +
@@ -403,7 +478,11 @@ function bizDetail(bizId) {
   const hasSpin = b.rouletteDay === p.day && b.rouletteLeft > 0;
   const progOk = (b.progress || 0) >= 25;
   const canDeal = !owned && !fullSlots && progOk && hasSpin && gp.ok && !p.done && p.ev !== "jail";
+  const hasTwoTrackPartners = gp.count >= 2;
+  const hasPoliceMax = hasMaxPoliceLover();
   const lvl = bizLevel(biz.id);
+  const reqUpLv = bizUpgradeReqLv(lvl);
+  const canUpgrade = gp.hasTrack && gp.bestLv >= reqUpLv;
   const curIncome = bizDailyIncome(biz);
   const upCost = bizUpgradeCost(biz);
   const sellVal = bizSellValue(biz);
@@ -426,7 +505,7 @@ function bizDetail(bizId) {
       esc(biz.track) +
       " เลเวล +" +
       biz.reqPartnerLv +
-      (gp.hasTrack ? " (ของคุณ +" + gp.bestLv + ")" : " (ยังไม่มีคู่สายนี้)") +
+      (gp.hasTrack ? " (มี " + gp.count + " คน · สูงสุด +" + gp.bestLv + ")" : " (ยังไม่มีคู่สายนี้)") +
       "<br>ความพร้อมซื้อกิจการ: " +
       (b.progress || 0) +
       "% (ต้อง >= 25% จากงาน Bubble)" +
@@ -436,18 +515,20 @@ function bizDetail(bizId) {
       (owned
         ? "<p>คุณเป็นเจ้าของกิจการนี้ (Lv." + lvl + "/5 · +" + num(curIncome) + " ฿/วัน)</p>" +
           (lvl < 5
-            ? button("อัปเกรดเป็น Lv." + (lvl + 1) + " (" + num(upCost) + " ฿ · รายได้ +35%)", "upgradeBiz('" + biz.id + "')", p.cash < upCost, "gold")
+            ? (!canUpgrade ? "<p>⚠ ต้องมีแฟน/กิ๊กสาย " + esc(biz.track) + " ตีบวกอย่างน้อย +" + reqUpLv + " จึงจะอัปเกรดกิจการนี้ได้</p>" : "") +
+              button("อัปเกรดเป็น Lv." + (lvl + 1) + " (" + num(upCost) + " ฿ · รายได้ +35% · ต้องมีคู่สาย " + esc(biz.track) + " +" + reqUpLv + ")", "upgradeBiz('" + biz.id + "')", !canUpgrade || p.cash < upCost, "gold")
             : "<p>อัปเกรดถึงระดับสูงสุด (Lv.5) แล้ว</p>") +
           button("ขายกิจการทิ้ง (รับเงินคืน " + num(sellVal) + " ฿)", "sellBiz('" + biz.id + "')")
         : (fullSlots ? "<p>ถือครองครบ " + MAX_OWNED_BIZ + " กิจการแล้ว (ต้องขายกิจการเดิมออกก่อนจึงจะซื้อเพิ่มได้)</p>" : "") +
           (b.rouletteDay !== p.day ? button("จงเสี่ยงโชคและพลิกชะตา", "spinBizRoulette(true)", false, "gold") : "") +
           button("1. ซื้อตรง (" + num(price) + " ฿)", "previewAcquireBiz('" + biz.id + "','direct')", !canDeal || p.cash < price, "gold") +
-          button("2. เสี่ยงทายรูเล็ต (ลุ้นลด 50%)", "previewAcquireBiz('" + biz.id + "','roulette')", !canDeal || p.cash < Math.round(price * 0.5)) +
-          button("3. ส่งสปาย / บ่อนทำลาย (3,000 ฿ ลดราคา 25%)", "previewAcquireBiz('" + biz.id + "','spy')", !hasSpin || fullSlots || owned || p.cash < 3000) +
-          button("4. จ่ายส่วย / ดีลสีเทา (" + num(Math.round(price * 0.75)) + " ฿ · ธุรกิจมืด +12)", "previewAcquireBiz('" + biz.id + "','bribe')", !canDeal || p.cash < Math.round(price * 0.75)) +
-          button("5. ใช้ดีลรัฐบาล / จ้างเจ้าหน้าที่ (" + num(Math.round(price * 0.8)) + " ฿ · ต้องรัฐ >= 10%)", "previewAcquireBiz('" + biz.id + "','gov')", !canDeal || b.govFavor < 10 || p.cash < Math.round(price * 0.8)) +
-          button("6. เอาตัวเข้าแลก (" + num(Math.round(price * 0.7)) + " ฿ · สวย >= 70, อดทน -20)", "previewAcquireBiz('" + biz.id + "','body')", !hasSpin || fullSlots || owned || p.beauty < 70 || p.energy <= 20 || p.cash < Math.round(price * 0.7)) +
-          button("7. แบล็กเมล (" + num(Math.round(price * 0.55)) + " ฿ · ธุรกิจมืด +18)", "previewAcquireBiz('" + biz.id + "','blackmail')", !canDeal || p.cash < Math.round(price * 0.55))) +
+          button("2. ใช้ดวง / เสี่ยงทายรูเล็ต (ลุ้นลด 50%)", "previewAcquireBiz('" + biz.id + "','roulette')", !canDeal || p.cash < Math.round(price * 0.5)) +
+          button("3. บ่อนทำลาย (3,000 ฿ ลดราคา 25% · ต้องมีคู่สาย " + esc(biz.track) + " >= 2 คน)", "previewAcquireBiz('" + biz.id + "','spy')", !hasSpin || fullSlots || owned || !hasTwoTrackPartners || p.cash < 3000) +
+          button("4. จ่ายส่วย (" + num(Math.round(price * 0.75)) + " ฿ · ธุรกิจมืด +12 · ต้องมีคู่สาย " + esc(biz.track) + " >= 2 คน)", "previewAcquireBiz('" + biz.id + "','bribe')", !canDeal || !hasTwoTrackPartners || p.cash < Math.round(price * 0.75)) +
+          button("5. ใช้ดีลลับรัฐบาล (" + num(Math.round(price * 0.8)) + " ฿ · ต้องรัฐ >= 10% และคู่สาย " + esc(biz.track) + " >= 2 คน)", "previewAcquireBiz('" + biz.id + "','gov')", !canDeal || !hasTwoTrackPartners || b.govFavor < 10 || p.cash < Math.round(price * 0.8)) +
+          button("6. เอาตัวเข้าแลก (" + num(Math.round(price * 0.7)) + " ฿ · สวย >= 70, อดทน -20 และคู่สาย " + esc(biz.track) + " >= 2 คน)", "previewAcquireBiz('" + biz.id + "','body')", !hasSpin || fullSlots || owned || !hasTwoTrackPartners || p.beauty < 70 || p.energy <= 20 || p.cash < Math.round(price * 0.7)) +
+          button("7. แบล็กเมล์ (" + num(Math.round(price * 0.55)) + " ฿ · ธุรกิจมืด +18 และคู่สาย " + esc(biz.track) + " >= 2 คน)", "previewAcquireBiz('" + biz.id + "','blackmail')", !canDeal || !hasTwoTrackPartners || p.cash < Math.round(price * 0.55)) +
+          button("8. ยึดกิจการขั้นเด็ดขาด (เสี่ยง 90–98% · ต้องมีแฟนตำรวจตีบวกสูงสุด +8)", "previewAcquireBiz('" + biz.id + "','takeover')", !hasSpin || fullSlots || owned || !hasPoliceMax)) +
       button("กลับแผนที่", "bizMap()"),
   );
 }
@@ -458,8 +539,9 @@ function upgradeBiz(bizId) {
   const biz = bizData().businesses.find((x) => x.id === bizId);
   if (!biz || !b.owned.includes(bizId)) return;
   const lvl = bizLevel(bizId);
+  const gp = bizPartnerInfo(biz.track, bizUpgradeReqLv(lvl));
   const cost = bizUpgradeCost(biz);
-  if (lvl >= 5 || p.cash < cost) return;
+  if (lvl >= 5 || !gp.ok || p.cash < cost) return;
   p.cash -= cost;
   b.levels[bizId] = lvl + 1;
   p.note = "อัปเกรด " + biz.name + " เป็น Lv." + (lvl + 1) + " (+" + num(bizDailyIncome(biz)) + " ฿/วัน)";
@@ -523,6 +605,28 @@ function acquireBiz(bizId, method) {
     p.note = "พลาดดีลรูเล็ต " + biz.name + " เสียมัดจำ 2,000 ฿";
     render();
     return bizDetail(biz.id);
+  }
+
+  if (method === "takeover") {
+    if (!hasMaxPoliceLover() || b.rouletteDay !== p.day || b.rouletteLeft <= 0) return;
+    b.rouletteLeft--;
+    const ownedTracks = bizOwnedTracks();
+    let targetRisk = 90 + rand(9); // 90% - 98%
+    if (ownedTracks.includes("ธุรกิจสีเทา")) targetRisk -= 10;
+    if (ownedTracks.includes("ธุรกิจมืด")) targetRisk -= 10;
+    targetRisk = Math.max(90, Math.min(98, targetRisk));
+    p.risk = Math.max(90, Math.min(98, Math.max(p.risk, targetRisk)));
+    b.heat = clamp((b.heat || 0) + 25);
+    b.owned.push(biz.id);
+    p.note = "ยึดกิจการ " + biz.name + " สำเร็จ! (ความเสี่ยงพุ่งเป็น " + p.risk + "%)";
+    sound("coin");
+    check();
+    if (typeof maybeTriggerBizEvent === "function" && maybeTriggerBizEvent("buy", biz)) {
+      render();
+      return;
+    }
+    render();
+    return bizMap();
   }
 
   const costMap = {
