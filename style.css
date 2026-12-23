@@ -1026,3 +1026,4 @@ html body #pageView::-webkit-scrollbar,html body #modal::-webkit-scrollbar,html 
 #pageView .services button{min-height:9.2cqw;color:#eef6ff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:3.2cqw;padding:1.2cqw 1.6cqw}
 #pageView .services button.gold{color:#ffde89;border-color:#e6b84c}
 .bizPastBanner{padding:7px 10px;border-radius:10px;background:rgba(104,28,52,.92);border:1px solid #ff7a9e;color:#ffe6ee;font-size:12px;font-weight:600;text-align:center}
+#dmAnswer .dm-title span{color:#0b2a5b!important;font-weight:700}

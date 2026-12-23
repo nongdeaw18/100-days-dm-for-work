@@ -255,6 +255,38 @@ function maxPartnerLevel() {
   return Math.max(0, ...p.lovers.map((j) => (typeof lv === "function" ? lv(j) : 0)));
 }
 
+function bizOfferPayInfo(offer) {
+  const offerTrack = normalizeBizTrack(offer.track || "");
+  let bestSameLv = -1;
+  let bestEnemyLv = -1;
+  for (const j of p.lovers || []) {
+    if (p.links?.[j]?.away) continue;
+    const c = typeof career === "function" ? career(j) : null;
+    if (!c) continue;
+    const pt = normalizeBizTrack(c.track);
+    const lvl = typeof lv === "function" ? lv(j) : 0;
+    if (pt === offerTrack) {
+      bestSameLv = Math.max(bestSameLv, lvl);
+    } else if (typeof trackMatchup === "function" && (trackMatchup(offerTrack, pt) < 0 || trackMatchup(pt, offerTrack) < 0)) {
+      bestEnemyLv = Math.max(bestEnemyLv, lvl);
+    }
+  }
+  let mult = 1;
+  const tags = [];
+  if (bestSameLv >= 0) {
+    const sameMult = 2 + bestSameLv * 0.15;
+    mult *= sameMult;
+    tags.push("ตรงสาย ×" + sameMult.toFixed(2).replace(/\.00$/, ""));
+  }
+  if (bestEnemyLv >= 0) {
+    const enemyMult = Math.max(0.35, 0.75 - bestEnemyLv * 0.05);
+    mult *= enemyMult;
+    tags.push("สายศัตรู " + Math.round(enemyMult * 100) + "%");
+  }
+  const rate = Math.max(100, Math.round((offer.rate * mult) / 50) * 50);
+  return { rate, mult, tag: tags.join(" · ") };
+}
+
 function drawBizDM() {
   const b = bizState();
   const offers = (b.offers || []).filter((o) => !b.answers[o.id]);
@@ -270,6 +302,7 @@ function drawBizDM() {
     offers
       .map((o, i) => {
         const active = selected === o;
+        const pay = bizOfferPayInfo(o);
         return (
           '<button class="msg slot' +
           i +
@@ -285,13 +318,16 @@ function drawBizDM() {
           "</strong><span>" +
           esc(o.ask) +
           "</span><b>+" +
-          num(o.rate) +
-          " บาท</b></span></button>"
+          num(pay.rate) +
+          " บาท" +
+          (pay.tag ? " (" + esc(pay.tag) + ")" : "") +
+          "</b></span></button>"
         );
       })
       .join(""),
   );
   if (selected) {
+    const pay = bizOfferPayInfo(selected);
     html(
       "dmAnswer",
       '<div class="dm-title"><span>' +
@@ -299,12 +335,14 @@ function drawBizDM() {
         "</span><br>" +
         esc(selected.ask) +
         " · <b>+" +
-        num(selected.rate) +
+        num(pay.rate) +
         " ฿</b></div><small>ช่องทางแนะนำธุรกิจ · อดทน −" +
         (p.loan ? 20 : 10) +
         " · ความเสี่ยง +" +
         selected.risk +
-        "%</small><div>" +
+        "%" +
+        (pay.tag ? " · " + esc(pay.tag) : "") +
+        "</small><div>" +
         button("ไม่ทำ", "answerBizOffer(" + selected.id + ",false)") +
         button("ทำตามคำแนะนำ", "answerBizOffer(" + selected.id + ",true)", p.energy <= (p.loan ? 20 : 10)) +
         "</div>",
@@ -326,7 +364,8 @@ function answerBizOffer(id, accept) {
   if (!offer || focusedBizOffer !== id || (accept && p.energy <= eCost)) return;
   b.answers[id] = accept ? "accepted" : "declined";
   if (accept) {
-    p.cash += offer.rate;
+    const pay = bizOfferPayInfo(offer);
+    p.cash += pay.rate;
     p.energy -= eCost;
     p.risk = clamp(p.risk + offer.risk);
     p.contacts = (p.contacts || 0) + 1;
@@ -334,8 +373,8 @@ function answerBizOffer(id, accept) {
     b.progress = clamp((b.progress || 0) + progGain);
     if (offer.track === "ธุรกิจมืด" || offer.track === "ธุรกิจสีเทา") b.heat = clamp(b.heat + 6);
     if (offer.track === "ธุรกิจวิชาการ") b.govFavor = clamp(b.govFavor + 4);
-    b.paid.push({ day: p.day, id, amount: offer.rate });
-    p.note = offer.name + " · +" + num(offer.rate) + " ฿ · ความพร้อมธุรกิจ +" + progGain + "% (รวม " + b.progress + "%)";
+    b.paid.push({ day: p.day, id, amount: pay.rate });
+    p.note = offer.name + " · +" + num(pay.rate) + " ฿" + (pay.tag ? " (" + pay.tag + ")" : "") + " · ความพร้อมธุรกิจ +" + progGain + "% (รวม " + b.progress + "%)";
     sound("coin");
   } else {
     p.note = "ปฏิเสธคำแนะนำของ" + offer.name;
