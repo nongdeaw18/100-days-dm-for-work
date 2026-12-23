@@ -188,7 +188,7 @@ function relationships(slot=0,animate=false){
  const n=p.lovers.find(v=>p.links[v].slot===i)
  return button(n===undefined?"＋ "+(i+1):personIcon(n),"relationships("+i+")",false,i===slot?"selected":"")
  }).join("")
- show("แฟน / กิ๊ก　"+p.lovers.length+" / "+slots(),'<div class="matchTabs">'+tab+'</div><div class="where">📍 '+esc(venueName(p.venue))+' · 🎲 เหลือ '+Math.max(0,B().limit-r.used)+'/'+B().limit+(p.onlyfans?' · ⭐ ดาว OnlyFans (แฟน 1 · กิ๊ก 1 · เฉพาะสายธุรกิจสีเทา/ธุรกิจมืด)':'')+'</div><details class="loveBar"><summary>💔 รถไฟชนกัน '+b.chance+'% ต่อวัน ▾</summary><progress max="100" value="'+b.chance+'"></progress><br>'+esc(b.notes.join(" • ")||"ไม่มีคู่ขัดแย้ง")+'<br>คอนเนคชั่น '+(p.contacts||0)+' · นั่งประจำ '+(p.streak||0)+' วัน<br>ยิ่งคบหลายสาย ยิ่งเสี่ยงถูกจับได้</details><div id="matchBody"></div>')
+ show("แฟน / กิ๊ก　"+p.lovers.length+" / "+slots(),'<div class="matchTabs">'+tab+'</div><div class="where">📍 '+esc(venueName(p.venue))+' · 🎲 เหลือ '+Math.max(0,B().limit-r.used)+'/'+B().limit+(p.onlyfans?' · ⭐ ดาว OnlyFans (แฟน 1 · กิ๊ก 1 · เฉพาะสายธุรกิจสีเทา/ธุรกิจมืด)':'')+'</div><div class="loveBar"><div>💔 รถไฟชนกัน '+b.chance+'% ต่อวัน</div><progress max="100" value="'+b.chance+'"></progress><br>'+esc(b.notes.join(" • ")||"ไม่มีคู่ขัดแย้ง")+'<br>คอนเนคชั่น '+(p.contacts||0)+' · นั่งประจำ '+(p.streak||0)+' วัน<br>ยิ่งคบหลายสาย ยิ่งเสี่ยงถูกจับได้</div><div id="matchBody"></div>')
  if(j!==undefined)return showLink(j)
  const a=r.cards[slot],c=a&&career(a.j),left=B().limit-r.used
  let content='<div class="meet emptyMatch"><strong>✦ ช่องที่ '+(slot+1)+'</strong><p>กดสุ่มเพื่อพบคนใหม่</p><small>ใช้สิทธิ์ร่วมกันทุกช่องและทุกสถานที่<br>สิทธิ์จะกลับมาเมื่อเริ่มวันใหม่</small></div>'
@@ -201,7 +201,7 @@ function relationships(slot=0,animate=false){
    const info=ofLock?ofReason:block?'🔒 ขัดแย้งกับช่อง '+(p.links[block.v].slot+1):effect(a.j,kind)+(risk?' • คู่เสี่ยง +'+risk+'%':'')+(ds.some(d=>d.counter)?' · ⚡ แพ้ทาง':'')+ds.map(d=>d.combo?' ✦ '+esc(d.combo[2]):'').join('')
    return button((kind==='lover'?'❤️ แฟน ':'💕 กิ๊ก ')+num(c.income[kind])+(kind==='lover'?' ฿/วัน':' ฿/ครั้ง')+'<small>'+info+'</small>',"bindNPC("+slot+",'"+kind+"')",ofLock||!!block||p.date,kind==='lover'?'gold':'')
   }).join('')
-  content='<div class="meet '+(animate?'spinIn':'')+'">'+personIcon(a.j)+'<h3>'+a.name+' · '+c.age+' ปี</h3><b>'+esc(c.name)+'</b><small>'+esc(c.track)+(c.grey?' • ⚠ เสี่ยงถูกกดดัน':'')+'</small></div><div class="matchActions">'+options+'</div><small>'+(p.date?'วันนี้คบคนใหม่แล้ว':'กิ๊กมีโอกาสมา 60% ต่อวัน')+'</small>'
+  content='<div class="meet '+(animate?'spinIn':'')+'">'+personIcon(a.j)+'<div><h3>'+a.name+' · '+c.age+' ปี</h3><b>'+esc(c.name)+'</b><small>'+esc(c.track)+(c.grey?' • ⚠ เสี่ยงถูกกดดัน':'')+'</small></div></div><div class="matchActions">'+options+'</div><div class="flingRedBox">'+(p.date?'วันนี้คบคนใหม่แล้ว':'กิ๊กมีโอกาสมา 60% ต่อวัน')+'</div>'
  }
  html('matchBody',content+button(left?'🎲 สุ่มคนใหม่ · ใช้ 1 สิทธิ์':'สิทธิ์หมดแล้ววันนี้','rollNPC('+slot+')',!left,'nextNPC'))
 }
@@ -215,11 +215,14 @@ function bindNPC(slot,kind){
 function showLink(j){
  const c=career(j),l=p.links[j],level=p.levels?.[j]||0
  const canBaby=c&&[circles[0],circles[1]].includes(c.track)&&level>=6&&!l.away
- html("matchBody",'<div class="meet">'+personIcon(j)+'<h3>'+esc(l.name)+' · '+(l.kind==="lover"?"แฟน":"กิ๊ก")+' +'+level+'</h3><b>'+esc(c?.name||cfg.jobs[j])+'</b><small>'+(l.away?"ไม่มาวันนี้":num(incomeDM(j))+" ฿/วัน")+'<br>'+effect(j,l.kind)+(influence(j)?'<br>⚠ อิทธิพล '+influence(j)+'%':'')+'</small></div><div class="matchActions">'+
- (c?button(l.talk===p.day?"คุยแล้ววันนี้":"💌 เปิดข้อความ","linkStory("+j+")",l.talk===p.day||l.away,"gold"):"")+
- button("เพิ่มเสน่ห์ · "+rule("plusPrice")+" ฿","sideAction("+j+")",level>=8||p.cash<rule("plusPrice"))+
+ const kindLabel=l.kind==="lover"?"❤️ แฟน ":"💕 กิ๊ก "
+ const talkSub=effect(j,l.kind)+(l.talk===p.day?" · คุยแล้ววันนี้":"")
+ html("matchBody",'<div class="meet">'+personIcon(j)+'<div><h3>'+esc(l.name)+' · '+(l.kind==="lover"?"แฟน":"กิ๊ก")+' +'+level+'</h3><b>'+esc(c?.name||cfg.jobs[j])+'</b><small>'+esc(c?.track||"")+(l.away?" · ไม่มาวันนี้":" · "+num(incomeDM(j))+" ฿/วัน")+(influence(j)?' · ⚠ อิทธิพล '+influence(j)+'%':'')+'</small></div></div><div class="matchActions">'+
+ (c?button(kindLabel+(l.away?"ไม่มาวันนี้":num(incomeDM(j))+" ฿/วัน")+'<small>'+talkSub+'</small>',"linkStory("+j+")",l.talk===p.day||l.away,"gold"):"")+
+ button("เพิ่มเสน่ห์ · "+rule("plusPrice")+" ฿<small>เพิ่มเสน่ห์ +1 (ปัจจุบัน +"+level+")</small>","sideAction("+j+")",level>=8||p.cash<rule("plusPrice"))+
+ "</div>"+
  (canBaby?button("👶 ขอมีลูกด้วย","haveBaby("+j+")",false,"gold"):"")+
- button("เลิกคุย","unlinkNPC("+j+")")+"</div>")
+ button("เลิกคุย","unlinkNPC("+j+")",false,"nextNPC"))
 }
 async function haveBaby(j){
  if(catchUp())return render()
