@@ -570,6 +570,7 @@ function advance(awake = false, locked = false) {
     }
   }
   clientDay(locked);
+  if (typeof bizDay === "function") bizDay(locked);
   if (!locked && p.ev !== "jail") chooseEvent();
   if (!locked && p.day % Math.max(1,rule("days")) === 0 && p.tier < 5) {
     p.tier++;

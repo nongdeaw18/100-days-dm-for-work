@@ -1,0 +1,40 @@
+{
+  "guilds": [
+    {
+      "id": "academic",
+      "name": "สายวิชาการและบริการเฉพาะทาง",
+      "desc": "เน้นความน่าเชื่อถือ ฐานลูกค้าระยะยาว และดีลภาครัฐ",
+      "minStats": { "iq": 55, "cash": 0, "riskMax": 100 }
+    },
+    {
+      "id": "commerce",
+      "name": "สายพาณิชย์และการค้าดิจิทัล",
+      "desc": "เน้นความเร็ว สภาพคล่อง และการขยายสาขา",
+      "minStats": { "iq": 0, "cash": 20000, "contacts": 6 }
+    },
+    {
+      "id": "underworld",
+      "name": "สายทุนใหญ่ อิทธิพล และสีเทา",
+      "desc": "เน้นฮุบกิจการ ต่อรองนอกระบบ และแรงปะทะ",
+      "minStats": { "iq": 0, "cash": 15000, "riskMin": 25 }
+    }
+  ],
+  "businesses": [
+    { "id": "online_shop", "name": "ร้านขายของออนไลน์", "guild": "commerce", "price": 12000, "income": 1800, "reqPartnerLv": 0, "heat": 0, "x": 14, "y": 18, "img": "assets/backgrounds/beach.webp" },
+    { "id": "tutor_hub", "name": "สถาบันติวและคอร์สเฉพาะทาง", "guild": "academic", "price": 18000, "income": 2600, "reqPartnerLv": 1, "heat": 0, "x": 62, "y": 16, "img": "assets/backgrounds/rooms.webp" },
+    { "id": "cafe_studio", "name": "คาเฟ่และสตูดิโอไลฟ์สด", "guild": "commerce", "price": 28000, "income": 3900, "reqPartnerLv": 2, "heat": 1, "x": 22, "y": 42, "img": "assets/backgrounds/karaoke.webp" },
+    { "id": "beauty_clinic", "name": "คลินิกความงามครบวงจร", "guild": "academic", "price": 42000, "income": 5600, "reqPartnerLv": 3, "heat": 1, "x": 66, "y": 40, "img": "assets/backgrounds/rooms.webp" },
+    { "id": "night_lounge", "name": "เลานจ์และคลับลับ VIP", "guild": "underworld", "price": 55000, "income": 7800, "reqPartnerLv": 4, "heat": 5, "x": 18, "y": 68, "img": "assets/backgrounds/special.webp" },
+    { "id": "logistics_hub", "name": "ศูนย์กระจายสินค้าและขนส่ง", "guild": "commerce", "price": 68000, "income": 9200, "reqPartnerLv": 4, "heat": 2, "x": 58, "y": 66, "img": "assets/backgrounds/beach.webp" },
+    { "id": "grey_finance", "name": "บริษัทสินเชื่อและฟอกทุน", "guild": "underworld", "price": 90000, "income": 13500, "reqPartnerLv": 6, "heat": 8, "x": 40, "y": 82, "img": "assets/backgrounds/special.webp" },
+    { "id": "boutique_hotel", "name": "โรงแรมบูทีคและรีสอร์ท", "guild": "academic", "price": 120000, "income": 16500, "reqPartnerLv": 7, "heat": 1, "x": 42, "y": 26, "img": "assets/backgrounds/rooms.webp" }
+  ],
+  "offers": [
+    { "id": 50001, "npc": 7, "name": "บาส · ไรเดอร์", "ask": "แนะนำงานขายของออนไลน์ กำลังบูม", "rate": 1800, "risk": 2, "guild": "commerce" },
+    { "id": 50002, "npc": 1, "name": "นัท · ติวเตอร์", "ask": "ชวนเปิดคลาสสอนพิเศษออนไลน์", "rate": 2100, "risk": 1, "guild": "academic" },
+    { "id": 50003, "npc": 12, "name": "มิกซ์ · เน็ตไอดอล", "ask": "ดีลรีวิวแบรนด์และปั้นช่องขายของ", "rate": 2600, "risk": 3, "guild": "commerce" },
+    { "id": 50004, "npc": 8, "name": "เอ · สายเทา", "ask": "แนะนำช่องทางปล่อยสินค้าล็อตพิเศษ", "rate": 3800, "risk": 9, "guild": "underworld" },
+    { "id": 50005, "npc": 0, "name": "ภพ · ข้าราชการ", "ask": "แนะนำช่องทางยื่นประมูลงานจัดซื้อ", "rate": 3100, "risk": 2, "guild": "academic" },
+    { "id": 50006, "npc": 10, "name": "เสือ · อิทธิพล", "ask": "ชวนถือหุ้นสายส่งสินค้าด่วนนอกระบบ", "rate": 4200, "risk": 11, "guild": "underworld" }
+  ]
+}
