@@ -284,16 +284,18 @@ function bizOfferPayInfo(offer) {
     tags.push("ศัตรู " + Math.round(enemyMult * 100) + "%");
   }
   const rate = Math.max(100, Math.round((offer.rate * mult) / 50) * 50);
-  return { rate, mult, tag: tags.join(" · ") };
+  const tone = bestEnemyLv >= 0 && bestSameLv < 0 ? "enemy" : bestSameLv >= 0 ? "support" : "";
+  return { rate, mult, tag: tags.join(" · "), tone, hasSame: bestSameLv >= 0, hasEnemy: bestEnemyLv >= 0 };
 }
 
 function drawBizDM() {
   const b = bizState();
   const offers = (b.offers || []).filter((o) => !b.answers[o.id]);
   const selected = offers.find((o) => o.id === focusedBizOffer);
+  const selPay = selected ? bizOfferPayInfo(selected) : null;
   $("scene").dataset.invite = "";
   drawGauge(selected?.risk || 0);
-  $("dmAnswer").dataset.kind = selected?.track === "ธุรกิจมืด" || selected?.track === "ธุรกิจสีเทา" ? "danger" : "normal";
+  $("dmAnswer").dataset.kind = selPay?.tone === "enemy" ? "danger" : selPay?.tone === "support" ? "support" : "normal";
   $("receipt").hidden = true;
   $("dmAnswer").hidden = !selected;
   $("dmList").classList?.toggle("picked", !!selected);
@@ -303,11 +305,12 @@ function drawBizDM() {
       .map((o, i) => {
         const active = selected === o;
         const pay = bizOfferPayInfo(o);
+        const clsTone = pay.tone === "enemy" ? "danger bizEnemy" : pay.tone === "support" ? "normal bizSupport" : "normal";
         return (
           '<button class="msg slot' +
           i +
           " dm-" +
-          (o.track === "ธุรกิจมืด" || o.track === "ธุรกิจสีเทา" ? "danger" : "normal") +
+          clsTone +
           (active ? " active" : "") +
           '" onclick="selectBizOffer(' +
           o.id +
@@ -327,21 +330,23 @@ function drawBizDM() {
       .join(""),
   );
   if (selected) {
-    const pay = bizOfferPayInfo(selected);
+    const pay = selPay;
     html(
       "dmAnswer",
       '<div class="dm-title"><span>' +
         esc(selected.name) +
         "</span><br>" +
         esc(selected.ask) +
-        " · <b>+" +
+        ' · <b class="' +
+        (pay.tone === "support" ? "bizSupportTxt" : pay.tone === "enemy" ? "bizEnemyTxt" : "") +
+        '">+' +
         num(pay.rate) +
         " ฿</b></div><small>ช่องทางแนะนำธุรกิจ · อดทน −" +
         (p.loan ? 20 : 10) +
         " · ความเสี่ยง +" +
         selected.risk +
         "%" +
-        (pay.tag ? " · " + esc(pay.tag) : "") +
+        (pay.tag ? ' · <span class="' + (pay.tone === "support" ? "bizSupportTxt" : pay.tone === "enemy" ? "bizEnemyTxt" : "") + '">' + esc(pay.tag) + "</span>" : "") +
         "</small><div>" +
         button("ไม่ทำ", "answerBizOffer(" + selected.id + ",false)") +
         button("ทำตามคำแนะนำ", "answerBizOffer(" + selected.id + ",true)", p.energy <= (p.loan ? 20 : 10)) +

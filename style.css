@@ -1027,3 +1027,5 @@ html::-webkit-scrollbar,body::-webkit-scrollbar,*::-webkit-scrollbar{display:non
 #pageView .services button.gold{color:#ffde89;border-color:#e6b84c}
 .bizPastBanner{padding:7px 10px;border-radius:10px;background:rgba(104,28,52,.92);border:1px solid #ff7a9e;color:#ffe6ee;font-size:12px;font-weight:600;text-align:center}
 #dmAnswer .dm-title span{color:#0b2a5b!important;font-weight:700}
+#dmList .bizSupport b,.bizSupportTxt{color:#0f8a3c!important;font-weight:700}
+#dmList .bizEnemy b,.bizEnemyTxt{color:#c91f2f!important;font-weight:700}
