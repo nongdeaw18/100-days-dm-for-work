@@ -1013,8 +1013,8 @@ textarea {
 .bizCardHead img{width:68px;height:68px;border-radius:10px;object-fit:cover;flex:none}
 .restTrack div{background:linear-gradient(90deg,#19ad94,#7df3ba)}
 .restTrack i{background:repeating-linear-gradient(120deg,#fdab75 0 3px,#ab604a 3px 6px)}
-html body #pageView,html body #modal,html body #panel,html body #pageView *,html body #modal *,html body #panel *{scrollbar-width:none!important;-ms-overflow-style:none!important}
-html body #pageView::-webkit-scrollbar,html body #modal::-webkit-scrollbar,html body #panel::-webkit-scrollbar,html body #pageView *::-webkit-scrollbar,html body #modal *::-webkit-scrollbar,html body #panel *::-webkit-scrollbar{display:none!important;width:0!important;height:0!important}
+html,body,*,html body #pageView,html body #modal,html body #panel,html body .episode,html body #pageView *,html body #modal *,html body #panel *{scrollbar-width:none!important;-ms-overflow-style:none!important}
+html::-webkit-scrollbar,body::-webkit-scrollbar,*::-webkit-scrollbar{display:none!important;width:0!important;height:0!important}
 .bizEvBox{display:grid;gap:8px;padding:12px;margin:4px 0 10px;border-radius:12px;background:#10243d;border:1.5px solid #4d78a6;text-align:left}
 .bizEvBox.pos{border-color:#45d483;background:#0e2e24}
 .bizEvBox.gen{border-color:#ffaa44;background:#2b2012}
